@@ -1,0 +1,2100 @@
+[
+  {
+    "function_name": "_init",
+    "blocks": [
+      {
+        "bb_start_vaddr": 1052672,
+        "bb_size": 16,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1052690,
+          1052688
+        ],
+        "is_entry_point": true,
+        "source_vaddrs": [],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052672,
+            "instr_size": 4,
+            "mnem": "SUB",
+            "operands": [
+              "RSP",
+              "0x8"
+            ],
+            "regs_read": [
+              "RSP"
+            ],
+            "regs_written": [
+              "RSP"
+            ],
+            "results": "CF,RSP,PF,ZF,SF,OF",
+            "instruction_str": "SUB RSP,0x8",
+            "instruction_byte": "4883EC08",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052676,
+            "instr_size": 7,
+            "mnem": "MOV",
+            "operands": [
+              "RAX",
+              "qword ptr [0x00103fd0]"
+            ],
+            "regs_read": [
+              "00103fd0"
+            ],
+            "regs_written": [
+              "RAX"
+            ],
+            "results": "RAX",
+            "instruction_str": "MOV RAX,qword ptr [0x00103fd0]",
+            "instruction_byte": "488B05C52F0000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052683,
+            "instr_size": 3,
+            "mnem": "TEST",
+            "operands": [
+              "RAX",
+              "RAX"
+            ],
+            "regs_read": [
+              "RAX",
+              "RAX"
+            ],
+            "regs_written": [],
+            "results": "CF,PF,ZF,SF,OF",
+            "instruction_str": "TEST RAX,RAX",
+            "instruction_byte": "4885C0",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052686,
+            "instr_size": 2,
+            "mnem": "JZ",
+            "operands": [
+              "0x00101012"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JZ 0x00101012",
+            "instruction_byte": "7402",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1052688,
+        "bb_size": 2,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1052690
+        ],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1052672
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052688,
+            "instr_size": 2,
+            "mnem": "CALL",
+            "operands": [
+              "RAX"
+            ],
+            "regs_read": [
+              "RAX"
+            ],
+            "regs_written": [],
+            "results": "RSP",
+            "instruction_str": "CALL RAX",
+            "instruction_byte": "FFD0",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1052690,
+        "bb_size": 5,
+        "is_exit_point": true,
+        "exit_vaddrs": [],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1052672,
+          1052688
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052690,
+            "instr_size": 4,
+            "mnem": "ADD",
+            "operands": [
+              "RSP",
+              "0x8"
+            ],
+            "regs_read": [
+              "RSP"
+            ],
+            "regs_written": [
+              "RSP"
+            ],
+            "results": "CF,RSP,PF,ZF,SF,OF",
+            "instruction_str": "ADD RSP,0x8",
+            "instruction_byte": "4883C408",
+            "is_big_endian": "false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "function_name": "FUN_00101020",
+    "blocks": [
+      {
+        "bb_start_vaddr": 1052704,
+        "bb_size": 12,
+        "is_exit_point": true,
+        "exit_vaddrs": [],
+        "is_entry_point": true,
+        "source_vaddrs": [
+          1056784
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052704,
+            "instr_size": 6,
+            "mnem": "PUSH",
+            "operands": [
+              "qword ptr [0x00103ff0]"
+            ],
+            "regs_read": [
+              "00103ff0"
+            ],
+            "regs_written": [],
+            "results": "RSP",
+            "instruction_str": "PUSH qword ptr [0x00103ff0]",
+            "instruction_byte": "FF35CA2F0000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052710,
+            "instr_size": 6,
+            "mnem": "JMP",
+            "operands": [
+              "qword ptr [0x00103ff8]"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JMP qword ptr [0x00103ff8]",
+            "instruction_byte": "FF25CC2F0000",
+            "is_big_endian": "false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "function_name": "__cxa_finalize",
+    "blocks": [
+      {
+        "bb_start_vaddr": 1052720,
+        "bb_size": 6,
+        "is_exit_point": true,
+        "exit_vaddrs": [],
+        "is_entry_point": true,
+        "source_vaddrs": [
+          1056792,
+          1053035
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052720,
+            "instr_size": 6,
+            "mnem": "JMP",
+            "operands": [
+              "qword ptr [0x00103fe0]"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JMP qword ptr [0x00103fe0]",
+            "instruction_byte": "FF25AA2F0000",
+            "is_big_endian": "false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "function_name": "main",
+    "blocks": [
+      {
+        "bb_start_vaddr": 1052736,
+        "bb_size": 16,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1052752
+        ],
+        "is_entry_point": true,
+        "source_vaddrs": [
+          1056800
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052736,
+            "instr_size": 2,
+            "mnem": "XOR",
+            "operands": [
+              "ESI",
+              "ESI"
+            ],
+            "regs_read": [
+              "ESI",
+              "ESI"
+            ],
+            "regs_written": [
+              "ESI",
+              "ESI"
+            ],
+            "results": "CF,ESI,RSI,PF,ZF,SF,OF",
+            "instruction_str": "XOR ESI,ESI",
+            "instruction_byte": "31F6",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052738,
+            "instr_size": 11,
+            "mnem": "NOP",
+            "operands": [
+              "dword ptr CS:[RAX + RAX*0x1]"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "NOP dword ptr CS:[RAX + RAX*0x1]",
+            "instruction_byte": "66662E0F1F840000000000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052749,
+            "instr_size": 3,
+            "mnem": "NOP",
+            "operands": [
+              "dword ptr [RAX]"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "NOP dword ptr [RAX]",
+            "instruction_byte": "0F1F00",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1052752,
+        "bb_size": 16,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1052820,
+          1052768
+        ],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1052820,
+          1052736
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052752,
+            "instr_size": 3,
+            "mnem": "MOV",
+            "operands": [
+              "RAX",
+              "RSI"
+            ],
+            "regs_read": [
+              "RSI"
+            ],
+            "regs_written": [
+              "RAX"
+            ],
+            "results": "RAX",
+            "instruction_str": "MOV RAX,RSI",
+            "instruction_byte": "4889F0",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052755,
+            "instr_size": 4,
+            "mnem": "LEA",
+            "operands": [
+              "RDX",
+              "[RSI + RSI*0x1]"
+            ],
+            "regs_read": [],
+            "regs_written": [
+              "RDX"
+            ],
+            "results": "RDX",
+            "instruction_str": "LEA RDX,[RSI + RSI*0x1]",
+            "instruction_byte": "488D1436",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052759,
+            "instr_size": 4,
+            "mnem": "IMUL",
+            "operands": [
+              "RAX",
+              "RSI"
+            ],
+            "regs_read": [
+              "RAX",
+              "RSI"
+            ],
+            "regs_written": [
+              "RAX"
+            ],
+            "results": "RAX,CF,OF",
+            "instruction_str": "IMUL RAX,RSI",
+            "instruction_byte": "480FAFC6",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052763,
+            "instr_size": 3,
+            "mnem": "CMP",
+            "operands": [
+              "RDX",
+              "RAX"
+            ],
+            "regs_read": [
+              "RDX",
+              "RAX"
+            ],
+            "regs_written": [],
+            "results": "CF,PF,ZF,SF,OF",
+            "instruction_str": "CMP RDX,RAX",
+            "instruction_byte": "4839C2",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052766,
+            "instr_size": 2,
+            "mnem": "JNC",
+            "operands": [
+              "0x00101094"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JNC 0x00101094",
+            "instruction_byte": "7334",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1052768,
+        "bb_size": 32,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1052800
+        ],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1052752
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052768,
+            "instr_size": 3,
+            "mnem": "MOV",
+            "operands": [
+              "RAX",
+              "RSI"
+            ],
+            "regs_read": [
+              "RSI"
+            ],
+            "regs_written": [
+              "RAX"
+            ],
+            "results": "RAX",
+            "instruction_str": "MOV RAX,RSI",
+            "instruction_byte": "4889F0",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052771,
+            "instr_size": 11,
+            "mnem": "NOP",
+            "operands": [
+              "dword ptr CS:[RAX + RAX*0x1]"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "NOP dword ptr CS:[RAX + RAX*0x1]",
+            "instruction_byte": "66662E0F1F840000000000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052782,
+            "instr_size": 11,
+            "mnem": "NOP",
+            "operands": [
+              "dword ptr CS:[RAX + RAX*0x1]"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "NOP dword ptr CS:[RAX + RAX*0x1]",
+            "instruction_byte": "66662E0F1F840000000000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052793,
+            "instr_size": 7,
+            "mnem": "NOP",
+            "operands": [
+              "dword ptr [RAX]"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "NOP dword ptr [RAX]",
+            "instruction_byte": "0F1F8000000000",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1052800,
+        "bb_size": 20,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1052820
+        ],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1052800,
+          1052768
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052800,
+            "instr_size": 4,
+            "mnem": "SUB",
+            "operands": [
+              "RAX",
+              "0x1"
+            ],
+            "regs_read": [
+              "RAX"
+            ],
+            "regs_written": [
+              "RAX"
+            ],
+            "results": "CF,RAX,PF,ZF,SF,OF",
+            "instruction_str": "SUB RAX,0x1",
+            "instruction_byte": "4883E801",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052804,
+            "instr_size": 3,
+            "mnem": "MOV",
+            "operands": [
+              "RDX",
+              "RAX"
+            ],
+            "regs_read": [
+              "RAX"
+            ],
+            "regs_written": [
+              "RDX"
+            ],
+            "results": "RDX",
+            "instruction_str": "MOV RDX,RAX",
+            "instruction_byte": "4889C2",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052807,
+            "instr_size": 4,
+            "mnem": "LEA",
+            "operands": [
+              "RCX",
+              "[RAX + RAX*0x1]"
+            ],
+            "regs_read": [],
+            "regs_written": [
+              "RCX"
+            ],
+            "results": "RCX",
+            "instruction_str": "LEA RCX,[RAX + RAX*0x1]",
+            "instruction_byte": "488D0C00",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052811,
+            "instr_size": 4,
+            "mnem": "IMUL",
+            "operands": [
+              "RDX",
+              "RAX"
+            ],
+            "regs_read": [
+              "RDX",
+              "RAX"
+            ],
+            "regs_written": [
+              "RDX"
+            ],
+            "results": "RDX,CF,OF",
+            "instruction_str": "IMUL RDX,RAX",
+            "instruction_byte": "480FAFD0",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052815,
+            "instr_size": 3,
+            "mnem": "CMP",
+            "operands": [
+              "RCX",
+              "RDX"
+            ],
+            "regs_read": [
+              "RCX",
+              "RDX"
+            ],
+            "regs_written": [],
+            "results": "CF,PF,ZF,SF,OF",
+            "instruction_str": "CMP RCX,RDX",
+            "instruction_byte": "4839D1",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052818,
+            "instr_size": 2,
+            "mnem": "JC",
+            "operands": [
+              "0x00101080"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JC 0x00101080",
+            "instruction_byte": "72EC",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1052820,
+        "bb_size": 13,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1052833
+        ],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1052752,
+          1052800
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052820,
+            "instr_size": 4,
+            "mnem": "ADD",
+            "operands": [
+              "RSI",
+              "0x1"
+            ],
+            "regs_read": [
+              "RSI"
+            ],
+            "regs_written": [
+              "RSI"
+            ],
+            "results": "CF,RSI,PF,ZF,SF,OF",
+            "instruction_str": "ADD RSI,0x1",
+            "instruction_byte": "4883C601",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052824,
+            "instr_size": 7,
+            "mnem": "CMP",
+            "operands": [
+              "RSI",
+              "0x3e8"
+            ],
+            "regs_read": [
+              "RSI"
+            ],
+            "regs_written": [],
+            "results": "CF,PF,ZF,SF,OF",
+            "instruction_str": "CMP RSI,0x3e8",
+            "instruction_byte": "4881FEE8030000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052831,
+            "instr_size": 2,
+            "mnem": "JNZ",
+            "operands": [
+              "0x00101050"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JNZ 0x00101050",
+            "instruction_byte": "75AF",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1052833,
+        "bb_size": 3,
+        "is_exit_point": true,
+        "exit_vaddrs": [],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1052820
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052833,
+            "instr_size": 2,
+            "mnem": "XOR",
+            "operands": [
+              "EAX",
+              "EAX"
+            ],
+            "regs_read": [
+              "EAX",
+              "EAX"
+            ],
+            "regs_written": [
+              "EAX",
+              "EAX"
+            ],
+            "results": "CF,EAX,RAX,PF,ZF,SF,OF",
+            "instruction_str": "XOR EAX,EAX",
+            "instruction_byte": "31C0",
+            "is_big_endian": "false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "function_name": "_start",
+    "blocks": [
+      {
+        "bb_start_vaddr": 1052848,
+        "bb_size": 34,
+        "is_exit_point": true,
+        "exit_vaddrs": [],
+        "is_entry_point": true,
+        "source_vaddrs": [
+          1056808
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052848,
+            "instr_size": 2,
+            "mnem": "XOR",
+            "operands": [
+              "EBP",
+              "EBP"
+            ],
+            "regs_read": [
+              "EBP",
+              "EBP"
+            ],
+            "regs_written": [
+              "EBP",
+              "EBP"
+            ],
+            "results": "CF,PF,ZF,SF,EBP,RBP,OF",
+            "instruction_str": "XOR EBP,EBP",
+            "instruction_byte": "31ED",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052850,
+            "instr_size": 3,
+            "mnem": "MOV",
+            "operands": [
+              "R9",
+              "RDX"
+            ],
+            "regs_read": [
+              "RDX"
+            ],
+            "regs_written": [
+              "R9"
+            ],
+            "results": "R9",
+            "instruction_str": "MOV R9,RDX",
+            "instruction_byte": "4989D1",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052853,
+            "instr_size": 1,
+            "mnem": "POP",
+            "operands": [
+              "RSI"
+            ],
+            "regs_read": [],
+            "regs_written": [
+              "RSI"
+            ],
+            "results": "RSP,RSI",
+            "instruction_str": "POP RSI",
+            "instruction_byte": "5E",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052854,
+            "instr_size": 3,
+            "mnem": "MOV",
+            "operands": [
+              "RDX",
+              "RSP"
+            ],
+            "regs_read": [
+              "RSP"
+            ],
+            "regs_written": [
+              "RDX"
+            ],
+            "results": "RDX",
+            "instruction_str": "MOV RDX,RSP",
+            "instruction_byte": "4889E2",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052857,
+            "instr_size": 4,
+            "mnem": "AND",
+            "operands": [
+              "RSP",
+              "-0x10"
+            ],
+            "regs_read": [
+              "RSP"
+            ],
+            "regs_written": [
+              "RSP"
+            ],
+            "results": "CF,RSP,PF,ZF,SF,OF",
+            "instruction_str": "AND RSP,-0x10",
+            "instruction_byte": "4883E4F0",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052861,
+            "instr_size": 1,
+            "mnem": "PUSH",
+            "operands": [
+              "RAX"
+            ],
+            "regs_read": [
+              "RAX"
+            ],
+            "regs_written": [],
+            "results": "RSP",
+            "instruction_str": "PUSH RAX",
+            "instruction_byte": "50",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052862,
+            "instr_size": 1,
+            "mnem": "PUSH",
+            "operands": [
+              "RSP"
+            ],
+            "regs_read": [
+              "RSP"
+            ],
+            "regs_written": [],
+            "results": "RSP",
+            "instruction_str": "PUSH RSP",
+            "instruction_byte": "54",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052863,
+            "instr_size": 3,
+            "mnem": "XOR",
+            "operands": [
+              "R8D",
+              "R8D"
+            ],
+            "regs_read": [
+              "R8D",
+              "R8D"
+            ],
+            "regs_written": [
+              "R8D",
+              "R8D"
+            ],
+            "results": "CF,R8D,R8,PF,ZF,SF,OF",
+            "instruction_str": "XOR R8D,R8D",
+            "instruction_byte": "4531C0",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052866,
+            "instr_size": 2,
+            "mnem": "XOR",
+            "operands": [
+              "ECX",
+              "ECX"
+            ],
+            "regs_read": [
+              "ECX",
+              "ECX"
+            ],
+            "regs_written": [
+              "ECX",
+              "ECX"
+            ],
+            "results": "CF,PF,ZF,SF,ECX,RCX,OF",
+            "instruction_str": "XOR ECX,ECX",
+            "instruction_byte": "31C9",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052868,
+            "instr_size": 7,
+            "mnem": "LEA",
+            "operands": [
+              "RDI",
+              "[0x101040]"
+            ],
+            "regs_read": [],
+            "regs_written": [
+              "RDI"
+            ],
+            "results": "RDI",
+            "instruction_str": "LEA RDI,[0x101040]",
+            "instruction_byte": "488D3D75FFFFFF",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052875,
+            "instr_size": 6,
+            "mnem": "CALL",
+            "operands": [
+              "qword ptr [0x00103fc0]"
+            ],
+            "regs_read": [
+              "00103fc0"
+            ],
+            "regs_written": [],
+            "results": "RSP",
+            "instruction_str": "CALL qword ptr [0x00103fc0]",
+            "instruction_byte": "FF15EF2E0000",
+            "is_big_endian": "false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "function_name": "deregister_tm_clones",
+    "blocks": [
+      {
+        "bb_start_vaddr": 1052896,
+        "bb_size": 19,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1052936,
+          1052915
+        ],
+        "is_entry_point": true,
+        "source_vaddrs": [
+          1053047
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052896,
+            "instr_size": 7,
+            "mnem": "LEA",
+            "operands": [
+              "RDI",
+              "[0x104010]"
+            ],
+            "regs_read": [],
+            "regs_written": [
+              "RDI"
+            ],
+            "results": "RDI",
+            "instruction_str": "LEA RDI,[0x104010]",
+            "instruction_byte": "488D3D292F0000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052903,
+            "instr_size": 7,
+            "mnem": "LEA",
+            "operands": [
+              "RAX",
+              "[0x104010]"
+            ],
+            "regs_read": [],
+            "regs_written": [
+              "RAX"
+            ],
+            "results": "RAX",
+            "instruction_str": "LEA RAX,[0x104010]",
+            "instruction_byte": "488D05222F0000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052910,
+            "instr_size": 3,
+            "mnem": "CMP",
+            "operands": [
+              "RAX",
+              "RDI"
+            ],
+            "regs_read": [
+              "RAX",
+              "RDI"
+            ],
+            "regs_written": [],
+            "results": "CF,PF,ZF,SF,OF",
+            "instruction_str": "CMP RAX,RDI",
+            "instruction_byte": "4839F8",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052913,
+            "instr_size": 2,
+            "mnem": "JZ",
+            "operands": [
+              "0x00101108"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JZ 0x00101108",
+            "instruction_byte": "7415",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1052915,
+        "bb_size": 12,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1052936,
+          1052927
+        ],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1052896
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052915,
+            "instr_size": 7,
+            "mnem": "MOV",
+            "operands": [
+              "RAX",
+              "qword ptr [0x00103fc8]"
+            ],
+            "regs_read": [
+              "00103fc8"
+            ],
+            "regs_written": [
+              "RAX"
+            ],
+            "results": "RAX",
+            "instruction_str": "MOV RAX,qword ptr [0x00103fc8]",
+            "instruction_byte": "488B05CE2E0000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052922,
+            "instr_size": 3,
+            "mnem": "TEST",
+            "operands": [
+              "RAX",
+              "RAX"
+            ],
+            "regs_read": [
+              "RAX",
+              "RAX"
+            ],
+            "regs_written": [],
+            "results": "CF,PF,ZF,SF,OF",
+            "instruction_str": "TEST RAX,RAX",
+            "instruction_byte": "4885C0",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052925,
+            "instr_size": 2,
+            "mnem": "JZ",
+            "operands": [
+              "0x00101108"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JZ 0x00101108",
+            "instruction_byte": "7409",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1052927,
+        "bb_size": 2,
+        "is_exit_point": true,
+        "exit_vaddrs": [],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1052915
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052927,
+            "instr_size": 2,
+            "mnem": "JMP",
+            "operands": [
+              "RAX"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JMP RAX",
+            "instruction_byte": "FFE0",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1052936,
+        "bb_size": 1,
+        "is_exit_point": true,
+        "exit_vaddrs": [],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1052896,
+          1052915
+        ],
+        "instr_mode": "NONE",
+        "instructions": []
+      }
+    ]
+  },
+  {
+    "function_name": "register_tm_clones",
+    "blocks": [
+      {
+        "bb_start_vaddr": 1052944,
+        "bb_size": 36,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1053000,
+          1052980
+        ],
+        "is_entry_point": true,
+        "source_vaddrs": [
+          1053072
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052944,
+            "instr_size": 7,
+            "mnem": "LEA",
+            "operands": [
+              "RDI",
+              "[0x104010]"
+            ],
+            "regs_read": [],
+            "regs_written": [
+              "RDI"
+            ],
+            "results": "RDI",
+            "instruction_str": "LEA RDI,[0x104010]",
+            "instruction_byte": "488D3DF92E0000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052951,
+            "instr_size": 7,
+            "mnem": "LEA",
+            "operands": [
+              "RSI",
+              "[0x104010]"
+            ],
+            "regs_read": [],
+            "regs_written": [
+              "RSI"
+            ],
+            "results": "RSI",
+            "instruction_str": "LEA RSI,[0x104010]",
+            "instruction_byte": "488D35F22E0000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052958,
+            "instr_size": 3,
+            "mnem": "SUB",
+            "operands": [
+              "RSI",
+              "RDI"
+            ],
+            "regs_read": [
+              "RSI",
+              "RDI"
+            ],
+            "regs_written": [
+              "RSI"
+            ],
+            "results": "CF,RSI,PF,ZF,SF,OF",
+            "instruction_str": "SUB RSI,RDI",
+            "instruction_byte": "4829FE",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052961,
+            "instr_size": 3,
+            "mnem": "MOV",
+            "operands": [
+              "RAX",
+              "RSI"
+            ],
+            "regs_read": [
+              "RSI"
+            ],
+            "regs_written": [
+              "RAX"
+            ],
+            "results": "RAX",
+            "instruction_str": "MOV RAX,RSI",
+            "instruction_byte": "4889F0",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052964,
+            "instr_size": 4,
+            "mnem": "SHR",
+            "operands": [
+              "RSI",
+              "0x3f"
+            ],
+            "regs_read": [
+              "RSI"
+            ],
+            "regs_written": [
+              "RSI"
+            ],
+            "results": "RSI,CF,PF,ZF,SF,OF",
+            "instruction_str": "SHR RSI,0x3f",
+            "instruction_byte": "48C1EE3F",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052968,
+            "instr_size": 4,
+            "mnem": "SAR",
+            "operands": [
+              "RAX",
+              "0x3"
+            ],
+            "regs_read": [
+              "RAX"
+            ],
+            "regs_written": [
+              "RAX"
+            ],
+            "results": "RAX,CF,PF,ZF,SF,OF",
+            "instruction_str": "SAR RAX,0x3",
+            "instruction_byte": "48C1F803",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052972,
+            "instr_size": 3,
+            "mnem": "ADD",
+            "operands": [
+              "RSI",
+              "RAX"
+            ],
+            "regs_read": [
+              "RSI",
+              "RAX"
+            ],
+            "regs_written": [
+              "RSI"
+            ],
+            "results": "CF,RSI,PF,ZF,SF,OF",
+            "instruction_str": "ADD RSI,RAX",
+            "instruction_byte": "4801C6",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052975,
+            "instr_size": 3,
+            "mnem": "SAR",
+            "operands": [
+              "RSI",
+              "0x1"
+            ],
+            "regs_read": [
+              "RSI"
+            ],
+            "regs_written": [
+              "RSI"
+            ],
+            "results": "CF,RSI,PF,ZF,SF,OF",
+            "instruction_str": "SAR RSI,0x1",
+            "instruction_byte": "48D1FE",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052978,
+            "instr_size": 2,
+            "mnem": "JZ",
+            "operands": [
+              "0x00101148"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JZ 0x00101148",
+            "instruction_byte": "7414",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1052980,
+        "bb_size": 12,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1053000,
+          1052992
+        ],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1052944
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052980,
+            "instr_size": 7,
+            "mnem": "MOV",
+            "operands": [
+              "RAX",
+              "qword ptr [0x00103fd8]"
+            ],
+            "regs_read": [
+              "00103fd8"
+            ],
+            "regs_written": [
+              "RAX"
+            ],
+            "results": "RAX",
+            "instruction_str": "MOV RAX,qword ptr [0x00103fd8]",
+            "instruction_byte": "488B059D2E0000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052987,
+            "instr_size": 3,
+            "mnem": "TEST",
+            "operands": [
+              "RAX",
+              "RAX"
+            ],
+            "regs_read": [
+              "RAX",
+              "RAX"
+            ],
+            "regs_written": [],
+            "results": "CF,PF,ZF,SF,OF",
+            "instruction_str": "TEST RAX,RAX",
+            "instruction_byte": "4885C0",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1052990,
+            "instr_size": 2,
+            "mnem": "JZ",
+            "operands": [
+              "0x00101148"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JZ 0x00101148",
+            "instruction_byte": "7408",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1052992,
+        "bb_size": 2,
+        "is_exit_point": true,
+        "exit_vaddrs": [],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1052980
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1052992,
+            "instr_size": 2,
+            "mnem": "JMP",
+            "operands": [
+              "RAX"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JMP RAX",
+            "instruction_byte": "FFE0",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1053000,
+        "bb_size": 1,
+        "is_exit_point": true,
+        "exit_vaddrs": [],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1052944,
+          1052980
+        ],
+        "instr_mode": "NONE",
+        "instructions": []
+      }
+    ]
+  },
+  {
+    "function_name": "__do_global_dtors_aux",
+    "blocks": [
+      {
+        "bb_start_vaddr": 1053008,
+        "bb_size": 13,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1053064,
+          1053021
+        ],
+        "is_entry_point": true,
+        "source_vaddrs": [],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1053008,
+            "instr_size": 4,
+            "mnem": "ENDBR64",
+            "operands": [],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "ENDBR64",
+            "instruction_byte": "F30F1EFA",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053012,
+            "instr_size": 7,
+            "mnem": "CMP",
+            "operands": [
+              "byte ptr [0x00104010]",
+              "0x0"
+            ],
+            "regs_read": [
+              "00104010"
+            ],
+            "regs_written": [],
+            "results": "CF,PF,ZF,SF,OF",
+            "instruction_str": "CMP byte ptr [0x00104010],0x0",
+            "instruction_byte": "803DB52E000000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053019,
+            "instr_size": 2,
+            "mnem": "JNZ",
+            "operands": [
+              "0x00101188"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JNZ 0x00101188",
+            "instruction_byte": "752B",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1053021,
+        "bb_size": 14,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1053047,
+          1053035
+        ],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1053008
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1053021,
+            "instr_size": 1,
+            "mnem": "PUSH",
+            "operands": [
+              "RBP"
+            ],
+            "regs_read": [
+              "RBP"
+            ],
+            "regs_written": [],
+            "results": "RSP",
+            "instruction_str": "PUSH RBP",
+            "instruction_byte": "55",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053022,
+            "instr_size": 8,
+            "mnem": "CMP",
+            "operands": [
+              "qword ptr [0x00103fe0]",
+              "0x0"
+            ],
+            "regs_read": [
+              "00103fe0"
+            ],
+            "regs_written": [],
+            "results": "CF,PF,ZF,SF,OF",
+            "instruction_str": "CMP qword ptr [0x00103fe0],0x0",
+            "instruction_byte": "48833D7A2E000000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053030,
+            "instr_size": 3,
+            "mnem": "MOV",
+            "operands": [
+              "RBP",
+              "RSP"
+            ],
+            "regs_read": [
+              "RSP"
+            ],
+            "regs_written": [
+              "RBP"
+            ],
+            "results": "RBP",
+            "instruction_str": "MOV RBP,RSP",
+            "instruction_byte": "4889E5",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053033,
+            "instr_size": 2,
+            "mnem": "JZ",
+            "operands": [
+              "0x00101177"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JZ 0x00101177",
+            "instruction_byte": "740C",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1053035,
+        "bb_size": 12,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1053047
+        ],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1053021
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1053035,
+            "instr_size": 7,
+            "mnem": "MOV",
+            "operands": [
+              "RDI",
+              "qword ptr [0x00104008]"
+            ],
+            "regs_read": [
+              "00104008"
+            ],
+            "regs_written": [
+              "RDI"
+            ],
+            "results": "RDI",
+            "instruction_str": "MOV RDI,qword ptr [0x00104008]",
+            "instruction_byte": "488B3D962E0000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053042,
+            "instr_size": 5,
+            "mnem": "CALL",
+            "operands": [
+              "0x00101030"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "RSP",
+            "instruction_str": "CALL 0x00101030",
+            "instruction_byte": "E8B9FEFFFF",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1053047,
+        "bb_size": 14,
+        "is_exit_point": true,
+        "exit_vaddrs": [],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1053021,
+          1053035
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1053047,
+            "instr_size": 5,
+            "mnem": "CALL",
+            "operands": [
+              "0x001010e0"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "RSP",
+            "instruction_str": "CALL 0x001010e0",
+            "instruction_byte": "E864FFFFFF",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053052,
+            "instr_size": 7,
+            "mnem": "MOV",
+            "operands": [
+              "byte ptr [0x00104010]",
+              "0x1"
+            ],
+            "regs_read": [],
+            "regs_written": [
+              "00104010"
+            ],
+            "results": "00104010",
+            "instruction_str": "MOV byte ptr [0x00104010],0x1",
+            "instruction_byte": "C6058D2E000001",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053059,
+            "instr_size": 1,
+            "mnem": "POP",
+            "operands": [
+              "RBP"
+            ],
+            "regs_read": [],
+            "regs_written": [
+              "RBP"
+            ],
+            "results": "RSP,RBP",
+            "instruction_str": "POP RBP",
+            "instruction_byte": "5D",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1053064,
+        "bb_size": 1,
+        "is_exit_point": true,
+        "exit_vaddrs": [],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1053008
+        ],
+        "instr_mode": "NONE",
+        "instructions": []
+      }
+    ]
+  },
+  {
+    "function_name": "frame_dummy",
+    "blocks": [
+      {
+        "bb_start_vaddr": 1053072,
+        "bb_size": 9,
+        "is_exit_point": true,
+        "exit_vaddrs": [],
+        "is_entry_point": true,
+        "source_vaddrs": [],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1053072,
+            "instr_size": 4,
+            "mnem": "ENDBR64",
+            "operands": [],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "ENDBR64",
+            "instruction_byte": "F30F1EFA",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053076,
+            "instr_size": 5,
+            "mnem": "JMP",
+            "operands": [
+              "0x00101110"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JMP 0x00101110",
+            "instruction_byte": "E977FFFFFF",
+            "is_big_endian": "false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "function_name": "while_true_break",
+    "blocks": [
+      {
+        "bb_start_vaddr": 1053088,
+        "bb_size": 19,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1053140,
+          1053107
+        ],
+        "is_entry_point": true,
+        "source_vaddrs": [
+          1056816
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1053088,
+            "instr_size": 3,
+            "mnem": "MOV",
+            "operands": [
+              "RDX",
+              "RDI"
+            ],
+            "regs_read": [
+              "RDI"
+            ],
+            "regs_written": [
+              "RDX"
+            ],
+            "results": "RDX",
+            "instruction_str": "MOV RDX,RDI",
+            "instruction_byte": "4889FA",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053091,
+            "instr_size": 4,
+            "mnem": "LEA",
+            "operands": [
+              "RCX",
+              "[RDI + RDI*0x1]"
+            ],
+            "regs_read": [],
+            "regs_written": [
+              "RCX"
+            ],
+            "results": "RCX",
+            "instruction_str": "LEA RCX,[RDI + RDI*0x1]",
+            "instruction_byte": "488D0C3F",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053095,
+            "instr_size": 3,
+            "mnem": "MOV",
+            "operands": [
+              "RAX",
+              "RDI"
+            ],
+            "regs_read": [
+              "RDI"
+            ],
+            "regs_written": [
+              "RAX"
+            ],
+            "results": "RAX",
+            "instruction_str": "MOV RAX,RDI",
+            "instruction_byte": "4889F8",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053098,
+            "instr_size": 4,
+            "mnem": "IMUL",
+            "operands": [
+              "RDX",
+              "RDI"
+            ],
+            "regs_read": [
+              "RDX",
+              "RDI"
+            ],
+            "regs_written": [
+              "RDX"
+            ],
+            "results": "RDX,CF,OF",
+            "instruction_str": "IMUL RDX,RDI",
+            "instruction_byte": "480FAFD7",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053102,
+            "instr_size": 3,
+            "mnem": "CMP",
+            "operands": [
+              "RCX",
+              "RDX"
+            ],
+            "regs_read": [
+              "RCX",
+              "RDX"
+            ],
+            "regs_written": [],
+            "results": "CF,PF,ZF,SF,OF",
+            "instruction_str": "CMP RCX,RDX",
+            "instruction_byte": "4839D1",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053105,
+            "instr_size": 2,
+            "mnem": "JNC",
+            "operands": [
+              "0x001011d4"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JNC 0x001011d4",
+            "instruction_byte": "7321",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1053107,
+        "bb_size": 13,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1053120
+        ],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1053088
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1053107,
+            "instr_size": 11,
+            "mnem": "NOP",
+            "operands": [
+              "dword ptr CS:[RAX + RAX*0x1]"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "NOP dword ptr CS:[RAX + RAX*0x1]",
+            "instruction_byte": "66662E0F1F840000000000",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053118,
+            "instr_size": 2,
+            "mnem": "NOP",
+            "operands": [],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "NOP",
+            "instruction_byte": "6690",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1053120,
+        "bb_size": 20,
+        "is_exit_point": false,
+        "exit_vaddrs": [
+          1053140
+        ],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1053120,
+          1053107
+        ],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1053120,
+            "instr_size": 4,
+            "mnem": "SUB",
+            "operands": [
+              "RAX",
+              "0x1"
+            ],
+            "regs_read": [
+              "RAX"
+            ],
+            "regs_written": [
+              "RAX"
+            ],
+            "results": "CF,RAX,PF,ZF,SF,OF",
+            "instruction_str": "SUB RAX,0x1",
+            "instruction_byte": "4883E801",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053124,
+            "instr_size": 3,
+            "mnem": "MOV",
+            "operands": [
+              "RDX",
+              "RAX"
+            ],
+            "regs_read": [
+              "RAX"
+            ],
+            "regs_written": [
+              "RDX"
+            ],
+            "results": "RDX",
+            "instruction_str": "MOV RDX,RAX",
+            "instruction_byte": "4889C2",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053127,
+            "instr_size": 4,
+            "mnem": "LEA",
+            "operands": [
+              "RCX",
+              "[RAX + RAX*0x1]"
+            ],
+            "regs_read": [],
+            "regs_written": [
+              "RCX"
+            ],
+            "results": "RCX",
+            "instruction_str": "LEA RCX,[RAX + RAX*0x1]",
+            "instruction_byte": "488D0C00",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053131,
+            "instr_size": 4,
+            "mnem": "IMUL",
+            "operands": [
+              "RDX",
+              "RAX"
+            ],
+            "regs_read": [
+              "RDX",
+              "RAX"
+            ],
+            "regs_written": [
+              "RDX"
+            ],
+            "results": "RDX,CF,OF",
+            "instruction_str": "IMUL RDX,RAX",
+            "instruction_byte": "480FAFD0",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053135,
+            "instr_size": 3,
+            "mnem": "CMP",
+            "operands": [
+              "RCX",
+              "RDX"
+            ],
+            "regs_read": [
+              "RCX",
+              "RDX"
+            ],
+            "regs_written": [],
+            "results": "CF,PF,ZF,SF,OF",
+            "instruction_str": "CMP RCX,RDX",
+            "instruction_byte": "4839D1",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053138,
+            "instr_size": 2,
+            "mnem": "JC",
+            "operands": [
+              "0x001011c0"
+            ],
+            "regs_read": [],
+            "regs_written": [],
+            "results": "",
+            "instruction_str": "JC 0x001011c0",
+            "instruction_byte": "72EC",
+            "is_big_endian": "false"
+          }
+        ]
+      },
+      {
+        "bb_start_vaddr": 1053140,
+        "bb_size": 1,
+        "is_exit_point": true,
+        "exit_vaddrs": [],
+        "is_entry_point": false,
+        "source_vaddrs": [
+          1053088,
+          1053120
+        ],
+        "instr_mode": "NONE",
+        "instructions": []
+      }
+    ]
+  },
+  {
+    "function_name": "_fini",
+    "blocks": [
+      {
+        "bb_start_vaddr": 1053144,
+        "bb_size": 9,
+        "is_exit_point": true,
+        "exit_vaddrs": [],
+        "is_entry_point": true,
+        "source_vaddrs": [],
+        "instr_mode": "NONE",
+        "instructions": [
+          {
+            "instr_offset": 1053144,
+            "instr_size": 4,
+            "mnem": "SUB",
+            "operands": [
+              "RSP",
+              "0x8"
+            ],
+            "regs_read": [
+              "RSP"
+            ],
+            "regs_written": [
+              "RSP"
+            ],
+            "results": "CF,RSP,PF,ZF,SF,OF",
+            "instruction_str": "SUB RSP,0x8",
+            "instruction_byte": "4883EC08",
+            "is_big_endian": "false"
+          },
+          {
+            "instr_offset": 1053148,
+            "instr_size": 4,
+            "mnem": "ADD",
+            "operands": [
+              "RSP",
+              "0x8"
+            ],
+            "regs_read": [
+              "RSP"
+            ],
+            "regs_written": [
+              "RSP"
+            ],
+            "results": "CF,RSP,PF,ZF,SF,OF",
+            "instruction_str": "ADD RSP,0x8",
+            "instruction_byte": "4883C408",
+            "is_big_endian": "false"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "function_name": "__libc_start_main",
+    "blocks": []
+  },
+  {
+    "function_name": "_ITM_deregisterTMCloneTable",
+    "blocks": []
+  },
+  {
+    "function_name": "__gmon_start__",
+    "blocks": []
+  },
+  {
+    "function_name": "_ITM_registerTMCloneTable",
+    "blocks": []
+  },
+  {
+    "function_name": "__cxa_finalize",
+    "blocks": []
+  }
+]

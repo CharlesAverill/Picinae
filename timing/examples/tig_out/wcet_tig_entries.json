@@ -1,0 +1,99 @@
+{
+ "config": {
+  "rocq_dir": "timing/examples",
+  "timeout": 900
+ },
+ "proofs": [
+  {
+   "id": "arm_sum",
+   "arch": "armv6m",
+   "func": "sum",
+   "elf": "timing/examples/arm_wcet_comparison/cache/cache.elf",
+   "hand": "timing/examples/arm_wcet_comparison/cache/sum_proofs.v"
+  },
+  {
+   "id": "arm_while_true_break",
+   "arch": "armv6m",
+   "func": "while_true_break",
+   "elf": "timing/examples/arm_wcet_comparison/while_true_break/while_true_break.elf",
+   "hand": "timing/examples/arm_wcet_comparison/while_true_break/while_true_break_proofs.v"
+  },
+  {
+   "id": "arm_find",
+   "arch": "armv6m",
+   "func": "find",
+   "elf": "timing/examples/arm_wcet_comparison/arraysearch/arraysearch.elf",
+   "hand": "timing/examples/arm_wcet_comparison/arraysearch/find_proofs.v"
+  },
+  {
+   "id": "arm_collatz",
+   "arch": "armv6m",
+   "func": "collatz",
+   "elf": "timing/examples/arm_wcet_comparison/collatz/collatz.elf",
+   "hand": "timing/examples/arm_wcet_comparison/collatz/collatz_proofs.v"
+  },
+  {
+   "id": "arm_find_in_list",
+   "arch": "armv6m",
+   "func": "find_in_list",
+   "elf": "timing/examples/arm_wcet_comparison/llsearch/linked_list.elf",
+   "hand": "timing/examples/arm_wcet_comparison/llsearch/find_in_list_proof.v"
+  },
+  {
+   "id": "arm_insert_after_pos_in_list",
+   "arch": "armv6m",
+   "func": "insert_after_pos_in_list",
+   "elf": "timing/examples/arm_wcet_comparison/llsearch/linked_list.elf",
+   "hand": "timing/examples/arm_wcet_comparison/llsearch/insert_after_pos_in_list_proof.v"
+  },
+  {
+   "id": "arm_insert_in_sorted_list",
+   "arch": "armv6m",
+   "func": "insert_in_sorted_list",
+   "elf": "timing/examples/arm_wcet_comparison/llsearch/linked_list.elf",
+   "hand": "timing/examples/arm_wcet_comparison/llsearch/insert_in_sorted_list_proof.v"
+  },
+  {
+   "id": "x86_sum",
+   "arch": "amd64",
+   "func": "sum",
+   "elf": "timing/examples/x86_wcet_comparison/cache/cache",
+   "hand": "timing/examples/x86_wcet_comparison/cache/sum_proofs.v"
+  },
+  {
+   "id": "x86_while_true_break",
+   "arch": "amd64",
+   "func": "while_true_break",
+   "elf": "timing/examples/x86_wcet_comparison/while_true_break/while_true_break",
+   "hand": "timing/examples/x86_wcet_comparison/while_true_break/while_true_break_proofs.v"
+  },
+  {
+   "id": "x86_find",
+   "arch": "amd64",
+   "func": "find",
+   "elf": "timing/examples/x86_wcet_comparison/arraysearch/arraysearch",
+   "hand": "timing/examples/x86_wcet_comparison/arraysearch/find_proofs.v"
+  },
+  {
+   "id": "x86_collatz",
+   "arch": "amd64",
+   "func": "collatz",
+   "elf": "timing/examples/x86_wcet_comparison/collatz/collatz",
+   "hand": "timing/examples/x86_wcet_comparison/collatz/collatz_proofs.v"
+  },
+  {
+   "id": "x86_insert_after_pos_in_list",
+   "arch": "amd64",
+   "func": "insert_after_pos_in_list",
+   "elf": "timing/examples/x86_wcet_comparison/llsearch/linked_list",
+   "hand": "timing/examples/x86_wcet_comparison/llsearch/insert_after_pos_in_list_proof.v"
+  },
+  {
+   "id": "x86_insert_in_sorted_list",
+   "arch": "amd64",
+   "func": "insert_in_sorted_list",
+   "elf": "timing/examples/x86_wcet_comparison/llsearch/linked_list",
+   "hand": "timing/examples/x86_wcet_comparison/llsearch/insert_in_sorted_list_proof.v"
+  }
+ ]
+}
