@@ -8,15 +8,15 @@ Import X86Notations.
 Open Scope N.
 
 Definition wcsnlen_linked : program := updateall2 wcsnlen_i386 (updateall2 pc_thunk_bx_i386 wmemchr_i386).
-Lemma wcsnlen_linked_caller : wcsnlen_i386 ⊆2 wcsnlen_linked.
+Lemma wcsnlen_linked_caller : prog_subset wcsnlen_i386 wcsnlen_linked.
 Proof.
   intros s a insn H. unfold wcsnlen_linked,updateall2,updateall,wcsnlen_i386,pc_thunk_bx_i386,wmemchr_i386 in *.
   destruct a as [|a]; [discriminate|].
   repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try congruence).
 Qed.
-Lemma wcsnlen_linked_wmemchr : wmemchr_i386 ⊆2 wcsnlen_linked.
+Lemma wcsnlen_linked_wmemchr : prog_subset wmemchr_i386 wcsnlen_linked.
 Proof. intros s a insn H. unfold wcsnlen_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
-Lemma wcsnlen_linked_thunk : pc_thunk_bx_i386 ⊆2 wcsnlen_linked.
+Lemma wcsnlen_linked_thunk : prog_subset pc_thunk_bx_i386 wcsnlen_linked.
 Proof.
   intros s a insn H. unfold wcsnlen_linked,updateall2,updateall,pc_thunk_bx_i386,wmemchr_i386 in *.
   destruct a as [|a]; [discriminate|].

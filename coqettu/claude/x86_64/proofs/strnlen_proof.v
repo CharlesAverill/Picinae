@@ -57,6 +57,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.strnlen_amd64 CoqEtTu.programs.memchr_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -144,7 +145,7 @@ Proof. intros p n K PN KN. rewrite N.mod_small by lia. unfold msub. change (2^64
 
 Theorem strnlen_correct:
   forall prog s t s' x' m p n
-         (STRNLEN: strnlen_amd64 ⊆2 prog) (MEMCHR: memchr_amd64 ⊆2 prog)
+         (STRNLEN: prog_subset strnlen_amd64 prog) (MEMCHR: prog_subset memchr_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x165b81, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p) (Nn: s R_RSI = n)
@@ -182,13 +183,13 @@ Proof.
     intro MDL2.
     eapply (call_leaf_ni strnlen_program memchr_amd64 _ _
               (memchr_invs s2 (s2 V_MEM64) p 0 n) memchr_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold memchr_invs.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply memchr_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity
+        [ apply prog_subset_refl | assumption | reflexivity
         | (unfold s2; rewrite !update_frame by discriminate; assumption)
         | (unfold s2; rewrite update_frame, update_updated by discriminate;
            replace (s0 R_RSP ⊖ 24 ⊖ 8) with (s0 R_RSP ⊖ 32) by mlia64;

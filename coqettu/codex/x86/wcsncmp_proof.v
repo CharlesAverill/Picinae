@@ -170,7 +170,7 @@ Proof.
 Qed.
 
 Theorem wcsncmp_correct :
-  forall prog (EXT : wcsncmp_i386 ⊆2 prog) s0 (PRE0 : wcsncmp_pre s0) t xs
+  forall prog (EXT : prog_subset wcsncmp_i386 prog) s0 (PRE0 : wcsncmp_pre s0) t xs
     (ENTRY : startof t xs = (Addr 0x76861,s0)),
   satisfies_all prog (wcsncmp_invs s0) wcsncmp_exit (xs::t).
 Proof.
@@ -186,7 +186,7 @@ Proof.
 Qed.
 
 Theorem wcsncmp_returns :
-  forall prog (EXT : wcsncmp_i386 ⊆2 prog) s0 (PRE0 : wcsncmp_pre s0) t s x s'
+  forall prog (EXT : prog_subset wcsncmp_i386 prog) s0 (PRE0 : wcsncmp_pre s0) t s x s'
     (ENTRY : startof t (Addr 0x7689f,s) = (Addr 0x76861,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x7689f,s)::t))
     (UT : unterminated wcsncmp_exit t),

@@ -1,5 +1,6 @@
 From Stdlib Require Import NArith.
 Require Import Picinae_armv7.
+From Picinae.coqettu.kimi.armv7 Require Import armv7_prog_subset.
 From Picinae.coqettu.kimi.armv7 Require Import armv7_zero32 armv7_string armv7_memchr memchr_armv7 memchr_proof strnlen_armv7.
 Import ARM7Notations.
 Open Scope N.
@@ -7,7 +8,7 @@ Open Scope bool.
 
 Definition strnlen_program : program := updateall2 strnlen_armv7 memchr_armv7.
 
-Lemma strnlen_program_contains_strnlen : strnlen_armv7 ⊆2 strnlen_program.
+Lemma strnlen_program_contains_strnlen : prog_subset strnlen_armv7 strnlen_program.
 Proof.
   intros s a insn H. unfold strnlen_program, updateall2, updateall, memchr_armv7.
   repeat first
@@ -15,8 +16,8 @@ Proof.
     | match goal with |- context [match ?n with _ => _ end] => is_var n; destruct n end ].
 Qed.
 
-Lemma strnlen_program_contains_memchr : memchr_armv7 ⊆2 strnlen_program.
-Proof. apply subset_updateall2. Qed.
+Lemma strnlen_program_contains_memchr : prog_subset memchr_armv7 strnlen_program.
+Proof. apply prog_subset_updateall2. Qed.
 
 Theorem strnlen_program_welltyped : welltyped_prog arm7typctx strnlen_program.
 Proof.

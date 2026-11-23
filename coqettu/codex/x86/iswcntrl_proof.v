@@ -82,7 +82,7 @@ Proof.
 Qed.
 
 Theorem iswcntrl_correct :
-  forall prog (EXT : iswcntrl_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset iswcntrl_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x4f1b8, s0)),
   satisfies_all prog (iswcntrl_invs s0) iswcntrl_exit (xs :: t).
 Proof.
@@ -101,7 +101,7 @@ Theorem iswcntrl_preserves_callee_saved : forall v,
 Proof. prove_cdecl_saved. Qed.
 
 Theorem iswcntrl_returns :
-  forall prog (EXT : iswcntrl_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset iswcntrl_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x4f1ef,s) = (Addr 0x4f1b8,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x4f1ef,s)::t))
     (UT : unterminated iswcntrl_exit t),

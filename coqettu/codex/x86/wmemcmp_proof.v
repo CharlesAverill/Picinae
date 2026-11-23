@@ -184,7 +184,7 @@ Proof.
 Qed.
 
 Theorem wmemcmp_correct :
-  forall prog (EXT : wmemcmp_i386 ⊆2 prog) s0 (PRE0 : wmemcmp_pre s0) t xs
+  forall prog (EXT : prog_subset wmemcmp_i386 prog) s0 (PRE0 : wmemcmp_pre s0) t xs
     (ENTRY : startof t xs = (Addr 0x3fc60,s0)),
   satisfies_all prog (wmemcmp_invs s0) wmemcmp_exit (xs::t).
 Proof.
@@ -200,7 +200,7 @@ Proof.
 Qed.
 
 Theorem wmemcmp_returns :
-  forall prog (EXT : wmemcmp_i386 ⊆2 prog) s0 (PRE0 : wmemcmp_pre s0) t s x s'
+  forall prog (EXT : prog_subset wmemcmp_i386 prog) s0 (PRE0 : wmemcmp_pre s0) t s x s'
     (ENTRY : startof t (Addr 0x3fca7,s) = (Addr 0x3fc60,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x3fca7,s)::t))
     (UT : unterminated wmemcmp_exit t),

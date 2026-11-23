@@ -8,14 +8,14 @@ From Stdlib Require Import NArith Lia.
 Import X86Notations.
 Open Scope N.
 Definition strchr_linked : program:=updateall2 strchr_i386 strchrnul_linked.
-Lemma strchr_linked_caller:strchr_i386 ⊆2 strchr_linked.
+Lemma strchr_linked_caller:prog_subset strchr_i386 strchr_linked.
 Proof.
   intros s a insn H. unfold strchr_linked,strchrnul_linked,updateall2,updateall,
     strchr_i386,strchrnul_i386,pc_thunk_bx_i386,strlen_i386 in *.
   destruct a as [|a];[discriminate|].
   repeat (destruct a as [a|a|];cbn in *;try reflexivity;try congruence).
 Qed.
-Lemma strchr_linked_callee:strchrnul_linked ⊆2 strchr_linked.
+Lemma strchr_linked_callee:prog_subset strchrnul_linked strchr_linked.
 Proof. intros s a insn H. unfold strchr_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
 Theorem strchr_linked_welltyped:welltyped_prog x86typctx strchr_linked.
 Proof.

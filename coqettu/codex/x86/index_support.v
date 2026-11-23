@@ -7,14 +7,14 @@ From Stdlib Require Import NArith Lia.
 Import X86Notations.
 Open Scope N.
 Definition index_linked:program:=updateall2 index_i386 strchr_linked.
-Lemma index_linked_caller:index_i386 ⊆2 index_linked.
+Lemma index_linked_caller:prog_subset index_i386 index_linked.
 Proof.
   intros s a insn H. unfold index_linked,strchr_linked,strchrnul_linked,updateall2,updateall,
     index_i386,strchr_i386,strchrnul_i386,pc_thunk_bx_i386,strlen_i386 in *.
   destruct a as [|a];[discriminate|].
   repeat (destruct a as [a|a|];cbn in *;try reflexivity;try congruence).
 Qed.
-Lemma index_linked_callee:strchr_linked ⊆2 index_linked.
+Lemma index_linked_callee:prog_subset strchr_linked index_linked.
 Proof. intros s a insn H. unfold index_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
 Theorem index_linked_welltyped:welltyped_prog x86typctx index_linked.
 Proof.

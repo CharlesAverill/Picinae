@@ -87,7 +87,7 @@ End Invariants.
 
 Theorem __res_state_partial_correctness:
   ∀ prog s sp mem raddr a b c t xs'
-    (PROG: __res_state_armv8 ⊆2 prog)
+    (PROG: prog_subset __res_state_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x1456ec, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)

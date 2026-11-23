@@ -7,6 +7,7 @@
 From Stdlib Require Import Utf8 NArith Lia List.
 From Stdlib Require Import FunctionalExtensionality.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require getenv_armv8 strncmp_armv8 strchrnul_armv8 strlen_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokCall GrokKeep.
 From Grok.proofs Require strchrnul_proof strncmp_proof.
@@ -72,20 +73,20 @@ Ltac contains_tac SC :=
   [ exact SC | discriminate SC | (rewrite SC; reflexivity)
   | match goal with |- context [match ?n with _ => _ end] => is_var n; destruct n end ].
 
-Lemma gv_contains3: getenv_armv8.getenv_armv8 ⊆2 gv_prog.
+Lemma gv_contains3: prog_subset getenv_armv8.getenv_armv8 gv_prog.
 Proof.
   intros s a insn SC. unfold gv_prog, strchrnul_proof.strchrnul_prog, updateall2, updateall,
     strlen_armv8.strlen_armv8, strchrnul_armv8.strchrnul_armv8, strncmp_armv8.strncmp_armv8.
   contains_tac SC.
 Qed.
-Lemma gv_contains2: strncmp_armv8.strncmp_armv8 ⊆2 gv_prog.
+Lemma gv_contains2: prog_subset strncmp_armv8.strncmp_armv8 gv_prog.
 Proof.
   intros s a insn SC. unfold gv_prog, strchrnul_proof.strchrnul_prog, updateall2, updateall,
     strlen_armv8.strlen_armv8, strchrnul_armv8.strchrnul_armv8.
   contains_tac SC.
 Qed.
-Lemma gv_contains1: strchrnul_proof.strchrnul_prog ⊆2 gv_prog.
-Proof. apply subset_updateall2. Qed.
+Lemma gv_contains1: prog_subset strchrnul_proof.strchrnul_prog gv_prog.
+Proof. apply prog_subset_updateall2. Qed.
 
 Theorem gv_prog_welltyped: welltyped_prog arm8typctx gv_prog.
 Proof.
@@ -97,8 +98,8 @@ Proof.
     apply getenv_armv8.welltyped.
 Qed.
 
-Lemma gv_prog_mono: ∀ prog, getenv_armv8.getenv_armv8 ⊆2 prog -> strncmp_armv8.strncmp_armv8 ⊆2 prog ->
-  strchrnul_armv8.strchrnul_armv8 ⊆2 prog -> strlen_armv8.strlen_armv8 ⊆2 prog -> gv_prog ⊆2 prog.
+Lemma gv_prog_mono: ∀ prog, prog_subset getenv_armv8.getenv_armv8 prog -> prog_subset strncmp_armv8.strncmp_armv8 prog ->
+  prog_subset strchrnul_armv8.strchrnul_armv8 prog -> prog_subset strlen_armv8.strlen_armv8 prog -> prog_subset gv_prog prog.
 Proof.
   intros prog P3 P2 P1 P0 s a insn H. unfold gv_prog, strchrnul_proof.strchrnul_prog, updateall2, updateall in H.
   destruct (strlen_armv8.strlen_armv8 s a) eqn:E0; [inversion H; subst; apply P0; exact E0|].

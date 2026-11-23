@@ -7,15 +7,15 @@ Import X86Notations.
 Open Scope N.
 
 Definition bcmp_linked : program := updateall2 bcmp_i386 (updateall2 pc_thunk_bx_i386 memcmp_i386).
-Lemma bcmp_linked_caller : bcmp_i386 ⊆2 bcmp_linked.
+Lemma bcmp_linked_caller : prog_subset bcmp_i386 bcmp_linked.
 Proof.
   intros s a insn H. unfold bcmp_linked,updateall2,updateall,bcmp_i386,pc_thunk_bx_i386,memcmp_i386 in *.
   destruct a as [|a]; [discriminate|].
   repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try congruence).
 Qed.
-Lemma bcmp_linked_memcmp : memcmp_i386 ⊆2 bcmp_linked.
+Lemma bcmp_linked_memcmp : prog_subset memcmp_i386 bcmp_linked.
 Proof. intros s a insn H. unfold bcmp_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
-Lemma bcmp_linked_thunk : pc_thunk_bx_i386 ⊆2 bcmp_linked.
+Lemma bcmp_linked_thunk : prog_subset pc_thunk_bx_i386 bcmp_linked.
 Proof.
   intros s a insn H. unfold bcmp_linked,updateall2,updateall,pc_thunk_bx_i386,memcmp_i386 in *.
   destruct a as [|a]; [discriminate|].

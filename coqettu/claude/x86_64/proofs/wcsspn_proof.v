@@ -47,6 +47,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.wcsspn_amd64 CoqEtTu.programs.wcschr_amd64 CoqEtTu.programs.wcslen_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -68,7 +69,7 @@ Proof.
     apply wcsspn_welltyped.
 Qed.
 
-Lemma wcschr_in_prog: wcschr_amd64 ⊆2 wcschr_program.
+Lemma wcschr_in_prog: prog_subset wcschr_amd64 wcschr_program.
 Proof.
   intros s a insn SC. unfold wcschr_program, updateall2, updateall.
   destruct (wcslen_amd64 s a) eqn:SL; [|exact SC].
@@ -244,7 +245,7 @@ Ltac cs3_close :=
 
 Theorem wcsspn_correct:
   forall prog s t s' x' m p c
-         (WCSSPN: wcsspn_amd64 ⊆2 prog) (WCSCHR: wcschr_amd64 ⊆2 prog) (WCSLEN: wcslen_amd64 ⊆2 prog)
+         (WCSSPN: prog_subset wcsspn_amd64 prog) (WCSCHR: prog_subset wcschr_amd64 prog) (WCSLEN: prog_subset wcslen_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x165fec, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p) (C: s R_RSI = c)
@@ -308,14 +309,14 @@ Proof.
     assert (CB: forall i, i <= Lc -> (s1 V_MEM64 [Ⓠs0 R_RSP ⊖ 32 := 0x16600d]) Ⓓ[c ⊕ 4*i] = m Ⓓ[c ⊕ 4*i])
       by (intros i I; exact (frm64_word s0 m _ c Lc i FR2 OVc I)).
     eapply (call_leaf_ni wcsspn_program wcschr_program _ _ (wcschr_invs s2 (s2 V_MEM64) c (s2 R_RSI)) wcschr_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold wcschr_invs.
       unfold wcschr_program, updateall2, updateall in NOCODE.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply wcschr_correct; first
-        [ apply wcschr_in_prog | apply subset_updateall2 | assumption | reflexivity
+        [ apply wcschr_in_prog | apply prog_subset_updateall2 | assumption | reflexivity
         | (unfold s2; reg; assumption) | idtac ].
       intro H. exfalso. apply NZ. unfold s2 in H. rewrite !update_frame in H by discriminate.
       rewrite <- RSI. exact H.

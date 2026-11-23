@@ -52,6 +52,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.strcpy_amd64 CoqEtTu.programs.stpcpy_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -136,7 +137,7 @@ Qed.
 
 Theorem strcpy_correct:
   forall prog s t s' x' m d src L
-         (STRCPY: strcpy_amd64 ⊆2 prog) (STPCPY: stpcpy_amd64 ⊆2 prog)
+         (STRCPY: prog_subset strcpy_amd64 prog) (STPCPY: prog_subset stpcpy_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1659c7, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (S: s R_RSI = src)
@@ -173,13 +174,13 @@ Proof.
     intro MDL2.
     eapply (call_leaf_ni strcpy_program stpcpy_amd64 _ _
               (stpcpy_invs s2 (s2 V_MEM64) d src L) stpcpy_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold stpcpy_invs.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply stpcpy_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity
+        [ apply prog_subset_refl | assumption | reflexivity
         | (unfold s2; rewrite !update_frame by discriminate; assumption)
         | (unfold s2; rewrite update_updated; apply strcpy_ok_stack; assumption) ].
     + intros a s t' NC. unfold strcpy_invs, strcpy_exit.

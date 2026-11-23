@@ -140,7 +140,7 @@ End Invariants.
 
 Theorem memset_partial_correctness:
   ∀ prog s mem d c n sp raddr t xs'
-    (PROG: memset_armv8 ⊆2 prog)
+    (PROG: prog_subset memset_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x118400, s))
     (MDL: models arm8typctx s)
     (X0: s R_X0 = d) (X1: s R_X1 = c) (X2: s R_X2 = n) (MEM: s V_MEM64 = mem) (SP: s R_SP = sp) (X30: s R_X30 = raddr)

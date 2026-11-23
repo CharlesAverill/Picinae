@@ -8,7 +8,7 @@ Open Scope N.
 
 Section Transfer.
   Variables (p1 p2: program) (I1 I2: trace -> option Prop) (xp: trace -> bool).
-  Hypothesis PS: p1 ⊆2 p2.
+  Hypothesis PS: prog_subset p1 p2.
   Hypothesis SUP: ∀ a s t, xp ((Addr a,s)::t) = false -> p1 s a = None -> I1 ((Addr a,s)::t) = None.
   Hypothesis XPIN: ∀ a s t, xp ((Addr a,s)::t) = true -> p1 s a <> None.
   Hypothesis AG1: ∀ a s t insn, p1 s a = Some insn -> I2 ((Addr a,s)::t) = I1 ((Addr a,s)::t).

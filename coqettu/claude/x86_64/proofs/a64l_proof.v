@@ -62,6 +62,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.a64l_amd64 CoqEtTu.programs.strchr_amd64
                CoqEtTu.programs.strchrnul_amd64 CoqEtTu.programs.strlen_amd64.
 Import X64Notations.
@@ -290,8 +291,8 @@ Ltac pure_lia := repeat match goal with H: _ |- _ => clear H end; lia.
 
 Theorem a64l_correct:
   forall prog s t s' x' m p
-         (A64L: a64l_amd64 ⊆2 prog) (STRCHR: strchr_amd64 ⊆2 prog)
-         (STRCHRNUL: strchrnul_amd64 ⊆2 prog) (STRLEN: strlen_amd64 ⊆2 prog)
+         (A64L: prog_subset a64l_amd64 prog) (STRCHR: prog_subset strchr_amd64 prog)
+         (STRCHRNUL: prog_subset strchrnul_amd64 prog) (STRLEN: prog_subset strlen_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x155c28, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p)
@@ -357,7 +358,7 @@ Proof.
     assert (TB: forall i, i <= L -> (s1 V_MEM64 [Ⓠs0 R_RSP ⊖ 48 := 0x155c53]) Ⓑ[tab ⊕ i] = m Ⓑ[tab ⊕ i])
       by (intros i I; apply (frm96_byte s0 m _ tab (L + 1) i FR2 OVT); lia).
     eapply (call_leaf_ni a64l_program strchr_program _ _ (strchr_invs s2 (s2 V_MEM64) tab (s2 R_RSI)) strchr_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold strchr_invs.
       unfold strchr_program, strchrnul_program, updateall2, updateall in NOCODE.
       repeat first

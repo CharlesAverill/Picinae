@@ -109,7 +109,7 @@ End NullInvariants.
 
 Theorem ctermid_null_partial_correctness:
   ∀ prog s sp mem raddr t xs'
-    (PROG: ctermid_armv8 ⊆2 prog)
+    (PROG: prog_subset ctermid_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x168c94, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr) (X0: s R_X0 = 0),
@@ -188,8 +188,8 @@ Ltac ct_q a := let v := eval cbv in (ctermid_armv8 (fun _ => 0) a) in
 
 Theorem ctermid_partial_correctness:
   ∀ prog s sp mem raddr d x29 x19 t xs'
-    (P2: ctermid_armv8 ⊆2 prog)
-    (P1: strcpy_armv8.strcpy_armv8 ⊆2 prog) (P0: stpcpy_armv8.stpcpy_armv8 ⊆2 prog)
+    (P2: prog_subset ctermid_armv8 prog)
+    (P1: prog_subset strcpy_armv8.strcpy_armv8 prog) (P0: prog_subset stpcpy_armv8.stpcpy_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x168c94, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)

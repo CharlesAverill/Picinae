@@ -8,14 +8,14 @@ Import X86Notations.
 Open Scope N.
 
 Definition ispunct_l_linked:program:=updateall2 ispunct_l_i386 ispunct_linked.
-Lemma ispunct_l_linked_caller:ispunct_l_i386 ⊆2 ispunct_l_linked.
+Lemma ispunct_l_linked_caller:prog_subset ispunct_l_i386 ispunct_l_linked.
 Proof.
   intros s a insn H. unfold ispunct_l_linked,ispunct_linked,updateall2,updateall,
     ispunct_l_i386,ispunct_i386,pc_thunk_bx_i386,isalnum_i386 in *.
   destruct a as [|a];[discriminate|].
   repeat (destruct a as [a|a|];cbn in *;try reflexivity;try congruence).
 Qed.
-Lemma ispunct_l_linked_ispunct:ispunct_linked ⊆2 ispunct_l_linked.
+Lemma ispunct_l_linked_ispunct:prog_subset ispunct_linked ispunct_l_linked.
 Proof. intros s a insn H. unfold ispunct_l_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
 Theorem ispunct_l_linked_welltyped:welltyped_prog x86typctx ispunct_l_linked.
 Proof.

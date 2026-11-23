@@ -20,7 +20,7 @@ Definition post_or_true (o:option Prop) : Prop := match o with Some P => P | Non
 
 Theorem tail_leaf:
   forall p p1 Invs1 xp1 Invs2 xp2 a1 s1 t1
-    (PS: p1 ⊆2 p)
+    (PS: prog_subset p1 p)
     (SUP: forall a s t, xp2 ((Addr a,s)::t) = false -> p1 s a = None ->
           Invs2 ((Addr a,s)::t) = None)
     (CALLEE: forall t xs', startof t xs' = (Addr a1, s1) ->
@@ -84,7 +84,7 @@ Qed.
 (* tail_leaf for the exported nextinv. *)
 Theorem tail_leaf_ni:
   forall p p1 Invs1 xp1 Invs2 xp2 a1 s1 t1
-    (PS: p1 ⊆2 p)
+    (PS: prog_subset p1 p)
     (SUP: forall a s t, xp2 ((Addr a,s)::t) = false -> p1 s a = None ->
           Invs2 ((Addr a,s)::t) = None)
     (CALLEE: forall t xs', startof t xs' = (Addr a1, s1) ->
@@ -116,7 +116,7 @@ Definition inv_or_noexit (o:option Prop) (x:bool) : Prop :=
 
 Theorem call_leaf_g:
   forall p p1 Invs1 xp1 Invs2 xp2 a1 s1 t1
-    (PS: p1 ⊆2 p)
+    (PS: prog_subset p1 p)
     (SUP: forall a s t, xp2 ((Addr a,s)::t) = false -> p1 s a = None ->
           Invs2 ((Addr a,s)::t) = None)
     (CALLEE: forall t xs', startof t xs' = (Addr a1, s1) ->
@@ -179,7 +179,7 @@ Qed.
 
 Theorem call_leaf_g_ni:
   forall p p1 Invs1 xp1 Invs2 xp2 a1 s1 t1
-    (PS: p1 ⊆2 p)
+    (PS: prog_subset p1 p)
     (SUP: forall a s t, xp2 ((Addr a,s)::t) = false -> p1 s a = None ->
           Invs2 ((Addr a,s)::t) = None)
     (CALLEE: forall t xs', startof t xs' = (Addr a1, s1) ->
@@ -214,7 +214,7 @@ Qed.
    postcondition must establish the caller's invariant there. *)
 Theorem tail_leaf_g_ni:
   forall p p1 Invs1 xp1 Invs2 xp2 a1 s1 t1
-    (PS: p1 ⊆2 p)
+    (PS: prog_subset p1 p)
     (SUP: forall a s t, xp2 ((Addr a,s)::t) = false -> p1 s a = None ->
           Invs2 ((Addr a,s)::t) = None)
     (CALLEE: forall t xs', startof t xs' = (Addr a1, s1) ->

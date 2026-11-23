@@ -78,7 +78,7 @@ Proof.
 Qed.
 
 Theorem labs_correct :
-  forall prog (EXT : labs_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset labs_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x75270, s0)),
   satisfies_all prog (labs_invs s0) labs_exit (xs :: t).
 Proof.
@@ -97,7 +97,7 @@ Theorem labs_preserves_callee_saved : forall v,
 Proof. prove_cdecl_saved. Qed.
 
 Theorem labs_returns :
-  forall prog (EXT : labs_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset labs_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x75279,s) = (Addr 0x75270,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x75279,s)::t))
     (UT : unterminated labs_exit t),

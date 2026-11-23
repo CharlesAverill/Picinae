@@ -73,6 +73,7 @@
  *)
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require strncat_armv8 strlen_armv8.
 From Grok.lib Require Import GrokCommon GrokBits GrokStep GrokStr GrokFrame.
 Import ARM8Notations.
@@ -88,10 +89,10 @@ Proof.
     apply strncat_armv8.welltyped.
 Qed.
 
-Lemma strncat_prog_mono: ∀ prog, strncat_armv8.strncat_armv8 ⊆2 prog -> strlen_armv8.strlen_armv8 ⊆2 prog -> strncat_prog ⊆2 prog.
+Lemma strncat_prog_mono: ∀ prog, prog_subset strncat_armv8.strncat_armv8 prog -> prog_subset strlen_armv8.strlen_armv8 prog -> prog_subset strncat_prog prog.
 Proof.
   intros prog P1 P0. unfold strncat_prog.
-  rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+  rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
 Qed.
 
 (* the caller's memory after strncat's prologue (stp x29,x30,[sp,#-48]!; str x21,[sp,#32]; stp x19,x20,[sp,#16]) *)
@@ -143,7 +144,7 @@ End Invariants.
 
 Theorem strlen_correct_in_strncat:
   ∀ prog s t xs'
-    (P: strncat_prog ⊆2 prog)
+    (P: prog_subset strncat_prog prog)
     (ENTRY: startof t xs' = (Addr 0x15efa8, s))
     (MDL: models arm8typctx s),
   ∀ q n Ld K,
@@ -234,7 +235,7 @@ Qed.
 Theorem strncat_partial_correctness:
   ∀ prog s sp mem raddr d q n x19 x20 x21 x29 Ld K t xs'
     (PRE0: strncat_pre sp mem d q n Ld K)
-    (P1: strncat_armv8.strncat_armv8 ⊆2 prog) (P0: strlen_armv8.strlen_armv8 ⊆2 prog)
+    (P1: prog_subset strncat_armv8.strncat_armv8 prog) (P0: prog_subset strlen_armv8.strlen_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15f0b4, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -248,7 +249,7 @@ Proof.
   pose proof (MDL R_X21 64 eq_refl) as W21. rewrite X21 in W21. simpl in W21.
   pose proof (MDL R_X29 64 eq_refl) as W29. rewrite X29 in W29. simpl in W29.
   pose proof (MDL R_X30 64 eq_refl) as W30. rewrite X30 in W30. simpl in W30.
-  assert (PP: strncat_prog ⊆2 prog) by (apply strncat_prog_mono; assumption).
+  assert (PP: prog_subset strncat_prog prog) by (apply strncat_prog_mono; assumption).
   eapply satisfies_all_pmono with (p1:=strncat_prog). exact PP.
     intros a s1 t1 EXIT NOCODE. unfold invs1, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.

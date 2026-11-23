@@ -125,7 +125,7 @@ Proof.
       repeat split;first[reflexivity|assumption].
 Qed.
 
-Theorem iswxdigit_l_correct:forall prog (EXT:iswxdigit_l_linked ⊆2 prog) s0 (MDL0:models x86typctx s0) t xs
+Theorem iswxdigit_l_correct:forall prog (EXT:prog_subset iswxdigit_l_linked prog) s0 (MDL0:models x86typctx s0) t xs
   (ENTRY:startof t xs=(Addr 0x4f5d1,s0)),
   satisfies_all prog (iswxdigit_l_invs s0) iswxdigit_l_exit (xs::t).
 Proof.
@@ -137,7 +137,7 @@ Proof.
   - intros xs' t' START. apply iswxdigit_l_correct_local;[exact MDL0|]. rewrite START. exact ENTRY.
 Qed.
 
-Theorem iswxdigit_l_returns:forall prog (EXT:iswxdigit_l_linked ⊆2 prog) s0 (MDL0:models x86typctx s0) t s x s'
+Theorem iswxdigit_l_returns:forall prog (EXT:prog_subset iswxdigit_l_linked prog) s0 (MDL0:models x86typctx s0) t s x s'
   (ENTRY:startof t (Addr 0x4f5ed,s)=(Addr 0x4f5d1,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x4f5ed,s)::t)) (UT:unterminated iswxdigit_l_exit t),
   cdecl_returned (iswxdigit_l_reference s0) (iswxdigit_l_spec (cdecl_arg s0)) x s' /\

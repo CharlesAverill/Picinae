@@ -42,6 +42,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.bcmp_amd64 CoqEtTu.programs.memcmp_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -80,7 +81,7 @@ Ltac reg := repeat first [rewrite update_updated | rewrite update_frame by discr
 
 Theorem bcmp_correct:
   forall prog s t s' x' m l r n
-         (BCMP: bcmp_amd64 ⊆2 prog) (MEMCMP: memcmp_amd64 ⊆2 prog)
+         (BCMP: prog_subset bcmp_amd64 prog) (MEMCMP: prog_subset memcmp_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1658a0, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (L: s R_RDI = l) (R: s R_RSI = r) (Nn: s R_RDX = n),
@@ -110,13 +111,13 @@ Proof.
   apply (models_after_steps bcmp_program _ _ _ _ s2 nil _ s1 t MDL1 bcmp_program_welltyped).
   intro MDL2.
   eapply (tail_leaf_ni bcmp_program memcmp_amd64 _ _ (memcmp_invs s2 (s2 V_MEM64) l r n) memcmp_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold memcmp_invs.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply memcmp_correct; first
-      [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+      [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
   - intros a s t' NC X2. unfold bcmp_invs, bcmp_exit. unfold memcmp_exit in X2.
     repeat first
     [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2

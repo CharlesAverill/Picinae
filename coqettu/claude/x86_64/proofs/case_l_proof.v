@@ -46,6 +46,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.strcasecmp_l_amd64 CoqEtTu.programs.strncasecmp_l_amd64
                CoqEtTu.programs.strcasecmp_amd64 CoqEtTu.programs.strncasecmp_amd64 CoqEtTu.programs.tolower_amd64.
 Import X64Notations.
@@ -69,7 +70,7 @@ Proof.
     apply strcasecmp_l_amd64.welltyped.
 Qed.
 
-Lemma strcasecmp_in_W: strcasecmp_amd64 ⊆2 strcasecmp_program.
+Lemma strcasecmp_in_W: prog_subset strcasecmp_amd64 strcasecmp_program.
 Proof.
   intros s a insn SC. unfold strcasecmp_program, updateall2, updateall.
   destruct (tolower_amd64 s a) eqn:SL; [|exact SC].
@@ -87,7 +88,7 @@ Definition strcasecmp_l_invs (s0:store) (m l r:N) (t:trace) :=
 
 Theorem strcasecmp_l_correct:
   forall prog s t s' x' m l r
-         (SUB: strcasecmp_l_amd64 ⊆2 prog) (SUBF: strcasecmp_amd64 ⊆2 prog) (TOLOWER: tolower_amd64 ⊆2 prog)
+         (SUB: prog_subset strcasecmp_l_amd64 prog) (SUBF: prog_subset strcasecmp_amd64 prog) (TOLOWER: prog_subset tolower_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x165944, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (L: s R_RDI = l) (R: s R_RSI = r)
@@ -119,14 +120,14 @@ Proof.
   assert (S2M: s2 V_MEM64 = m) by (unfold s2; reg; exact MEM').
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni strcasecmp_l_program strcasecmp_program _ _ (strcasecmp_invs s2 (s2 V_MEM64) l r) strcasecmp_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold strcasecmp_invs.
     unfold strcasecmp_program, updateall2, updateall in NOCODE.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x'' s''] START'. apply strcasecmp_correct;
-      [ apply strcasecmp_in_W | apply subset_updateall2 | exact START' | exact MDL2 | reflexivity
+      [ apply strcasecmp_in_W | apply prog_subset_updateall2 | exact START' | exact MDL2 | reflexivity
       | (unfold s2; reg; exact L') | (unfold s2; reg; exact R') | (rewrite ?S2M, S2R; exact OK) ].
   - intros a s t' NC X2. unfold strcasecmp_l_invs, strcasecmp_exit in *.
     unfold strcasecmp_program, updateall2, updateall in NC.
@@ -158,7 +159,7 @@ Proof.
     apply strncasecmp_l_amd64.welltyped.
 Qed.
 
-Lemma strncasecmp_in_W: strncasecmp_amd64 ⊆2 strncasecmp_program.
+Lemma strncasecmp_in_W: prog_subset strncasecmp_amd64 strncasecmp_program.
 Proof.
   intros s a insn SC. unfold strncasecmp_program, updateall2, updateall.
   destruct (tolower_amd64 s a) eqn:SL; [|exact SC].
@@ -176,7 +177,7 @@ Definition strncasecmp_l_invs (s0:store) (m l r n:N) (t:trace) :=
 
 Theorem strncasecmp_l_correct:
   forall prog s t s' x' m l r n
-         (SUB: strncasecmp_l_amd64 ⊆2 prog) (SUBF: strncasecmp_amd64 ⊆2 prog) (TOLOWER: tolower_amd64 ⊆2 prog)
+         (SUB: prog_subset strncasecmp_l_amd64 prog) (SUBF: prog_subset strncasecmp_amd64 prog) (TOLOWER: prog_subset tolower_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x165b34, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (L: s R_RDI = l) (R: s R_RSI = r) (Nn: s R_RDX = n)
@@ -208,14 +209,14 @@ Proof.
   assert (S2M: s2 V_MEM64 = m) by (unfold s2; reg; exact MEM').
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni strncasecmp_l_program strncasecmp_program _ _ (strncasecmp_invs s2 (s2 V_MEM64) l r n) strncasecmp_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold strncasecmp_invs.
     unfold strncasecmp_program, updateall2, updateall in NOCODE.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x'' s''] START'. apply strncasecmp_correct;
-      [ apply strncasecmp_in_W | apply subset_updateall2 | exact START' | exact MDL2 | reflexivity
+      [ apply strncasecmp_in_W | apply prog_subset_updateall2 | exact START' | exact MDL2 | reflexivity
       | (unfold s2; reg; exact L') | (unfold s2; reg; exact R') | (unfold s2; reg; exact Nd') | (rewrite ?S2M, S2R; exact OK) ].
   - intros a s t' NC X2. unfold strncasecmp_l_invs, strncasecmp_exit in *.
     unfold strncasecmp_program, updateall2, updateall in NC.

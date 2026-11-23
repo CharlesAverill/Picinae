@@ -140,7 +140,7 @@ Proof.
 Qed.
 
 Theorem wmemchr_correct :
-  forall prog (EXT : wmemchr_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset wmemchr_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x47c80,s0)),
   satisfies_all prog (wmemchr_invs s0) wmemchr_exit (xs::t).
 Proof.
@@ -156,7 +156,7 @@ Proof.
 Qed.
 
 Theorem wmemchr_returns :
-  forall prog (EXT : wmemchr_i386 ⊆2 prog) s0 t s ret x s'
+  forall prog (EXT : prog_subset wmemchr_i386 prog) s0 t s ret x s'
     (RET : ret = 0x47c9e \/ ret = 0x47ca1)
     (ENTRY : startof t (Addr ret,s) = (Addr 0x47c80,s0))
     (XP : exec_prog prog ((x,s')::(Addr ret,s)::t))

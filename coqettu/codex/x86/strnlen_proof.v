@@ -140,7 +140,7 @@ Proof.
       * apply strnlen_found_result;assumption.
 Qed.
 
-Theorem strnlen_correct:forall prog (EXT:strnlen_linked ⊆2 prog) s0 (PRE0:strnlen_pre s0) t xs
+Theorem strnlen_correct:forall prog (EXT:prog_subset strnlen_linked prog) s0 (PRE0:strnlen_pre s0) t xs
   (ENTRY:startof t xs=(Addr 0x7634f,s0)),
   satisfies_all prog (strnlen_invs s0) strnlen_exit (xs::t).
 Proof.
@@ -152,7 +152,7 @@ Proof.
   - intros xs' t' START. apply strnlen_correct_local;[exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
 
-Theorem strnlen_returns:forall prog (EXT:strnlen_linked ⊆2 prog) s0 (PRE0:strnlen_pre s0) t s x s'
+Theorem strnlen_returns:forall prog (EXT:prog_subset strnlen_linked prog) s0 (PRE0:strnlen_pre s0) t s x s'
   (ENTRY:startof t (Addr 0x76384,s)=(Addr 0x7634f,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x76384,s)::t)) (UT:unterminated strnlen_exit t),
   exists used result,strnlen_result s0 result /\

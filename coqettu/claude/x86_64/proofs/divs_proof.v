@@ -147,7 +147,7 @@ Ltac div_tac prog_lemma :=
     match goal with H: true_inv (get_precondition _ _ _ _ _ _) |- _ => destruct_inv 64 H; rename H into PRE end ].
 
 Theorem ldiv_correct:
-  forall prog s t s' x' n d (P: ldiv_amd64.ldiv_amd64 ⊆2 prog)
+  forall prog s t s' x' n d (P: prog_subset ldiv_amd64.ldiv_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x16500a, s)) (MDL: models x64typctx s)
          (Nn: s R_RDI = n) (D: s R_RSI = d),
   satisfies_all prog (div64_invs 0x16500a 0x165012 s n d) (div_exit 0x165012) ((x',s')::t).
@@ -159,7 +159,7 @@ Proof.
 Qed.
 
 Theorem lldiv_correct:
-  forall prog s t s' x' n d (P: lldiv_amd64.lldiv_amd64 ⊆2 prog)
+  forall prog s t s' x' n d (P: prog_subset lldiv_amd64.lldiv_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x16501e, s)) (MDL: models x64typctx s)
          (Nn: s R_RDI = n) (D: s R_RSI = d),
   satisfies_all prog (div64_invs 0x16501e 0x165026 s n d) (div_exit 0x165026) ((x',s')::t).
@@ -171,7 +171,7 @@ Proof.
 Qed.
 
 Theorem imaxdiv_correct:
-  forall prog s t s' x' n d (P: imaxdiv_amd64.imaxdiv_amd64 ⊆2 prog)
+  forall prog s t s' x' n d (P: prog_subset imaxdiv_amd64.imaxdiv_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x164ff6, s)) (MDL: models x64typctx s)
          (Nn: s R_RDI = n) (D: s R_RSI = d),
   satisfies_all prog (div64_invs 0x164ff6 0x164ffe s n d) (div_exit 0x164ffe) ((x',s')::t).

@@ -8,14 +8,14 @@ Import X86Notations.
 Open Scope N.
 
 Definition wctype_l_linked:program:=updateall2 wctype_l_i386 wctype_linked.
-Lemma wctype_l_linked_caller:wctype_l_i386 ⊆2 wctype_l_linked.
+Lemma wctype_l_linked_caller:prog_subset wctype_l_i386 wctype_l_linked.
 Proof.
   intros s a insn H. unfold wctype_l_linked,wctype_linked,updateall2,updateall,
     wctype_l_i386,wctype_i386,pc_thunk_bx_i386,strcmp_i386 in *.
   destruct a as [|a];[discriminate|].
   repeat (destruct a as [a|a|];cbn in *;try reflexivity;try congruence).
 Qed.
-Lemma wctype_l_linked_wctype:wctype_linked ⊆2 wctype_l_linked.
+Lemma wctype_l_linked_wctype:prog_subset wctype_linked wctype_l_linked.
 Proof. intros s a insn H. unfold wctype_l_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
 Theorem wctype_l_linked_welltyped:welltyped_prog x86typctx wctype_l_linked.
 Proof.

@@ -78,7 +78,7 @@ Proof.
 Qed.
 
 Theorem abs_correct :
-  forall prog (EXT : abs_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset abs_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x7504a, s0)),
   satisfies_all prog (abs_invs s0) abs_exit (xs :: t).
 Proof.
@@ -97,7 +97,7 @@ Theorem abs_preserves_callee_saved : forall v,
 Proof. prove_cdecl_saved. Qed.
 
 Theorem abs_returns :
-  forall prog (EXT : abs_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset abs_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x75053,s) = (Addr 0x7504a,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x75053,s)::t))
     (UT : unterminated abs_exit t),

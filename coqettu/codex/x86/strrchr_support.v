@@ -8,21 +8,21 @@ Import X86Notations.
 Open Scope N.
 
 Definition strrchr_linked : program := updateall2 strrchr_i386 (updateall2 pc_thunk_bx_i386 (updateall2 strlen_i386 memrchr_i386)).
-Lemma strrchr_linked_caller : strrchr_i386 ⊆2 strrchr_linked.
+Lemma strrchr_linked_caller : prog_subset strrchr_i386 strrchr_linked.
 Proof.
   intros s a insn H. unfold strrchr_linked,updateall2,updateall,strrchr_i386,pc_thunk_bx_i386,strlen_i386,memrchr_i386 in *.
   destruct a as [|a]; [discriminate|].
   repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try congruence).
 Qed.
-Lemma strrchr_linked_memrchr:memrchr_i386 ⊆2 strrchr_linked.
+Lemma strrchr_linked_memrchr:prog_subset memrchr_i386 strrchr_linked.
 Proof. intros s a insn H. unfold strrchr_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
-Lemma strrchr_linked_strlen:strlen_i386 ⊆2 strrchr_linked.
+Lemma strrchr_linked_strlen:prog_subset strlen_i386 strrchr_linked.
 Proof.
   intros s a insn H. unfold strrchr_linked,updateall2,updateall,strlen_i386,memrchr_i386 in *.
   destruct a as [|a];[discriminate|].
   repeat (destruct a as [a|a|];cbn in *;try reflexivity;try congruence).
 Qed.
-Lemma strrchr_linked_thunk : pc_thunk_bx_i386 ⊆2 strrchr_linked.
+Lemma strrchr_linked_thunk : prog_subset pc_thunk_bx_i386 strrchr_linked.
 Proof.
   intros s a insn H. unfold strrchr_linked,updateall2,updateall,pc_thunk_bx_i386,strlen_i386,memrchr_i386 in *.
   destruct a as [|a]; [discriminate|].

@@ -125,7 +125,7 @@ Proof.
       repeat split;first[reflexivity|assumption].
 Qed.
 
-Theorem isspace_l_correct:forall prog (EXT:isspace_l_linked ⊆2 prog) s0 (MDL0:models x86typctx s0) t xs
+Theorem isspace_l_correct:forall prog (EXT:prog_subset isspace_l_linked prog) s0 (MDL0:models x86typctx s0) t xs
   (ENTRY:startof t xs=(Addr 0x4f06a,s0)),
   satisfies_all prog (isspace_l_invs s0) isspace_l_exit (xs::t).
 Proof.
@@ -137,7 +137,7 @@ Proof.
   - intros xs' t' START. apply isspace_l_correct_local;[exact MDL0|]. rewrite START. exact ENTRY.
 Qed.
 
-Theorem isspace_l_returns:forall prog (EXT:isspace_l_linked ⊆2 prog) s0 (MDL0:models x86typctx s0) t s x s'
+Theorem isspace_l_returns:forall prog (EXT:prog_subset isspace_l_linked prog) s0 (MDL0:models x86typctx s0) t s x s'
   (ENTRY:startof t (Addr 0x4f086,s)=(Addr 0x4f06a,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x4f086,s)::t)) (UT:unterminated isspace_l_exit t),
   cdecl_returned (isspace_l_reference s0) (isspace_l_spec (cdecl_arg s0)) x s' /\

@@ -65,6 +65,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.strchr_amd64 CoqEtTu.programs.strchrnul_amd64 CoqEtTu.programs.strlen_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -160,8 +161,8 @@ Proof. intros. unfold msub. change (2^64) with 18446744073709551616 in *. lia. Q
 
 Theorem strchr_correct:
   forall prog s t s' x' m p c
-         (STRCHR: strchr_amd64 ⊆2 prog) (STRCHRNUL: strchrnul_amd64 ⊆2 prog)
-         (STRLEN: strlen_amd64 ⊆2 prog)
+         (STRCHR: prog_subset strchr_amd64 prog) (STRCHRNUL: prog_subset strchrnul_amd64 prog)
+         (STRLEN: prog_subset strlen_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1659b5, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p) (C: s R_RSI = c)
@@ -199,7 +200,7 @@ Proof.
     intro MDL2.
     eapply (call_leaf_ni strchr_program strchrnul_program _ _
               (strchrnul_invs s2 (s2 V_MEM64) p c) strchrnul_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold strchrnul_invs.
       unfold strchrnul_program, updateall2, updateall in NOCODE.
       repeat first

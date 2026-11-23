@@ -71,6 +71,7 @@ PROVENANCE
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 From Stdlib Require Import FunctionalExtensionality.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require strncpy_armv8 stpncpy_armv8 memset_armv8.
 From Grok.lib Require Import GrokCommon GrokBits GrokStep GrokStr GrokFrame GrokFill GrokMem GrokCall.
 From Grok.proofs Require Import memset_proof memset_full_defs stpncpy_callees stpncpy_proof.
@@ -79,7 +80,7 @@ Open Scope N.
 
 Definition sn_prog : program := updateall2 strncpy_armv8.strncpy_armv8 stp_prog.
 
-Lemma sn_prog_contains: strncpy_armv8.strncpy_armv8 ⊆2 sn_prog.
+Lemma sn_prog_contains: prog_subset strncpy_armv8.strncpy_armv8 sn_prog.
 Proof.
   intros s a insn SC. unfold sn_prog, stp_prog, updateall2, updateall, memset_armv8.memset_armv8, stpncpy_armv8.stpncpy_armv8.
   repeat first
@@ -87,7 +88,7 @@ Proof.
   | match goal with |- context [match ?n with _ => _ end] => is_var n; destruct n end ].
 Qed.
 
-Lemma stp_contains: stpncpy_armv8.stpncpy_armv8 ⊆2 stp_prog.
+Lemma stp_contains: prog_subset stpncpy_armv8.stpncpy_armv8 stp_prog.
 Proof.
   intros s a insn SC. unfold stp_prog, updateall2, updateall, memset_armv8.memset_armv8.
   repeat first
@@ -174,7 +175,7 @@ Proof.
   assert (XE: exits1 sp mem raddr d q n x19 x29 K = make_exits 1 stp_prog (sn_F sp mem raddr d q n x19 x29 K)).
   { extensionality tt. destruct tt as [|[[a|i] s0] t0]; try reflexivity.
     unfold exits1, make_exits. destruct (stp_prog s0 a) as [insn|] eqn:IL.
-    - rewrite (subset_updateall2 stp_prog strncpy_armv8.strncpy_armv8 _ _ _ IL : sn_prog s0 a = Some insn). destruct (NOT _ _ _ IL) as [E1 E2].
+    - rewrite (prog_subset_updateall2 stp_prog strncpy_armv8.strncpy_armv8 _ _ _ IL : sn_prog s0 a = Some insn). destruct (NOT _ _ _ IL) as [E1 E2].
       unfold invs. rewrite E1, E2. reflexivity.
     - destruct (sn_prog s0 a) eqn:IL2; [|reflexivity].
       unfold invs. destruct (a =? 0x15f14c); [reflexivity|]. destruct (a =? 0x15f16c); [reflexivity|].
@@ -183,10 +184,10 @@ Proof.
       apply stp_post_addr in F. subst a. vm_compute in IL. discriminate IL. }
   unfold invs1. rewrite XE.
   apply satisfies_all_transfer with (p1 := stp_prog) (I1 := make_invs 1 stp_prog (sn_F sp mem raddr d q n x19 x29 K)).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s0 t0 _ N0. unfold make_invs. rewrite N0. reflexivity.
   - intros a s0 t0 H N0. unfold make_exits in H. rewrite N0 in H. discriminate H.
-  - intros a s0 t0 insn IL. unfold make_invs. rewrite (subset_updateall2 stp_prog strncpy_armv8.strncpy_armv8 _ _ _ IL : sn_prog s0 a = Some insn), IL.
+  - intros a s0 t0 insn IL. unfold make_invs. rewrite (prog_subset_updateall2 stp_prog strncpy_armv8.strncpy_armv8 _ _ _ IL : sn_prog s0 a = Some insn), IL.
     destruct (NOT _ _ _ IL) as [E1 E2]. unfold invs. rewrite E1, E2. reflexivity.
   - reflexivity.
   - reflexivity.
@@ -194,13 +195,13 @@ Proof.
     eapply stpncpy_partial_correctness; try eassumption.
     + apply sn_stp_pre. exact PRE0.
     + apply stp_contains.
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
 Qed.
 
 Theorem strncpy_partial_correctness:
   ∀ prog s sp mem raddr d q n x19 x29 K t xs'
     (PRE0: sn_pre sp mem d q n K)
-    (P2: strncpy_armv8.strncpy_armv8 ⊆2 prog) (P1: stpncpy_armv8.stpncpy_armv8 ⊆2 prog) (P0: memset_armv8.memset_armv8 ⊆2 prog)
+    (P2: prog_subset strncpy_armv8.strncpy_armv8 prog) (P1: prog_subset stpncpy_armv8.stpncpy_armv8 prog) (P0: prog_subset memset_armv8.memset_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15f14c, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -213,8 +214,8 @@ Proof.
   pose proof (MDL R_X29 64 eq_refl) as W29. rewrite X29 in W29. simpl in W29.
   pose proof (MDL R_X30 64 eq_refl) as W30. rewrite X30 in W30. simpl in W30.
   pose proof (MDL R_X0 64 eq_refl) as W0. rewrite X0 in W0. simpl in W0.
-  assert (PP: sn_prog ⊆2 prog).
-  { unfold sn_prog. rewrite <- (updateall2_subset _ _ (stp_prog_mono prog P1 P0)). apply updateall2_mono. exact P2. }
+  assert (PP: prog_subset sn_prog prog).
+  { unfold sn_prog. rewrite <- (updateall2_prog_subset _ _ (stp_prog_mono prog P1 P0)). apply updateall2_prog_mono. exact P2. }
   eapply satisfies_all_pmono with (p1:=sn_prog). exact PP.
     intros a s1 t1 EXIT NOCODE. unfold invs2, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.

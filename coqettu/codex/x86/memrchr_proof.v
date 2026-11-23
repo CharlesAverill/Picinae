@@ -144,7 +144,7 @@ Proof.
 Qed.
 
 Theorem memrchr_correct :
-  forall prog (EXT : memrchr_i386 ⊆2 prog) s0 (PRE0 : memrchr_pre s0) t xs
+  forall prog (EXT : prog_subset memrchr_i386 prog) s0 (PRE0 : memrchr_pre s0) t xs
     (ENTRY : startof t xs=(Addr 0x47b00,s0)),
   satisfies_all prog (memrchr_invs s0) memrchr_exit (xs::t).
 Proof.
@@ -156,7 +156,7 @@ Proof.
 Qed.
 
 Theorem memrchr_returns :
-  forall prog (EXT : memrchr_i386 ⊆2 prog) s0 (PRE0 : memrchr_pre s0) t s x s'
+  forall prog (EXT : prog_subset memrchr_i386 prog) s0 (PRE0 : memrchr_pre s0) t s x s'
     (ENTRY : startof t (Addr 0x47b38,s)=(Addr 0x47b00,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x47b38,s)::t))
     (UT : unterminated memrchr_exit t),

@@ -50,6 +50,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.iswspace_amd64 CoqEtTu.programs.iswspace_l_amd64
                CoqEtTu.programs.wcschr_amd64 CoqEtTu.programs.wcslen_amd64.
 Import X64Notations.
@@ -139,7 +140,7 @@ Proof. intros. apply N.eqb_neq. unfold TAB. rewrite N.mod_small by lia. lia. Qed
 
 Theorem iswspace_correct:
   forall prog s t s' x' m w
-         (P0: iswspace_amd64 ⊆2 prog) (P1: wcschr_amd64 ⊆2 prog) (P2: wcslen_amd64 ⊆2 prog)
+         (P0: prog_subset iswspace_amd64 prog) (P1: prog_subset wcschr_amd64 prog) (P2: prog_subset wcslen_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x141899, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (W: s R_RDI = w) (OK: spc_ok m (s R_RSP)),
@@ -181,14 +182,14 @@ Proof.
     assert (TM: forall i, i <= 21 -> (m [Ⓠs0 R_RSP ⊖ 16 := 0x1418b2]) Ⓓ[TAB ⊕ 4*i] = spc i)
       by (intros i I; rewrite (tab_word m _ _ i TOV I); exact (TW i I)).
     eapply (call_leaf_ni iswspace_program wcschr_program _ _ (wcschr_invs s2 (s2 V_MEM64) TAB (s2 R_RSI)) wcschr_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold wcschr_invs.
       unfold wcschr_program, updateall2, updateall in NOCODE.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x'' s''] START'. apply wcschr_correct;
-        [ apply wcschr_in_prog | apply subset_updateall2 | exact START' | exact MDL2 | reflexivity
+        [ apply wcschr_in_prog | apply prog_subset_updateall2 | exact START' | exact MDL2 | reflexivity
         | (unfold s2; reg; reflexivity) | reflexivity | idtac ].
       intro H. exfalso. apply WNZ'. rewrite S2C, N.mod_mod in H by discriminate. exact H.
     + intros a s t' NC. unfold iswspace_invs, iswspace_exit.
@@ -246,7 +247,7 @@ Proof.
     apply iswspace_l_amd64.welltyped.
 Qed.
 
-Lemma iswspace_in: iswspace_amd64 ⊆2 iswspace_program.
+Lemma iswspace_in: prog_subset iswspace_amd64 iswspace_program.
 Proof.
   intros s a insn SC. unfold iswspace_program, wcschr_program, updateall2, updateall.
   destruct (wcslen_amd64 s a) eqn:SL.
@@ -266,7 +267,7 @@ Definition iswspace_l_invs (s0:store) (m w:N) (t:trace) :=
 
 Theorem iswspace_l_correct:
   forall prog s t s' x' m w
-         (PL: iswspace_l_amd64 ⊆2 prog) (P0: iswspace_amd64 ⊆2 prog) (P1: wcschr_amd64 ⊆2 prog) (P2: wcslen_amd64 ⊆2 prog)
+         (PL: prog_subset iswspace_l_amd64 prog) (P0: prog_subset iswspace_amd64 prog) (P1: prog_subset wcschr_amd64 prog) (P2: prog_subset wcslen_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1418c0, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (W: s R_RDI = w) (OK: spc_ok m (s R_RSP)),
@@ -296,14 +297,14 @@ Proof.
   assert (S2M: s2 V_MEM64 = m) by (unfold s2; reg; exact MEM').
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni iswspace_l_program iswspace_program _ _ (iswspace_invs s2 (s2 V_MEM64) w) iswspace_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold iswspace_invs, iswspace_exit in *.
     unfold iswspace_program, wcschr_program, updateall2, updateall in NOCODE.
     repeat match goal with |- context [a =? ?e] => destruct (N.eqb_spec a e) as [->|_] end;
     first [discriminate NOCODE | discriminate EXIT | reflexivity].
   - intros t' [x'' s''] START'. apply iswspace_correct;
-      [ exact iswspace_in | (intros sx ax ix H; apply subset_updateall2; apply wcschr_in_prog, H)
-      | (intros sx ax ix H; apply subset_updateall2; unfold wcschr_program; apply subset_updateall2, H)
+      [ exact iswspace_in | (intros sx ax ix H; apply prog_subset_updateall2; apply wcschr_in_prog, H)
+      | (intros sx ax ix H; apply prog_subset_updateall2; unfold wcschr_program; apply prog_subset_updateall2, H)
       | exact START' | exact MDL2 | reflexivity | (unfold s2; reg; exact W') | (rewrite S2M, S2R; exact OK) ].
   - intros a s t' NC X2. unfold iswspace_l_invs, iswspace_exit in *.
     unfold iswspace_program, wcschr_program, updateall2, updateall in NC.

@@ -120,7 +120,7 @@ Proof.
 Qed.
 
 Theorem isascii_correct :
-  forall prog (EXT : isascii_armv7 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset isascii_armv7 prog) s0 t xs
          (ENTRY : startof t xs = (Addr isascii_entry, s0))
          (MDL : models arm7typctx s0),
     satisfies_all prog (isascii_invs s0) isascii_exit (xs :: t).

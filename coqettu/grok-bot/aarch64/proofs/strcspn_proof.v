@@ -285,7 +285,7 @@ Qed.
 Theorem strcspn_partial_correctness:
   ∀ prog s sp mem raddr p c x19 x29 Ks Lc t xs'
     (PRE0: cs_pre sp mem p c Ks Lc)
-    (P1: strcspn_armv8.strcspn_armv8 ⊆2 prog) (P0: memset_armv8.memset_armv8 ⊆2 prog)
+    (P1: prog_subset strcspn_armv8.strcspn_armv8 prog) (P0: prog_subset memset_armv8.memset_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15ecf0, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -298,7 +298,7 @@ Proof.
   pose proof (MDL R_X30 64 eq_refl) as W30. rewrite X30 in W30. simpl in W30.
   pose proof (MDL R_X0 64 eq_refl) as W0. rewrite X0 in W0. simpl in W0.
   pose proof (MDL R_X1 64 eq_refl) as W1. rewrite X1 in W1. simpl in W1.
-  assert (PP: cs_prog ⊆2 prog) by (apply cs_prog_mono; assumption).
+  assert (PP: prog_subset cs_prog prog) by (apply cs_prog_mono; assumption).
   eapply satisfies_all_pmono with (p1:=cs_prog). exact PP.
     intros a s1 t1 EXIT NOCODE. unfold invs1, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.

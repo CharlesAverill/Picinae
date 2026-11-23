@@ -51,6 +51,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.wcsncpy_amd64 CoqEtTu.programs.wmemset_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -220,7 +221,7 @@ Definition wcsncpy_invs (s0:store) (m d src n:N) (t:trace) :=
 
 Theorem wcsncpy_correct:
   forall prog s t s' x' m d src n
-         (WCSNCPY: wcsncpy_amd64 ⊆2 prog) (WMEMSET: wmemset_amd64 ⊆2 prog)
+         (WCSNCPY: prog_subset wcsncpy_amd64 prog) (WMEMSET: prog_subset wmemset_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x134be0, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (S: s R_RSI = src) (Nn: s R_RDX = n)
@@ -292,13 +293,13 @@ Proof.
     intro MDL2.
     eapply (call_leaf_ni wcsncpy_program wmemset_amd64 _ _
               (wmemset_invs s2 (s2 V_MEM64) (d ⊕ 4*K) 0 (n - K)) wmemset_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold wmemset_invs.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply wmemset_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity
+        [ apply prog_subset_refl | assumption | reflexivity
         | (unfold s2; reg; assumption) | mlia64 ].
     + intros a s t' NC. unfold wcsncpy_invs, wcsncpy_exit.
       repeat first

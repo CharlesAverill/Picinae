@@ -126,7 +126,7 @@ Ltac strlen_frame := split; [reflexivity || assumption|]; callee_saved_tac.
 
 Theorem strlen_correct:
   forall prog s t s' x' m p
-         (STRLEN: strlen_amd64 ⊆2 prog)
+         (STRLEN: prog_subset strlen_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1348c0, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p),

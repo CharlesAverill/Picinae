@@ -165,7 +165,7 @@ Proof.
 Qed.
 
 Theorem ffsll_correct :
-  forall prog (EXT : ffsll_i386 ⊆2 prog) s0 (MDL : models x86typctx s0) t xs
+  forall prog (EXT : prog_subset ffsll_i386 prog) s0 (MDL : models x86typctx s0) t xs
     (ENTRY : startof t xs=(Addr 0x63bb4,s0)),
   satisfies_all prog (ffsll_invs s0) ffsll_exit (xs::t).
 Proof.
@@ -177,7 +177,7 @@ Proof.
 Qed.
 
 Theorem ffsll_returns :
-  forall prog (EXT : ffsll_i386 ⊆2 prog) s0 (MDL : models x86typctx s0) t s x s'
+  forall prog (EXT : prog_subset ffsll_i386 prog) s0 (MDL : models x86typctx s0) t s x s'
     (ENTRY : startof t (Addr 0x63bd4,s)=(Addr 0x63bb4,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x63bd4,s)::t))
     (UT : unterminated ffsll_exit t),

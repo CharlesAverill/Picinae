@@ -130,7 +130,7 @@ Theorem memchr_welltyped : welltyped_prog arm7typctx memchr_armv7.
 Proof. exact welltyped. Qed.
 
 Theorem memchr_correct :
-  forall prog (EXT : memchr_armv7 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset memchr_armv7 prog) s0 t xs
          (ENTRY : startof t xs = (Addr memchr_entry, s0))
          (MDL : models arm7typctx s0),
     satisfies_all prog (memchr_invs s0) memchr_exit (xs :: t).

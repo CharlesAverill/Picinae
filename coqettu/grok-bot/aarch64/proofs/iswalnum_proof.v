@@ -65,6 +65,7 @@
 
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require iswalnum_armv8 iswalpha_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokLeaf GrokLeaf2 GrokRange.
 From Grok.proofs Require Import iswalpha_proof.
@@ -73,7 +74,7 @@ Open Scope N.
 
 Definition iswalnum_prog : program := updateall2 iswalnum_armv8.iswalnum_armv8 iswalpha_armv8.iswalpha_armv8.
 
-Lemma iswalnum_prog_contains: iswalnum_armv8.iswalnum_armv8 ⊆2 iswalnum_prog.
+Lemma iswalnum_prog_contains: prog_subset iswalnum_armv8.iswalnum_armv8 iswalnum_prog.
 Proof.
   intros s a insn SC. unfold iswalnum_prog, updateall2, updateall, iswalpha_armv8.iswalpha_armv8.
   repeat first
@@ -138,7 +139,7 @@ End Invariants.
 
 Theorem iswalpha_correct_in_iswalnum:
   ∀ prog s sp mem raddr c x29 t xs'
-    (P1: iswalnum_armv8.iswalnum_armv8 ⊆2 prog) (P0: iswalpha_armv8.iswalpha_armv8 ⊆2 prog)
+    (P1: prog_subset iswalnum_armv8.iswalnum_armv8 prog) (P0: prog_subset iswalpha_armv8.iswalpha_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x11ef48, s))
     (MDL: models arm8typctx s)
     (X0: s R_X0 = c) (MEM: s V_MEM64 = frame_mem sp mem raddr x29) (SP: s R_SP = sp ⊖ 16)
@@ -147,7 +148,7 @@ Theorem iswalpha_correct_in_iswalnum:
 Proof.
   intros.
   eapply satisfies_all_pmono with (p1:=iswalnum_prog).
-    unfold iswalnum_prog. rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+    unfold iswalnum_prog. rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
     intros a s1 t1 EXIT NOCODE. unfold invs0, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.
     clear - MDL SP MEM X30 X0 X29 START. rename t1 into t. rename xs1 into xs'. rename START into ENTRY.
@@ -170,7 +171,7 @@ Qed.
 
 Theorem iswalnum_partial_correctness:
   ∀ prog s sp mem raddr c x29 t xs'
-    (P1: iswalnum_armv8.iswalnum_armv8 ⊆2 prog) (P0: iswalpha_armv8.iswalpha_armv8 ⊆2 prog)
+    (P1: prog_subset iswalnum_armv8.iswalnum_armv8 prog) (P0: prog_subset iswalpha_armv8.iswalpha_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x11ef14, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -179,7 +180,7 @@ Theorem iswalnum_partial_correctness:
 Proof.
   intros.
   eapply satisfies_all_pmono with (p1:=iswalnum_prog).
-    unfold iswalnum_prog. rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+    unfold iswalnum_prog. rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
     intros a s1 t1 EXIT NOCODE. unfold invs1, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.
     clear - MDL SP MEM X30 X0 X29 START. rename t1 into t. rename xs1 into xs'. rename START into ENTRY.
@@ -204,7 +205,7 @@ Proof.
   eapply models_after_steps. eassumption. apply iswalnum_prog_welltyped. intro MDL2.
   eapply (perform_call 0). reflexivity.
   intros. eapply iswalpha_correct_in_iswalnum;
-    first [ exact iswalnum_prog_contains | apply subset_updateall2 | eassumption | reflexivity ].
+    first [ exact iswalnum_prog_contains | apply prog_subset_updateall2 | eassumption | reflexivity ].
   assert (S2X0: s2 R_X0 = c) by (unfold s2; reflexivity).
   rewrite S2X0. reflexivity.
   assert (S2X0: s2 R_X0 = c) by (unfold s2; reflexivity). rewrite S2X0.

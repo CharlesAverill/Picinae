@@ -8,6 +8,7 @@
  *)
 From Stdlib Require Import Utf8 NArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require wcstok_armv8 wcsspn_armv8 wcscspn_armv8 wcschr_armv8 wcslen_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokKeep GrokWeaken GrokExits GrokCall2.
 From Grok.proofs Require wcslen_proof wcsspn_proof wcscspn_proof.
@@ -21,15 +22,15 @@ Ltac enum_code IL :=
   match type of IL with context [match ?a with _ => _ end] =>
     destruct a as [|q0]; [discriminate IL|]; repeat (destruct q0 as [q0|q0|]; try discriminate IL) end.
 
-Lemma spn_in_spnprog: wcsspn_armv8.wcsspn_armv8 ⊆2 wcsspn_proof.wcsspn_prog.
+Lemma spn_in_spnprog: prog_subset wcsspn_armv8.wcsspn_armv8 wcsspn_proof.wcsspn_prog.
 Proof. intros s a insn SC. unfold wcsspn_proof.wcsspn_prog, updateall2, updateall, wcschr_armv8.wcschr_armv8.
   unfold wcsspn_armv8.wcsspn_armv8 in SC |- *. contains_tac SC. Qed.
 
-Lemma cspn_in_cspnprog: wcscspn_armv8.wcscspn_armv8 ⊆2 wcscspn_proof.wcscspn_prog.
+Lemma cspn_in_cspnprog: prog_subset wcscspn_armv8.wcscspn_armv8 wcscspn_proof.wcscspn_prog.
 Proof. intros s a insn SC. unfold wcscspn_proof.wcscspn_prog, updateall2, updateall, wcschr_armv8.wcschr_armv8,
   wcslen_armv8.wcslen_armv8. unfold wcscspn_armv8.wcscspn_armv8 in SC |- *. contains_tac SC. Qed.
 
-Lemma chr_in_cspnprog: wcschr_armv8.wcschr_armv8 ⊆2 wcscspn_proof.wcscspn_prog.
+Lemma chr_in_cspnprog: prog_subset wcschr_armv8.wcschr_armv8 wcscspn_proof.wcscspn_prog.
 Proof. intros s a insn SC. unfold wcscspn_proof.wcscspn_prog, updateall2, updateall, wcslen_armv8.wcslen_armv8.
   unfold wcschr_armv8.wcschr_armv8 in SC |- *. contains_tac SC. Qed.
 
@@ -69,7 +70,7 @@ Proof.
         rewrite IL, (wt_contains_spn _ _ _ IL). enum_code IL; reflexivity.
       * reflexivity.
       * eapply wcsspn_proof.wcsspn_partial_correctness; try eassumption.
-        apply spn_in_spnprog. apply subset_updateall2.
+        apply spn_in_spnprog. apply prog_subset_updateall2.
 Qed.
 
 Lemma cspn_noassign: ∀ mem s0 p k vx, In vx (wt_KC mem s0 p k) -> prog_noassign (fst vx) wcscspn_proof.wcscspn_prog.
@@ -116,6 +117,6 @@ Proof.
         -- rewrite START. simpl. split; [exact X22 | exact I].
         -- intros xs2 t2 START2. rewrite START in START2.
            eapply wcscspn_proof.wcscspn_partial_correctness; try eassumption.
-           apply cspn_in_cspnprog. apply chr_in_cspnprog. apply subset_updateall2.
+           apply cspn_in_cspnprog. apply chr_in_cspnprog. apply prog_subset_updateall2.
         -- reflexivity.
 Qed.

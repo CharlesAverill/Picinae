@@ -62,6 +62,7 @@
 
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require explicit_bzero_armv8 memset_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokStr GrokFrame GrokFill.
 From Grok.proofs Require Import memset_proof.
@@ -70,7 +71,7 @@ Open Scope N.
 
 Definition eb_prog : program := updateall2 explicit_bzero_armv8.explicit_bzero_armv8 memset_armv8.memset_armv8.
 
-Lemma eb_prog_contains: explicit_bzero_armv8.explicit_bzero_armv8 ⊆2 eb_prog.
+Lemma eb_prog_contains: prog_subset explicit_bzero_armv8.explicit_bzero_armv8 eb_prog.
 Proof.
   intros s a insn SC. unfold eb_prog, updateall2, updateall, memset_armv8.memset_armv8.
   repeat first
@@ -109,7 +110,7 @@ End Invariants.
 
 Theorem memset_correct_in_explicit_bzero:
   ∀ prog s sp mem raddr d n x29 c t xs'
-    (P1: explicit_bzero_armv8.explicit_bzero_armv8 ⊆2 prog) (P0: memset_armv8.memset_armv8 ⊆2 prog)
+    (P1: prog_subset explicit_bzero_armv8.explicit_bzero_armv8 prog) (P0: prog_subset memset_armv8.memset_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x118400, s))
     (MDL: models arm8typctx s)
     (X0: s R_X0 = d) (X1: s R_X1 = c) (X2: s R_X2 = n) (MEM: s V_MEM64 = frame_mem sp mem raddr x29)
@@ -119,7 +120,7 @@ Theorem memset_correct_in_explicit_bzero:
 Proof.
   intros.
   eapply satisfies_all_pmono with (p1:=eb_prog).
-    unfold eb_prog. rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+    unfold eb_prog. rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
     intros a s1 t1 EXIT NOCODE. unfold invs0, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.
     clear - MDL X0 X1 X2 MEM SP X30 SMALL LOW NW START. rename t1 into t. rename xs1 into xs'. rename START into ENTRY.
@@ -144,7 +145,7 @@ Qed.
 
 Theorem explicit_bzero_partial_correctness:
   ∀ prog s sp mem raddr d n x29 t xs'
-    (P1: explicit_bzero_armv8.explicit_bzero_armv8 ⊆2 prog) (P0: memset_armv8.memset_armv8 ⊆2 prog)
+    (P1: prog_subset explicit_bzero_armv8.explicit_bzero_armv8 prog) (P0: prog_subset memset_armv8.memset_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15e108, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -154,7 +155,7 @@ Theorem explicit_bzero_partial_correctness:
 Proof.
   intros.
   eapply satisfies_all_pmono with (p1:=eb_prog).
-    unfold eb_prog. rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+    unfold eb_prog. rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
     intros a s1 t1 EXIT NOCODE. unfold invs1, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.
     clear - MDL SP MEM X30 X0 X1 X29 SMALL LOW NW START. rename t1 into t. rename xs1 into xs'. rename START into ENTRY.
@@ -174,7 +175,7 @@ Proof.
   eapply models_after_steps. eassumption. apply eb_prog_welltyped. intro MDL2.
   eapply (perform_call 0). reflexivity.
   intros. eapply memset_correct_in_explicit_bzero;
-    first [ exact eb_prog_contains | apply subset_updateall2 | eassumption | reflexivity ].
+    first [ exact eb_prog_contains | apply prog_subset_updateall2 | eassumption | reflexivity ].
   assert (S2X2: s2 R_X2 = n) by (unfold s2; reflexivity).
   rewrite S2X2. reflexivity.
   assert (S2X2: s2 R_X2 = n) by (unfold s2; reflexivity). rewrite S2X2.

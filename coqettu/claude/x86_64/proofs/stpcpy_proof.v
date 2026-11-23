@@ -191,7 +191,7 @@ Definition stpcpy_invs (s0:store) (m d src L:N) (t:trace) :=
 
 Theorem stpcpy_correct:
   forall prog s t s' x' m d src L
-         (STPCPY: stpcpy_amd64 ⊆2 prog)
+         (STPCPY: prog_subset stpcpy_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1347e0, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (S: s R_RSI = src)

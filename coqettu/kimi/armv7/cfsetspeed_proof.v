@@ -53,7 +53,7 @@ Definition cfsetspeed_entry : addr := 0x5c5fc.
 Definition cfsetspeed_return : addr := 0x5c60e.
 
 Theorem cfsetspeed_correct :
-  forall prog (EXT : cfsetspeed_program ⊆2 prog) ps t xs
+  forall prog (EXT : prog_subset cfsetspeed_program prog) ps t xs
          (ENTRY : startof t xs = (Addr cfsetspeed_entry, ps))
          (MDL : models arm7typctx ps)
          (VALID : cfsetospeed_valid (ps R_R1) /\ cfsetspeed_safe ps),

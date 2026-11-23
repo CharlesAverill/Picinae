@@ -177,7 +177,7 @@ End Invariants.
 
 Theorem dn_skipname_partial_correctness:
   ∀ prog s0 mem s e raddr t xs'
-    (PROG: dn_skipname_armv8 ⊆2 prog)
+    (PROG: prog_subset dn_skipname_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x13ff00, s0))
     (MDL: models arm8typctx s0)
     (MEM: s0 V_MEM64 = mem) (X30: s0 R_X30 = raddr) (X0: s0 R_X0 = s) (X1: s0 R_X1 = e)

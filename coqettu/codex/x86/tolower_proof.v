@@ -67,7 +67,7 @@ Proof.
     all: unfold tolower_spec; rewrite CASE.
     all: first [reflexivity|apply lowercase_or32; exact CASE].
 Qed.
-Theorem tolower_correct : forall prog (EXT:tolower_i386 ⊆2 prog) s0 t xs
+Theorem tolower_correct : forall prog (EXT:prog_subset tolower_i386 prog) s0 t xs
   (ENTRY:startof t xs=(Addr 0x4f635,s0)),
   satisfies_all prog (tolower_invs s0) tolower_exit (xs::t).
 Proof.
@@ -77,7 +77,7 @@ Proof.
     repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try discriminate).
   - intros xs' t' START. apply tolower_correct_local. rewrite START. exact ENTRY.
 Qed.
-Theorem tolower_returns : forall prog (EXT:tolower_i386 ⊆2 prog) s0 t s x s' ret
+Theorem tolower_returns : forall prog (EXT:prog_subset tolower_i386 prog) s0 t s x s' ret
   (RET:ret=0x4f641 \/ ret=0x4f645)
   (ENTRY:startof t (Addr ret,s)=(Addr 0x4f635,s0))
   (XP:exec_prog prog ((x,s')::(Addr ret,s)::t)) (UT:unterminated tolower_exit t),

@@ -48,6 +48,7 @@
  *)
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require bcmp_armv8 memcmp_armv8.
 From Grok.lib Require Import GrokCommon.
 From Grok.proofs Require memcmp_proof.
@@ -57,11 +58,11 @@ Open Scope N.
 (* bcmp is a single tail branch to memcmp; the program is both lifts. *)
 Definition bcmp_prog : program := updateall2 bcmp_armv8.bcmp_armv8 memcmp_armv8.memcmp_armv8.
 
-Lemma bcmp_prog_mono: ∀ prog, bcmp_armv8.bcmp_armv8 ⊆2 prog -> memcmp_armv8.memcmp_armv8 ⊆2 prog ->
-  bcmp_prog ⊆2 prog.
+Lemma bcmp_prog_mono: ∀ prog, prog_subset bcmp_armv8.bcmp_armv8 prog -> prog_subset memcmp_armv8.memcmp_armv8 prog ->
+  prog_subset bcmp_prog prog.
 Proof.
   intros prog P1 P0. unfold bcmp_prog.
-  rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+  rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
 Qed.
 
 Theorem bcmp_prog_welltyped: welltyped_prog arm8typctx bcmp_prog.
@@ -97,7 +98,7 @@ End Invariants.
 
 Theorem bcmp_partial_correctness:
   ∀ prog s sp mem raddr p q n t xs'
-    (P1: bcmp_armv8.bcmp_armv8 ⊆2 prog) (P0: memcmp_armv8.memcmp_armv8 ⊆2 prog)
+    (P1: prog_subset bcmp_armv8.bcmp_armv8 prog) (P0: prog_subset memcmp_armv8.memcmp_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15e0e8, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)

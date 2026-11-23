@@ -92,8 +92,8 @@ Ltac srefl := match goal with |- ?a = ?a => reflexivity end.
 
 Theorem getenv_partial_correctness:
   ∀ prog s sp mem raddr x19 x20 x21 x29 name L t xs'
-    (P3: getenv_armv8.getenv_armv8 ⊆2 prog) (P2: strncmp_armv8.strncmp_armv8 ⊆2 prog)
-    (P1: strchrnul_armv8.strchrnul_armv8 ⊆2 prog) (P0: strlen_armv8.strlen_armv8 ⊆2 prog)
+    (P3: prog_subset getenv_armv8.getenv_armv8 prog) (P2: prog_subset strncmp_armv8.strncmp_armv8 prog)
+    (P1: prog_subset strchrnul_armv8.strchrnul_armv8 prog) (P0: prog_subset strlen_armv8.strlen_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x11ff88, s)) (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr) (X0: s R_X0 = name)
     (X19: s R_X19 = x19) (X20: s R_X20 = x20) (X21: s R_X21 = x21) (X29: s R_X29 = x29)

@@ -77,7 +77,7 @@ Theorem memrchr_preserves_x30:
 Proof. apply noassign_prog_same. prove_noassign. Qed.
 
 Theorem memrchr_partial_correctness: ∀ prog s sp mem raddr x19 x29 p c n t xs'
-    (PROG: memrchr_armv8 ⊆2 prog)
+    (PROG: prog_subset memrchr_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15e83c, s))
     (MDL: models arm8typctx s) (HPRE: mrc_pre sp mem raddr x19 x29 p c n s),
   satisfies_all prog (memrchr_invs 0 sp mem raddr x19 x29 p c n) (memrchr_exits 0 sp mem raddr x19 x29 p c n) (xs'::t).

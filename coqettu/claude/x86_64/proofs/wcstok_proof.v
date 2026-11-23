@@ -63,6 +63,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.wcstok_amd64 CoqEtTu.programs.wcsspn_amd64 CoqEtTu.programs.wcscspn_amd64
                CoqEtTu.programs.wcschr_amd64 CoqEtTu.programs.wcslen_amd64.
 Import X64Notations.
@@ -89,7 +90,7 @@ Proof.
   - apply wcstok_welltyped.
 Qed.
 
-Lemma wcsspn_in_tok0: wcsspn_amd64 ⊆2 updateall2 wcsspn_amd64 wcscspn_program.
+Lemma wcsspn_in_tok0: prog_subset wcsspn_amd64 (updateall2 wcsspn_amd64 wcscspn_program).
 Proof.
   intros s a insn SC. unfold wcscspn_program, wcschr_program, updateall2, updateall.
   destruct (wcslen_amd64 s a) eqn:SL.
@@ -109,14 +110,14 @@ Proof.
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
 Qed.
 
-Lemma wcscspn_in_tok: wcscspn_program ⊆2 wcstok_program.
-Proof. intros s a insn H. unfold wcstok_program. apply subset_updateall2, subset_updateall2, H. Qed.
+Lemma wcscspn_in_tok: prog_subset wcscspn_program wcstok_program.
+Proof. intros s a insn H. unfold wcstok_program. apply prog_subset_updateall2, prog_subset_updateall2, H. Qed.
 
-Lemma wcsspn_in_tok: wcsspn_program ⊆2 wcstok_program.
+Lemma wcsspn_in_tok: prog_subset wcsspn_program wcstok_program.
 Proof.
   unfold wcsspn_program. apply updateall2_lub.
-  - intros s a insn H. unfold wcstok_program. apply subset_updateall2, wcsspn_in_tok0, H.
-  - intros s a insn H. apply wcscspn_in_tok. apply subset_updateall2, H.
+  - intros s a insn H. unfold wcstok_program. apply prog_subset_updateall2, wcsspn_in_tok0, H.
+  - intros s a insn H. apply wcscspn_in_tok. apply prog_subset_updateall2, H.
 Qed.
 
 (* the string wcstok works on *)
@@ -349,7 +350,7 @@ Proof.
   split. exact X. split. exact Y. rewrite <- E. clear - K. mlia.
 Qed.
 
-Lemma wcsspn_in_sp: wcsspn_amd64 ⊆2 wcsspn_program.
+Lemma wcsspn_in_sp: prog_subset wcsspn_amd64 wcsspn_program.
 Proof.
   intros s a insn SC. unfold wcsspn_program, wcschr_program, updateall2, updateall.
   destruct (wcslen_amd64 s a) eqn:SL.
@@ -364,16 +365,16 @@ Proof.
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
 Qed.
 
-Lemma wcschr_in_sp: wcschr_amd64 ⊆2 wcsspn_program.
-Proof. intros s a insn H. apply subset_updateall2. apply wcschr_in_prog, H. Qed.
+Lemma wcschr_in_sp: prog_subset wcschr_amd64 wcsspn_program.
+Proof. intros s a insn H. apply prog_subset_updateall2. apply wcschr_in_prog, H. Qed.
 
-Lemma wcslen_in_sp: wcslen_amd64 ⊆2 wcsspn_program.
-Proof. intros s a insn H. apply subset_updateall2. unfold wcschr_program. apply subset_updateall2, H. Qed.
+Lemma wcslen_in_sp: prog_subset wcslen_amd64 wcsspn_program.
+Proof. intros s a insn H. apply prog_subset_updateall2. unfold wcschr_program. apply prog_subset_updateall2, H. Qed.
 
 Theorem wcstok_correct:
   forall prog s t s' x' m w c p
-         (WCSTOK: wcstok_amd64 ⊆2 prog) (WCSSPN: wcsspn_amd64 ⊆2 prog) (WCSCSPN: wcscspn_amd64 ⊆2 prog)
-         (WCSCHR: wcschr_amd64 ⊆2 prog) (WCSLEN: wcslen_amd64 ⊆2 prog)
+         (WCSTOK: prog_subset wcstok_amd64 prog) (WCSSPN: prog_subset wcsspn_amd64 prog) (WCSCSPN: prog_subset wcscspn_amd64 prog)
+         (WCSCHR: prog_subset wcschr_amd64 prog) (WCSLEN: prog_subset wcslen_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x166021, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (W: s R_RDI = w) (C: s R_RSI = c) (P: s R_RDX = p)

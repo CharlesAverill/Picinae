@@ -93,7 +93,7 @@ Proof.
   intros s0 MIN. apply abs64_value_signed;
     [unfold cdecl_arg; apply getmem_bound|unfold llabs_high; apply getmem_bound|exact MIN].
 Qed.
-Theorem llabs_correct : forall prog (EXT:llabs_i386 ⊆2 prog) s0
+Theorem llabs_correct : forall prog (EXT:prog_subset llabs_i386 prog) s0
   (MDL:models x86typctx s0) t xs (ENTRY:startof t xs=(Addr 0x75291,s0)),
   satisfies_all prog (llabs_invs s0) llabs_exit (xs::t).
 Proof.
@@ -103,7 +103,7 @@ Proof.
     repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try discriminate).
   - intros xs' t' START. apply llabs_correct_local; [exact MDL|]. rewrite START. exact ENTRY.
 Qed.
-Theorem llabs_returns : forall prog (EXT:llabs_i386 ⊆2 prog) s0
+Theorem llabs_returns : forall prog (EXT:prog_subset llabs_i386 prog) s0
   (MDL:models x86typctx s0) t s x s'
   (ENTRY:startof t (Addr 0x752aa,s)=(Addr 0x75291,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x752aa,s)::t)) (UT:unterminated llabs_exit t),

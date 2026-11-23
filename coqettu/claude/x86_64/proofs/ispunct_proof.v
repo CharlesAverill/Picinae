@@ -43,6 +43,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.ispunct_amd64 CoqEtTu.programs.isalnum_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -88,7 +89,7 @@ Definition ispunct_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem ispunct_correct:
   forall prog s t s' x' c
-         (ISPUNCT: ispunct_amd64 ⊆2 prog) (ISALNUM: isalnum_amd64 ⊆2 prog)
+         (ISPUNCT: prog_subset ispunct_amd64 prog) (ISALNUM: prog_subset isalnum_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x14163d, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (ispunct_invs s c) ispunct_exit ((x',s')::t).
@@ -128,13 +129,13 @@ Proof.
     apply (models_after_steps ispunct_program _ _ _ _ s2 nil _ s1 t MDL1 ispunct_program_welltyped).
     intro MDL2.
     eapply (call_leaf_ni ispunct_program isalnum_amd64 _ _ (isalnum_invs s2 c) isalnum_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold isalnum_invs.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply isalnum_correct; first
-        [ apply pf2sub_refl | assumption
+        [ apply prog_subset_refl | assumption
         | (unfold s2; rewrite !update_frame by discriminate; assumption) ].
     + intros a s t' NC. unfold ispunct_invs, ispunct_exit.
       repeat first

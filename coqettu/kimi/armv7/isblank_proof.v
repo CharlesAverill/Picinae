@@ -123,7 +123,7 @@ Proof.
 Qed.
 
 Theorem isblank_correct :
-  forall prog (EXT : isblank_armv7 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset isblank_armv7 prog) s0 t xs
          (ENTRY : startof t xs = (Addr isblank_entry, s0))
          (MDL : models arm7typctx s0),
     satisfies_all prog (isblank_invs s0) isblank_exit (xs :: t).

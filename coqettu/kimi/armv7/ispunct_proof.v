@@ -47,7 +47,7 @@ Definition ispunct_entry : addr := 0x4d9d6.
 Definition ispunct_return : addr := 0x4d9e4.
 
 Theorem ispunct_correct :
-  forall prog (EXT : ispunct_program ⊆2 prog) ps t xs
+  forall prog (EXT : prog_subset ispunct_program prog) ps t xs
          (ENTRY : startof t xs = (Addr ispunct_entry, ps))
          (MDL : models arm7typctx ps),
     satisfies_all prog

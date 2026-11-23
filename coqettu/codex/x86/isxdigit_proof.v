@@ -72,7 +72,7 @@ Proof.
 Qed.
 
 Theorem isxdigit_correct :
-  forall prog (EXT : isxdigit_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset isxdigit_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x4f5ee, s0)),
   satisfies_all prog (isxdigit_invs s0) isxdigit_exit (xs :: t).
 Proof.
@@ -91,7 +91,7 @@ Theorem isxdigit_preserves_callee_saved : forall v,
 Proof. prove_cdecl_saved. Qed.
 
 Theorem isxdigit_returns :
-  forall prog (EXT : isxdigit_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset isxdigit_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x4f60f,s) = (Addr 0x4f5ee,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x4f60f,s)::t))
     (UT : unterminated isxdigit_exit t),

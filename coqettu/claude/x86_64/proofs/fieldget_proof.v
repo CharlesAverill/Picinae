@@ -86,7 +86,7 @@ Ltac fg_tac wt :=
     repeat x64_step; conj_tac ].
 
 Theorem cfgetospeed_correct:
-  forall prog s t s' x' m p (P: cfgetospeed_amd64 ⊆2 prog)
+  forall prog s t s' x' m p (P: prog_subset cfgetospeed_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x16634d, s)) (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (Pp: s R_RDI = p),
   satisfies_all prog (fg_invs 0x16634d 0x166355 (fun m p => m Ⓓ[8 + p] .& 0x100f) s m p)
@@ -94,7 +94,7 @@ Theorem cfgetospeed_correct:
 Proof. fg_tac cfgetospeed_amd64.welltyped. Qed.
 
 Theorem cfgetispeed_correct:
-  forall prog s t s' x' m p (P: cfgetispeed_amd64 ⊆2 prog)
+  forall prog s t s' x' m p (P: prog_subset cfgetispeed_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x166356, s)) (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (Pp: s R_RDI = p),
   satisfies_all prog (fg_invs 0x166356 0x16635f (fun m p => m Ⓦ[10 + p] .& 0x100f) s m p)
@@ -102,7 +102,7 @@ Theorem cfgetispeed_correct:
 Proof. fg_tac cfgetispeed_amd64.welltyped. Qed.
 
 Theorem dirfd_correct:
-  forall prog s t s' x' m p (P: dirfd_amd64 ⊆2 prog)
+  forall prog s t s' x' m p (P: prog_subset dirfd_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x141c0f, s)) (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (Pp: s R_RDI = p),
   satisfies_all prog (fg_invs 0x141c0f 0x141c12 (fun m p => m Ⓓ[8 + p]) s m p)
@@ -110,7 +110,7 @@ Theorem dirfd_correct:
 Proof. fg_tac dirfd_amd64.welltyped. Qed.
 
 Theorem telldir_correct:
-  forall prog s t s' x' m p (P: telldir_amd64 ⊆2 prog)
+  forall prog s t s' x' m p (P: prog_subset telldir_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x142022, s)) (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (Pp: s R_RDI = p),
   satisfies_all prog (fg_invs 0x142022 0x142025 (fun m p => m Ⓠ[p]) s m p)
@@ -124,7 +124,7 @@ Proof.
 Qed.
 
 Theorem ns_get16_correct:
-  forall prog s t s' x' m p (P: ns_get16_amd64 ⊆2 prog)
+  forall prog s t s' x' m p (P: prog_subset ns_get16_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15ab35, s)) (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (Pp: s R_RDI = p),
   satisfies_all prog (fg_invs 0x15ab35 0x15ab3f (fun m p => getmem 64 BigE 2 m p) s m p)

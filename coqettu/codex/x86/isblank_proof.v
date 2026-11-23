@@ -68,7 +68,7 @@ Proof.
 Qed.
 
 Theorem isblank_correct :
-  forall prog (EXT : isblank_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset isblank_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x4eede, s0)),
   satisfies_all prog (isblank_invs s0) isblank_exit (xs :: t).
 Proof.
@@ -87,7 +87,7 @@ Theorem isblank_preserves_callee_saved : forall v,
 Proof. prove_cdecl_saved. Qed.
 
 Theorem isblank_returns :
-  forall prog (EXT : isblank_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset isblank_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x4eef3,s) = (Addr 0x4eede,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x4eef3,s)::t))
     (UT : unterminated isblank_exit t),

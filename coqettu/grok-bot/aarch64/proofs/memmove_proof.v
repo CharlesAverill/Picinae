@@ -106,7 +106,7 @@ Ltac mvbase := lazymatch goal with |- (_ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _) ∧ _ =>
   split; [splitc; first [assumption | reflexivity | lia] |] end.
 Ltac memr := match goal with H: _ V_MEM64 = ?m |- _ => rewrite H end.
 Theorem memmove_overlap_partial_correctness: ∀ prog s mem d src n sp raddr t xs'
-    (P1: memmove_armv8 ⊆2 prog)
+    (P1: prog_subset memmove_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15e708, s))
     (MDL: models arm8typctx s) (HPRE: mva_pre mem d src n sp raddr s),
   satisfies_all prog (mva_invs mem d src n sp raddr) (mva_exits mem d src n sp raddr) (xs'::t).
@@ -218,7 +218,7 @@ Ltac noaddr := intros a s1 t1 IN; repeat (destruct IN as [<-|IN]; [reflexivity|]
 
 Theorem memmove_disjoint_small_partial_correctness:
   ∀ prog s mem d src n sp raddr t xs'
-    (P1: memmove_armv8 ⊆2 prog) (P0: memcpy_armv8 ⊆2 prog)
+    (P1: prog_subset memmove_armv8 prog) (P0: prog_subset memcpy_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15e708, s)) (MDL: models arm8typctx s)
     (X0: s R_X0 = d) (X1: s R_X1 = src) (X2: s R_X2 = n) (MEM: s V_MEM64 = mem)
     (SP: s R_SP = sp) (X30: s R_X30 = raddr)
@@ -241,7 +241,7 @@ Qed.
 
 Theorem memmove_disjoint_large_partial_correctness:
   ∀ prog s mem d src n sp raddr t xs'
-    (P1: memmove_armv8 ⊆2 prog) (P0: memcpy_armv8 ⊆2 prog)
+    (P1: prog_subset memmove_armv8 prog) (P0: prog_subset memcpy_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15e708, s)) (MDL: models arm8typctx s)
     (X0: s R_X0 = d) (X1: s R_X1 = src) (X2: s R_X2 = n) (MEM: s V_MEM64 = mem)
     (SP: s R_SP = sp) (X30: s R_X30 = raddr)

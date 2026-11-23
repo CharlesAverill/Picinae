@@ -14,7 +14,7 @@ Open Scope bool.
 Definition div_entry_addr : addr := 0x5a5b8.
 
 Theorem div_correct :
-  forall prog (EXT : div_program ⊆2 prog) ps t xs
+  forall prog (EXT : prog_subset div_program prog) ps t xs
     (ENTRY : startof t xs = (Addr div_entry_addr, ps))
     (MDL : models arm7typctx ps)
     (NONZERO : ps R_R2 <> 0),

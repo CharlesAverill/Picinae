@@ -51,7 +51,7 @@ Proof. Picinae_typecheck. Qed.
 
 Theorem isgraph_l_partial_correctness:
   ∀ prog s sp mem raddr c t xs'
-    (PW: isgraph_l_armv8 ⊆2 prog) (PROG: isgraph_armv8 ⊆2 prog)
+    (PW: prog_subset isgraph_l_armv8 prog) (PROG: prog_subset isgraph_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x11ee88, s))
     (MDL: models arm8typctx s) (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr) (X0: s R_X0 = c),
   satisfies_all prog (isgraph_invs sp mem raddr c) (isgraph_exits sp mem raddr c) (xs'::t).

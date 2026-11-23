@@ -97,7 +97,7 @@ Definition longjmp_invs (m env val rbx rbp r12 r13 r14 r15 sp pc:N) (t:trace) :=
 
 Theorem longjmp_correct:
   forall prog s t s' x' m env val rbx rbp r12 r13 r14 r15 sp pc
-         (LONGJMP: longjmp_amd64 ⊆2 prog)
+         (LONGJMP: prog_subset longjmp_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15eec8, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (ENV: s R_RDI = env) (VAL: s R_RSI = val)
@@ -140,7 +140,7 @@ Qed.
    pc with every architectural register and the memory unchanged. *)
 Theorem longjmp_jump_target:
   forall prog s x' s' m env val rbx rbp r12 r13 r14 r15 sp pc
-         (LONGJMP: longjmp_amd64 ⊆2 prog)
+         (LONGJMP: prog_subset longjmp_amd64 prog)
          (POST: longjmp_post m env val rbx rbp r12 r13 r14 r15 sp pc s)
          (STEP: can_step prog ((x', s'), (Addr 0x15eeea, s))),
   x' = Addr pc /\

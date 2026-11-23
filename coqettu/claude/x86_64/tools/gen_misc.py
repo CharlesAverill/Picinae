@@ -144,7 +144,7 @@ Definition {n}_invs (s0:store) (x:N) (t:trace) :=
 
 Theorem {n}_correct:
   forall prog s t s' x' x
-         (SUB: {n}_amd64 ⊆2 prog)
+         (SUB: prog_subset {n}_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr {ent}, s))
          (MDL: models x64typctx s) (X: s R_RDI = x),
   satisfies_all prog ({n}_invs s x) {n}_exit ((x',s')::t).

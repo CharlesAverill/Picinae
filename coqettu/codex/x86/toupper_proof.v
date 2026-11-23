@@ -74,7 +74,7 @@ Proof.
     change (N.land (cdecl_arg s0) 95 = cdecl_arg s0-32).
     apply uppercase_and95. exact CASE.
 Qed.
-Theorem toupper_correct : forall prog (EXT:toupper_i386 ⊆2 prog) s0 t xs
+Theorem toupper_correct : forall prog (EXT:prog_subset toupper_i386 prog) s0 t xs
   (ENTRY:startof t xs=(Addr 0x4f663,s0)),
   satisfies_all prog (toupper_invs s0) toupper_exit (xs::t).
 Proof.
@@ -84,7 +84,7 @@ Proof.
     repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try discriminate).
   - intros xs' t' START. apply toupper_correct_local. rewrite START. exact ENTRY.
 Qed.
-Theorem toupper_returns : forall prog (EXT:toupper_i386 ⊆2 prog) s0 t s x s' ret
+Theorem toupper_returns : forall prog (EXT:prog_subset toupper_i386 prog) s0 t s x s' ret
   (RET:ret=0x4f66f \/ ret=0x4f673)
   (ENTRY:startof t (Addr ret,s)=(Addr 0x4f663,s0))
   (XP:exec_prog prog ((x,s')::(Addr ret,s)::t)) (UT:unterminated toupper_exit t),

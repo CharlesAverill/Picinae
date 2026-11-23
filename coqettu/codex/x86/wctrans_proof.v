@@ -174,7 +174,7 @@ Proof.
       * assert (NZ:s R_EAX<>0) by (intro Z;apply RESULT in Z;congruence).
         rewrite (proj2 (N.eqb_neq _ _) NZ). reflexivity.
 Qed.
-Theorem wctrans_correct:forall prog (EXT:wctrans_linked ⊆2 prog) s0 (PRE0:wctrans_pre s0) t xs
+Theorem wctrans_correct:forall prog (EXT:prog_subset wctrans_linked prog) s0 (PRE0:wctrans_pre s0) t xs
   (ENTRY:startof t xs=(Addr 0x4f848,s0)),
   satisfies_all prog (wctrans_invs s0) wctrans_exit (xs::t).
 Proof.
@@ -186,7 +186,7 @@ Proof.
   - intros xs' t' START. apply wctrans_correct_local;[exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
 
-Theorem wctrans_returns:forall prog (EXT:wctrans_linked ⊆2 prog) s0 (PRE0:wctrans_pre s0) t s x s'
+Theorem wctrans_returns:forall prog (EXT:prog_subset wctrans_linked prog) s0 (PRE0:wctrans_pre s0) t s x s'
   (ENTRY:startof t (Addr 0x4f877,s)=(Addr 0x4f848,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x4f877,s)::t)) (UT:unterminated wctrans_exit t),
   cdecl_returned (wctrans_reference s0) (wctrans_spec s0) x s' /\

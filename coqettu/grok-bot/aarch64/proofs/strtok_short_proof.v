@@ -120,9 +120,9 @@ Open Scope N.
 Theorem strtok_short_partial_correctness:
   ∀ prog s sp mem raddr s0 p c Ks Lc x19 x20 x21 x29 t xs'
     (PRE0: tks_pre sp mem s0 p c Ks Lc)
-    (P3: strtok_armv8.strtok_armv8 ⊆2 prog) (P2: strspn_armv8.strspn_armv8 ⊆2 prog)
-    (P1: strcspn_armv8.strcspn_armv8 ⊆2 prog) (PC: strchrnul_armv8.strchrnul_armv8 ⊆2 prog)
-    (P0: strlen_armv8.strlen_armv8 ⊆2 prog)
+    (P3: prog_subset strtok_armv8.strtok_armv8 prog) (P2: prog_subset strspn_armv8.strspn_armv8 prog)
+    (P1: prog_subset strcspn_armv8.strcspn_armv8 prog) (PC: prog_subset strchrnul_armv8.strchrnul_armv8 prog)
+    (P0: prog_subset strlen_armv8.strlen_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15f7c4, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -139,7 +139,7 @@ Proof.
   pose proof (MDL R_X30 64 eq_refl) as W30. rewrite X30 in W30. simpl in W30.
   pose proof (MDL R_X0 64 eq_refl) as W0. rewrite X0 in W0. simpl in W0.
   pose proof (MDL R_X1 64 eq_refl) as W1. rewrite X1 in W1. simpl in W1.
-  assert (PP: tks_prog ⊆2 prog) by (apply tks_prog_mono; assumption).
+  assert (PP: prog_subset tks_prog prog) by (apply tks_prog_mono; assumption).
   eapply satisfies_all_pmono with (p1:=tks_prog). exact PP.
     intros a s1 t1 EXIT NOCODE. unfold tks_invs4, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.

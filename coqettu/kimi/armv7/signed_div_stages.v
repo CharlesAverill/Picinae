@@ -147,7 +147,7 @@ Ltac solve_divstage n b k PRE :=
   apply divstep_qmod1; exact Q0.
 
 Theorem unsigned_div_stages_correct :
-  forall prog (EXT : division_program ⊆2 prog) s0 n b k q r t xs
+  forall prog (EXT : prog_subset division_program prog) s0 n b k q r t xs
          (ENTRY : startof t xs = (Addr (divstage_addr k), s0))
          (MDL : models arm7typctx s0)
          (K31 : k <= 31)

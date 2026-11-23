@@ -71,7 +71,7 @@ Proof.
 Qed.
 
 Theorem isascii_correct :
-  forall prog (EXT : isascii_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset isascii_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x4eed3, s0)),
   satisfies_all prog (isascii_invs s0) isascii_exit (xs :: t).
 Proof.
@@ -90,7 +90,7 @@ Theorem isascii_preserves_callee_saved : forall v,
 Proof. prove_cdecl_saved. Qed.
 
 Theorem isascii_returns :
-  forall prog (EXT : isascii_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset isascii_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x4eedd,s) = (Addr 0x4eed3,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x4eedd,s)::t))
     (UT : unterminated isascii_exit t),

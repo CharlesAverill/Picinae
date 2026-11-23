@@ -7,15 +7,15 @@ Import X86Notations.
 Open Scope N.
 
 Definition iswxdigit_l_linked : program := updateall2 iswxdigit_l_i386 (updateall2 pc_thunk_bx_i386 iswxdigit_i386).
-Lemma iswxdigit_l_linked_caller : iswxdigit_l_i386 ⊆2 iswxdigit_l_linked.
+Lemma iswxdigit_l_linked_caller : prog_subset iswxdigit_l_i386 iswxdigit_l_linked.
 Proof.
   intros s a insn H. unfold iswxdigit_l_linked,updateall2,updateall,iswxdigit_l_i386,pc_thunk_bx_i386,iswxdigit_i386 in *.
   destruct a as [|a]; [discriminate|].
   repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try congruence).
 Qed.
-Lemma iswxdigit_l_linked_iswxdigit : iswxdigit_i386 ⊆2 iswxdigit_l_linked.
+Lemma iswxdigit_l_linked_iswxdigit : prog_subset iswxdigit_i386 iswxdigit_l_linked.
 Proof. intros s a insn H. unfold iswxdigit_l_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
-Lemma iswxdigit_l_linked_thunk : pc_thunk_bx_i386 ⊆2 iswxdigit_l_linked.
+Lemma iswxdigit_l_linked_thunk : prog_subset pc_thunk_bx_i386 iswxdigit_l_linked.
 Proof.
   intros s a insn H. unfold iswxdigit_l_linked,updateall2,updateall,pc_thunk_bx_i386,iswxdigit_i386 in *.
   destruct a as [|a]; [discriminate|].

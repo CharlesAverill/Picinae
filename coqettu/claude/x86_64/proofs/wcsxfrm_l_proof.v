@@ -58,6 +58,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.wcsxfrm_l_amd64 CoqEtTu.programs.wcslen_amd64 CoqEtTu.programs.wmemcpy_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -82,7 +83,7 @@ Proof.
   apply wcsxfrm_l_welltyped.
 Qed.
 
-Lemma wcslen_in_wxfrm: wcslen_amd64 ⊆2 wcsxfrm_l_program.
+Lemma wcslen_in_wxfrm: prog_subset wcslen_amd64 wcsxfrm_l_program.
 Proof.
   intros s a insn SL. unfold wcsxfrm_l_program, updateall2, updateall.
   destruct (wmemcpy_amd64 s a) eqn:SC.
@@ -271,7 +272,7 @@ Ltac reg := repeat first [rewrite update_updated | rewrite update_frame by discr
 
 Theorem wcsxfrm_l_correct:
   forall prog s t s' x' m d src n
-         (WXFRM: wcsxfrm_l_amd64 ⊆2 prog) (WCSLEN: wcslen_amd64 ⊆2 prog) (WMEMCPY: wmemcpy_amd64 ⊆2 prog)
+         (WXFRM: prog_subset wcsxfrm_l_amd64 prog) (WCSLEN: prog_subset wcslen_amd64 prog) (WMEMCPY: prog_subset wmemcpy_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x146447, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (S: s R_RSI = src) (Nn: s R_RDX = n)
@@ -322,7 +323,7 @@ Proof.
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply wcslen_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+        [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
     + intros a s t' NC. unfold wcsxfrm_l_invs, wcsxfrm_l_exit.
       repeat first
       [ split | reflexivity | (exfalso; apply NC; reflexivity)
@@ -388,13 +389,13 @@ Proof.
     destruct (slotsB s0 m L0 0x14648d R12B RBPB RBXB LB') as [V24 [V16 [V8 [V32 V48]]]].
     fold M3 in V24, V16, V8, V32, V48.
     eapply (call_leaf_ni wcsxfrm_l_program wmemcpy_amd64 _ _ (wmemcpy_invs s2 (s2 V_MEM64) d src (L0 + 1)) wmemcpy_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold wmemcpy_invs.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply wmemcpy_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) | idtac ].
+        [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) | idtac ].
       split. exact NDS. exact LB.
     + intros a s t' NC. unfold wcsxfrm_l_invs, wcsxfrm_l_exit.
       repeat first
@@ -452,13 +453,13 @@ Proof.
     destruct (slotsB s0 m L0 0x1464ab R12B RBPB RBXB LB') as [V24 [V16 [V8 [V32 V48]]]].
     fold M3 in V24, V16, V8, V32, V48.
     eapply (call_leaf_ni wcsxfrm_l_program wmemcpy_amd64 _ _ (wmemcpy_invs s2 (s2 V_MEM64) d src (n - 1)) wmemcpy_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold wmemcpy_invs.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply wmemcpy_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) | idtac ].
+        [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) | idtac ].
       split. apply ovl_sub, NDS. clear - NB4; lia.
     + intros a s t' NC. unfold wcsxfrm_l_invs, wcsxfrm_l_exit.
       repeat first

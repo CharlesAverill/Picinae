@@ -61,7 +61,7 @@ Definition saved_invs (s0:store) (m m2 env val:N) :=
 Theorem setjmp_longjmp_correct:
   forall s0 m env s1 prog s t s' x' m2 val
          (MDL0: models x64typctx s0) (SJ: setjmp_post s0 m env s1)
-         (LONGJMP: longjmp_amd64 ⊆2 prog)
+         (LONGJMP: prog_subset longjmp_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15eec8, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m2) (ENV: s R_RDI = env) (VAL: s R_RSI = val)
@@ -76,7 +76,7 @@ Qed.
 (* The fake return looks exactly like the real one, except for RAX. *)
 Theorem setjmp_returns_twice:
   forall prog s0 m env s1 x1 s1' m2 val s2 x2 s2'
-         (SETJMP: setjmp_amd64 ⊆2 prog) (LONGJMP: longjmp_amd64 ⊆2 prog)
+         (SETJMP: prog_subset setjmp_amd64 prog) (LONGJMP: prog_subset longjmp_amd64 prog)
          (NOV: ~ overlap 64 (s0 R_RSP) 8 env 64)
          (SJ: setjmp_post s0 m env s1)
          (RET: can_step prog ((x1, s1'), (Addr 0x15ef17, s1)))

@@ -54,7 +54,7 @@
             the byte at s+i (mod 2^64) is c mod 256 for every i < n, and every
             other byte equals its value in m.
    Scope:   The theorem holds for any program containing memset's lifted
-            instructions (memset_amd64 ⊆2 prog), so it composes with callers.
+            instructions (prog_subset memset_amd64 prog), so it composes with callers.
  *)
 
 Require Import Picinae_amd64.
@@ -97,7 +97,7 @@ Proof. exact welltyped. Qed.
 
 Theorem memset_correct:
   forall prog s t s' x' m d c n
-         (MEMSET: memset_amd64 ⊆2 prog)
+         (MEMSET: prog_subset memset_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x166095, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (C: s R_RSI = c) (Nn: s R_RDX = n)

@@ -9,10 +9,10 @@ Open Scope bool.
 Definition divmod_program : program := division_program.
 Definition divmod_family (cs ps : store) : invariant_set := signed_div_family cs ps.
 
-Lemma divmod_program_contains_signed : FUN_0003046e_armv7 ⊆2 divmod_program.
+Lemma divmod_program_contains_signed : prog_subset FUN_0003046e_armv7 divmod_program.
 Proof. exact division_program_contains_signed. Qed.
 
-Lemma divmod_program_contains_divmod : FUN_000306fc_armv7 ⊆2 divmod_program.
+Lemma divmod_program_contains_divmod : prog_subset FUN_000306fc_armv7 divmod_program.
 Proof. exact division_program_contains_divmod. Qed.
 
 Theorem divmod_program_welltyped : welltyped_prog arm7typctx divmod_program.

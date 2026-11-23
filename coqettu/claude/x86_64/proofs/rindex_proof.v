@@ -41,6 +41,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.rindex_amd64 CoqEtTu.programs.strrchr_amd64
                CoqEtTu.programs.strlen_amd64 CoqEtTu.programs.memrchr_amd64.
 Import X64Notations.
@@ -63,7 +64,7 @@ Proof.
     apply rindex_welltyped.
 Qed.
 
-Lemma strrchr_in_prog: strrchr_amd64 ⊆2 strrchr_program.
+Lemma strrchr_in_prog: prog_subset strrchr_amd64 strrchr_program.
 Proof.
   intros s a insn SC. unfold strrchr_program, updateall2, updateall.
   destruct (memrchr_amd64 s a) eqn:SM.
@@ -95,8 +96,8 @@ Ltac reg := repeat first [rewrite update_updated | rewrite update_frame by discr
 
 Theorem rindex_correct:
   forall prog s t s' x' m p c
-         (RINDEX: rindex_amd64 ⊆2 prog) (STRRCHR: strrchr_amd64 ⊆2 prog)
-         (STRLEN: strlen_amd64 ⊆2 prog) (MEMRCHR: memrchr_amd64 ⊆2 prog)
+         (RINDEX: prog_subset rindex_amd64 prog) (STRRCHR: prog_subset strrchr_amd64 prog)
+         (STRLEN: prog_subset strlen_amd64 prog) (MEMRCHR: prog_subset memrchr_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1658e3, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p) (C: s R_RSI = c)
@@ -127,14 +128,14 @@ Proof.
   apply (models_after_steps rindex_program _ _ _ _ s2 nil _ s1 t MDL1 rindex_program_welltyped).
   intro MDL2.
   eapply (tail_leaf_ni rindex_program strrchr_program _ _ (strrchr_invs s2 (s2 V_MEM64) p c) strrchr_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold strrchr_invs.
     unfold strrchr_program, updateall2, updateall in NOCODE.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply strrchr_correct; first
-      [ apply strrchr_in_prog | apply strlen_in_strrchr | apply subset_updateall2
+      [ apply strrchr_in_prog | apply strlen_in_strrchr | apply prog_subset_updateall2
       | assumption | reflexivity | (unfold s2; reg; assumption) | idtac ].
     unfold s2. reg. rewrite ?RSP, ?MEM. exact STR.
   - intros a s t' NC X2. unfold rindex_invs, rindex_exit. unfold strrchr_exit in X2.

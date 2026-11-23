@@ -61,6 +61,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.dirname_amd64 CoqEtTu.programs.strlen_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -176,7 +177,7 @@ Ltac dn := unfold dn_common; repeat split; reg; first [sassumption | sreflexivit
 
 Theorem dirname_correct:
   forall prog s t s' x' m p
-         (DIRNAME: dirname_amd64 ⊆2 prog) (STRLEN: strlen_amd64 ⊆2 prog)
+         (DIRNAME: prog_subset dirname_amd64 prog) (STRLEN: prog_subset strlen_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x13b3b0, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p)
@@ -227,13 +228,13 @@ Proof.
     apply (models_after_steps dirname_program _ _ _ _ s2 nil _ s1 t MDL1 dirname_program_welltyped).
     intro MDL2.
     eapply (call_leaf_ni dirname_program strlen_amd64 _ _ (strlen_invs s2 (s2 V_MEM64) p) strlen_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold strlen_invs.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply strlen_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+        [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
     + intros a s t' NC. unfold dirname_invs, dirname_exit.
       repeat first
       [ split | reflexivity | (exfalso; apply NC; reflexivity)

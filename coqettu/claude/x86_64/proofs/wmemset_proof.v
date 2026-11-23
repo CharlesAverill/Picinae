@@ -106,7 +106,7 @@ Definition wmemset_invs (s0:store) (m d c n:N) (t:trace) :=
 
 Theorem wmemset_correct:
   forall prog s t s' x' m d c n
-         (WMEMSET: wmemset_amd64 ⊆2 prog)
+         (WMEMSET: prog_subset wmemset_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x13c480, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (C: s R_RSI = c) (Nn: s R_RDX = n)

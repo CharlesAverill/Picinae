@@ -56,6 +56,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.wcschr_amd64 CoqEtTu.programs.wcslen_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -154,7 +155,7 @@ Ltac fin := conj_tac; try frame_tac.
 
 Theorem wcschr_correct:
   forall prog s t s' x' m p c
-         (WCSCHR: wcschr_amd64 ⊆2 prog) (WCSLEN: wcslen_amd64 ⊆2 prog)
+         (WCSCHR: prog_subset wcschr_amd64 prog) (WCSLEN: prog_subset wcslen_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x13c310, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p) (C: s R_RSI = c)
@@ -194,13 +195,13 @@ Proof.
     apply (models_after_steps wcschr_program _ _ _ _ s2 nil _ s1 t MDL1 wcschr_program_welltyped).
     intro MDL2.
     eapply (tail_leaf_g_ni wcschr_program wcslen_amd64 _ _ (wcslen_invs s2 (s2 V_MEM64) p) wcslen_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold wcslen_invs.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply wcslen_correct; first
-        [ assumption | apply pf2sub_refl | reflexivity
+        [ assumption | apply prog_subset_refl | reflexivity
         | (unfold s2; rewrite !update_frame by discriminate; exact RDI) ].
     + intros a s t' NC X2 _. unfold wcschr_invs, wcschr_exit, wcslen_exit in *.
       repeat first

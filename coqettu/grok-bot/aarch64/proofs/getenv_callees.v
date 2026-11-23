@@ -7,6 +7,7 @@
 From Stdlib Require Import Utf8 NArith Lia List.
 From Stdlib Require Import FunctionalExtensionality.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require getenv_armv8 strncmp_armv8 strchrnul_armv8 strlen_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokCall GrokKeep.
 From Grok.proofs Require strchrnul_proof strncmp_proof.
@@ -68,7 +69,7 @@ Proof.
     + intros xs1 t1 START. assert (START2: startof t1 xs1 = (Addr 0x15ebf4, s)) by (rewrite START; exact ENTRY). clear START.
       eapply strchrnul_proof.strchrnul_partial_correctness; try eassumption.
       * exact strchrnul_proof.strchrnul_prog_contains.
-      * apply subset_updateall2.
+      * apply prog_subset_updateall2.
 Qed.
 
 Theorem strncmp_correct_in_getenv:
@@ -106,5 +107,5 @@ Proof.
     + match goal with |- keepl_st _ (snd ?x) => replace x with (Addr 0x15f110, s) by (symmetry; exact ENTRY) end.
       simpl. repeat split; assumption.
     + intros xs1 t1 START. assert (START2: startof t1 xs1 = (Addr 0x15f110, s)) by (rewrite START; exact ENTRY). clear START.
-      eapply strncmp_proof.strncmp_partial_correctness; try eassumption. apply pf2sub_refl.
+      eapply strncmp_proof.strncmp_partial_correctness; try eassumption. apply prog_subset_refl.
 Qed.

@@ -141,7 +141,7 @@ Definition l64a_invs (s0:store) (m x:N) (t:trace) :=
 
 Theorem l64a_correct:
   forall prog s t s' x' m x
-         (L64A: l64a_amd64 ⊆2 prog)
+         (L64A: prog_subset l64a_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x12c780, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (X: s R_RDI mod 2^32 = x),

@@ -45,6 +45,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.isalnum_l_amd64 CoqEtTu.programs.isalnum_amd64 CoqEtTu.programs.isalpha_l_amd64 CoqEtTu.programs.isalpha_amd64 CoqEtTu.programs.isblank_l_amd64 CoqEtTu.programs.isblank_amd64 CoqEtTu.programs.iscntrl_l_amd64 CoqEtTu.programs.iscntrl_amd64 CoqEtTu.programs.isdigit_l_amd64 CoqEtTu.programs.isdigit_amd64 CoqEtTu.programs.isgraph_l_amd64 CoqEtTu.programs.isgraph_amd64 CoqEtTu.programs.islower_l_amd64 CoqEtTu.programs.islower_amd64 CoqEtTu.programs.isprint_l_amd64 CoqEtTu.programs.isprint_amd64 CoqEtTu.programs.isspace_l_amd64 CoqEtTu.programs.isspace_amd64 CoqEtTu.programs.isupper_l_amd64 CoqEtTu.programs.isupper_amd64 CoqEtTu.programs.isxdigit_l_amd64 CoqEtTu.programs.isxdigit_amd64 CoqEtTu.programs.tolower_l_amd64 CoqEtTu.programs.tolower_amd64 CoqEtTu.programs.toupper_l_amd64 CoqEtTu.programs.toupper_amd64 CoqEtTu.programs.ispunct_l_amd64 CoqEtTu.programs.ispunct_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -74,7 +75,7 @@ Definition isalnum_l_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isalnum_l_correct:
   forall prog s t s' x' c
-         (SUB: isalnum_l_amd64 ⊆2 prog) (SUBF: isalnum_amd64 ⊆2 prog)
+         (SUB: prog_subset isalnum_l_amd64 prog) (SUBF: prog_subset isalnum_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1415a9, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isalnum_l_invs s c) isalnum_exit ((x',s')::t).
@@ -107,13 +108,13 @@ Proof.
   assert (S2M: s2 V_MEM64 = s0 V_MEM64) by (unfold s2; reg; exact MEM).
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni isalnum_l_program isalnum_amd64 _ _ (isalnum_invs s2 c) isalnum_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold isalnum_invs.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply isalnum_correct; first
-      [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+      [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
   - intros a s t' NC X2. unfold isalnum_l_invs, isalnum_exit in *.
     repeat first
     [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2
@@ -151,7 +152,7 @@ Definition isalpha_l_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isalpha_l_correct:
   forall prog s t s' x' c
-         (SUB: isalpha_l_amd64 ⊆2 prog) (SUBF: isalpha_amd64 ⊆2 prog)
+         (SUB: prog_subset isalpha_l_amd64 prog) (SUBF: prog_subset isalpha_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1415bd, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isalpha_l_invs s c) isalpha_exit ((x',s')::t).
@@ -184,13 +185,13 @@ Proof.
   assert (S2M: s2 V_MEM64 = s0 V_MEM64) by (unfold s2; reg; exact MEM).
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni isalpha_l_program isalpha_amd64 _ _ (isalpha_invs s2 c) isalpha_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold isalpha_invs.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply isalpha_correct; first
-      [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+      [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
   - intros a s t' NC X2. unfold isalpha_l_invs, isalpha_exit in *.
     repeat first
     [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2
@@ -228,7 +229,7 @@ Definition isblank_l_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isblank_l_correct:
   forall prog s t s' x' c
-         (SUB: isblank_l_amd64 ⊆2 prog) (SUBF: isblank_amd64 ⊆2 prog)
+         (SUB: prog_subset isblank_l_amd64 prog) (SUBF: prog_subset isblank_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1415dd, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isblank_l_invs s c) isblank_exit ((x',s')::t).
@@ -261,13 +262,13 @@ Proof.
   assert (S2M: s2 V_MEM64 = s0 V_MEM64) by (unfold s2; reg; exact MEM).
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni isblank_l_program isblank_amd64 _ _ (isblank_invs s2 c) isblank_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold isblank_invs.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply isblank_correct; first
-      [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+      [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
   - intros a s t' NC X2. unfold isblank_l_invs, isblank_exit in *.
     repeat first
     [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2
@@ -305,7 +306,7 @@ Definition iscntrl_l_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem iscntrl_l_correct:
   forall prog s t s' x' c
-         (SUB: iscntrl_l_amd64 ⊆2 prog) (SUBF: iscntrl_amd64 ⊆2 prog)
+         (SUB: prog_subset iscntrl_l_amd64 prog) (SUBF: prog_subset iscntrl_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1415f4, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (iscntrl_l_invs s c) iscntrl_exit ((x',s')::t).
@@ -338,13 +339,13 @@ Proof.
   assert (S2M: s2 V_MEM64 = s0 V_MEM64) by (unfold s2; reg; exact MEM).
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni iscntrl_l_program iscntrl_amd64 _ _ (iscntrl_invs s2 c) iscntrl_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold iscntrl_invs.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply iscntrl_correct; first
-      [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+      [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
   - intros a s t' NC X2. unfold iscntrl_l_invs, iscntrl_exit in *.
     repeat first
     [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2
@@ -382,7 +383,7 @@ Definition isdigit_l_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isdigit_l_correct:
   forall prog s t s' x' c
-         (SUB: isdigit_l_amd64 ⊆2 prog) (SUBF: isdigit_amd64 ⊆2 prog)
+         (SUB: prog_subset isdigit_l_amd64 prog) (SUBF: prog_subset isdigit_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x141605, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isdigit_l_invs s c) isdigit_exit ((x',s')::t).
@@ -415,13 +416,13 @@ Proof.
   assert (S2M: s2 V_MEM64 = s0 V_MEM64) by (unfold s2; reg; exact MEM).
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni isdigit_l_program isdigit_amd64 _ _ (isdigit_invs s2 c) isdigit_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold isdigit_invs.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply isdigit_correct; first
-      [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+      [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
   - intros a s t' NC X2. unfold isdigit_l_invs, isdigit_exit in *.
     repeat first
     [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2
@@ -459,7 +460,7 @@ Definition isgraph_l_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isgraph_l_correct:
   forall prog s t s' x' c
-         (SUB: isgraph_l_amd64 ⊆2 prog) (SUBF: isgraph_amd64 ⊆2 prog)
+         (SUB: prog_subset isgraph_l_amd64 prog) (SUBF: prog_subset isgraph_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x141616, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isgraph_l_invs s c) isgraph_exit ((x',s')::t).
@@ -492,13 +493,13 @@ Proof.
   assert (S2M: s2 V_MEM64 = s0 V_MEM64) by (unfold s2; reg; exact MEM).
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni isgraph_l_program isgraph_amd64 _ _ (isgraph_invs s2 c) isgraph_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold isgraph_invs.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply isgraph_correct; first
-      [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+      [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
   - intros a s t' NC X2. unfold isgraph_l_invs, isgraph_exit in *.
     repeat first
     [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2
@@ -536,7 +537,7 @@ Definition islower_l_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem islower_l_correct:
   forall prog s t s' x' c
-         (SUB: islower_l_amd64 ⊆2 prog) (SUBF: islower_amd64 ⊆2 prog)
+         (SUB: prog_subset islower_l_amd64 prog) (SUBF: prog_subset islower_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x141627, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (islower_l_invs s c) islower_exit ((x',s')::t).
@@ -569,13 +570,13 @@ Proof.
   assert (S2M: s2 V_MEM64 = s0 V_MEM64) by (unfold s2; reg; exact MEM).
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni islower_l_program islower_amd64 _ _ (islower_invs s2 c) islower_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold islower_invs.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply islower_correct; first
-      [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+      [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
   - intros a s t' NC X2. unfold islower_l_invs, islower_exit in *.
     repeat first
     [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2
@@ -613,7 +614,7 @@ Definition isprint_l_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isprint_l_correct:
   forall prog s t s' x' c
-         (SUB: isprint_l_amd64 ⊆2 prog) (SUBF: isprint_amd64 ⊆2 prog)
+         (SUB: prog_subset isprint_l_amd64 prog) (SUBF: prog_subset isprint_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x141638, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isprint_l_invs s c) isprint_exit ((x',s')::t).
@@ -646,13 +647,13 @@ Proof.
   assert (S2M: s2 V_MEM64 = s0 V_MEM64) by (unfold s2; reg; exact MEM).
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni isprint_l_program isprint_amd64 _ _ (isprint_invs s2 c) isprint_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold isprint_invs.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply isprint_correct; first
-      [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+      [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
   - intros a s t' NC X2. unfold isprint_l_invs, isprint_exit in *.
     repeat first
     [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2
@@ -690,7 +691,7 @@ Definition isspace_l_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isspace_l_correct:
   forall prog s t s' x' c
-         (SUB: isspace_l_amd64 ⊆2 prog) (SUBF: isspace_amd64 ⊆2 prog)
+         (SUB: prog_subset isspace_l_amd64 prog) (SUBF: prog_subset isspace_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x141678, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isspace_l_invs s c) isspace_exit ((x',s')::t).
@@ -723,13 +724,13 @@ Proof.
   assert (S2M: s2 V_MEM64 = s0 V_MEM64) by (unfold s2; reg; exact MEM).
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni isspace_l_program isspace_amd64 _ _ (isspace_invs s2 c) isspace_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold isspace_invs.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply isspace_correct; first
-      [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+      [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
   - intros a s t' NC X2. unfold isspace_l_invs, isspace_exit in *.
     repeat first
     [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2
@@ -767,7 +768,7 @@ Definition isupper_l_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isupper_l_correct:
   forall prog s t s' x' c
-         (SUB: isupper_l_amd64 ⊆2 prog) (SUBF: isupper_amd64 ⊆2 prog)
+         (SUB: prog_subset isupper_l_amd64 prog) (SUBF: prog_subset isupper_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x141689, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isupper_l_invs s c) isupper_exit ((x',s')::t).
@@ -800,13 +801,13 @@ Proof.
   assert (S2M: s2 V_MEM64 = s0 V_MEM64) by (unfold s2; reg; exact MEM).
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni isupper_l_program isupper_amd64 _ _ (isupper_invs s2 c) isupper_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold isupper_invs.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply isupper_correct; first
-      [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+      [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
   - intros a s t' NC X2. unfold isupper_l_invs, isupper_exit in *.
     repeat first
     [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2
@@ -844,7 +845,7 @@ Definition isxdigit_l_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isxdigit_l_correct:
   forall prog s t s' x' c
-         (SUB: isxdigit_l_amd64 ⊆2 prog) (SUBF: isxdigit_amd64 ⊆2 prog)
+         (SUB: prog_subset isxdigit_l_amd64 prog) (SUBF: prog_subset isxdigit_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x141919, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isxdigit_l_invs s c) isxdigit_exit ((x',s')::t).
@@ -877,13 +878,13 @@ Proof.
   assert (S2M: s2 V_MEM64 = s0 V_MEM64) by (unfold s2; reg; exact MEM).
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni isxdigit_l_program isxdigit_amd64 _ _ (isxdigit_invs s2 c) isxdigit_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold isxdigit_invs.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply isxdigit_correct; first
-      [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+      [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
   - intros a s t' NC X2. unfold isxdigit_l_invs, isxdigit_exit in *.
     repeat first
     [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2
@@ -921,7 +922,7 @@ Definition tolower_l_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem tolower_l_correct:
   forall prog s t s' x' c
-         (SUB: tolower_l_amd64 ⊆2 prog) (SUBF: tolower_amd64 ⊆2 prog)
+         (SUB: prog_subset tolower_l_amd64 prog) (SUBF: prog_subset tolower_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x141933, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (tolower_l_invs s c) tolower_exit ((x',s')::t).
@@ -954,13 +955,13 @@ Proof.
   assert (S2M: s2 V_MEM64 = s0 V_MEM64) by (unfold s2; reg; exact MEM).
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni tolower_l_program tolower_amd64 _ _ (tolower_invs s2 c) tolower_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold tolower_invs.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply tolower_correct; first
-      [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+      [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
   - intros a s t' NC X2. unfold tolower_l_invs, tolower_exit in *.
     repeat first
     [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2
@@ -998,7 +999,7 @@ Definition toupper_l_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem toupper_l_correct:
   forall prog s t s' x' c
-         (SUB: toupper_l_amd64 ⊆2 prog) (SUBF: toupper_amd64 ⊆2 prog)
+         (SUB: prog_subset toupper_l_amd64 prog) (SUBF: prog_subset toupper_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x141947, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (toupper_l_invs s c) toupper_exit ((x',s')::t).
@@ -1031,13 +1032,13 @@ Proof.
   assert (S2M: s2 V_MEM64 = s0 V_MEM64) by (unfold s2; reg; exact MEM).
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni toupper_l_program toupper_amd64 _ _ (toupper_invs s2 c) toupper_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold toupper_invs.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply toupper_correct; first
-      [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+      [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
   - intros a s t' NC X2. unfold toupper_l_invs, toupper_exit in *.
     repeat first
     [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2
@@ -1067,7 +1068,7 @@ Proof.
     apply ispunct_l_amd64.welltyped.
 Qed.
 
-Lemma ispunct_in_prog: ispunct_amd64 ⊆2 ispunct_program.
+Lemma ispunct_in_prog: prog_subset ispunct_amd64 ispunct_program.
 Proof.
   intros s a insn SC. unfold ispunct_program, updateall2, updateall.
   destruct (isalnum_amd64 s a) eqn:SL; [|exact SC].
@@ -1085,7 +1086,7 @@ Definition ispunct_l_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem ispunct_l_correct:
   forall prog s t s' x' c
-         (SUB: ispunct_l_amd64 ⊆2 prog) (SUBP: ispunct_amd64 ⊆2 prog) (SUBA: isalnum_amd64 ⊆2 prog)
+         (SUB: prog_subset ispunct_l_amd64 prog) (SUBP: prog_subset ispunct_amd64 prog) (SUBA: prog_subset isalnum_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x14165e, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (ispunct_l_invs s c) ispunct_exit ((x',s')::t).
@@ -1118,14 +1119,14 @@ Proof.
   assert (S2M: s2 V_MEM64 = s0 V_MEM64) by (unfold s2; reg; exact MEM).
   assert (S2R: s2 R_RSP = s0 R_RSP) by (unfold s2; reg; exact RSP).
   eapply (tail_leaf_ni ispunct_l_program ispunct_program _ _ (ispunct_invs s2 c) ispunct_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold ispunct_invs.
     unfold ispunct_program, updateall2, updateall in NOCODE.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply ispunct_correct; first
-      [ apply ispunct_in_prog | apply subset_updateall2 | assumption | reflexivity
+      [ apply ispunct_in_prog | apply prog_subset_updateall2 | assumption | reflexivity
       | (unfold s2; reg; assumption) ].
   - intros a s t' NC X2. unfold ispunct_l_invs, ispunct_exit in *.
     unfold ispunct_program, updateall2, updateall in NC.

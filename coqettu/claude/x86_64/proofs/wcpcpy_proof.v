@@ -45,6 +45,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.wcpcpy_amd64 CoqEtTu.programs.wcslen_amd64
                CoqEtTu.programs.wcscpy_amd64.
 Import X64Notations.
@@ -70,7 +71,7 @@ Proof.
   apply wcpcpy_welltyped.
 Qed.
 
-Lemma wcslen_in_wcpcpy: wcslen_amd64 ⊆2 wcpcpy_program.
+Lemma wcslen_in_wcpcpy: prog_subset wcslen_amd64 wcpcpy_program.
 Proof.
   intros s a insn SL. unfold wcpcpy_program, updateall2, updateall.
   destruct (wcscpy_amd64 s a) eqn:SC.
@@ -213,7 +214,7 @@ Ltac reg := repeat first [rewrite update_updated | rewrite update_frame by discr
 
 Theorem wcpcpy_correct:
   forall prog s t s' x' m d src
-         (WCPCPY: wcpcpy_amd64 ⊆2 prog) (WCSLEN: wcslen_amd64 ⊆2 prog) (WCSCPY: wcscpy_amd64 ⊆2 prog)
+         (WCPCPY: prog_subset wcpcpy_amd64 prog) (WCSLEN: prog_subset wcslen_amd64 prog) (WCSCPY: prog_subset wcscpy_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x165dd5, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (S: s R_RSI = src)
@@ -259,13 +260,13 @@ Proof.
       by (intros i I; unfold M2, mpush; exact (push3_word m _ _ _ _ src (L0 + 1) i OVs I)).
     eapply (call_leaf_ni wcpcpy_program wcscpy_amd64 _ _
               (wcscpy_invs s2 (s2 V_MEM64) d src L0) wcscpy_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold wcscpy_invs.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply wcscpy_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) | idtac ].
+        [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) | idtac ].
       rewrite S2M. split; [|split; [|split]].
       * intros i I. rewrite SRCW by (clear - I; lia). apply NZ0, I.
       * rewrite SRCW by (clear; lia). exact Z0.
@@ -324,7 +325,7 @@ Proof.
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply wcslen_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity | (unfold s3; reg; assumption) ].
+        [ apply prog_subset_refl | assumption | reflexivity | (unfold s3; reg; assumption) ].
     + intros a s t' NC. unfold wcpcpy_invs, wcpcpy_exit.
       repeat first
       [ split | reflexivity | (exfalso; apply NC; reflexivity)

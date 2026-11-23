@@ -83,6 +83,7 @@
 
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require wcscspn_armv8 wcschr_armv8 wcslen_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokFrame.
 From Grok.proofs Require Import wcslen_proof.
@@ -102,12 +103,12 @@ Proof.
     apply wcscspn_armv8.welltyped.
 Qed.
 
-Lemma wcscspn_prog_mono: ∀ prog, wcscspn_armv8.wcscspn_armv8 ⊆2 prog -> wcschr_armv8.wcschr_armv8 ⊆2 prog ->
-  wcslen_armv8.wcslen_armv8 ⊆2 prog -> wcscspn_prog ⊆2 prog.
+Lemma wcscspn_prog_mono: ∀ prog, prog_subset wcscspn_armv8.wcscspn_armv8 prog -> prog_subset wcschr_armv8.wcschr_armv8 prog ->
+  prog_subset wcslen_armv8.wcslen_armv8 prog -> prog_subset wcscspn_prog prog.
 Proof.
   intros prog PA PB PC. unfold wcscspn_prog.
-  rewrite <- (updateall2_subset _ _ PC). apply updateall2_mono.
-  rewrite <- (updateall2_subset _ _ PB). apply updateall2_mono. exact PA.
+  rewrite <- (updateall2_prog_subset _ _ PC). apply updateall2_prog_mono.
+  rewrite <- (updateall2_prog_subset _ _ PB). apply updateall2_prog_mono. exact PA.
 Qed.
 
 (* w occurs among the Lc wide characters of the set string at c *)
@@ -193,8 +194,8 @@ Ltac kill :=
 
 Theorem wcscspn_partial_correctness:
   ∀ prog st sp mem raddr s c x19 x20 x21 x29 Ls Lc t xs'
-    (PA: wcscspn_armv8.wcscspn_armv8 ⊆2 prog) (PB: wcschr_armv8.wcschr_armv8 ⊆2 prog)
-    (PC: wcslen_armv8.wcslen_armv8 ⊆2 prog)
+    (PA: prog_subset wcscspn_armv8.wcscspn_armv8 prog) (PB: prog_subset wcschr_armv8.wcschr_armv8 prog)
+    (PC: prog_subset wcslen_armv8.wcslen_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15fb44, st))
     (MDL: models arm8typctx st)
     (SP: st R_SP = sp) (MEM: st V_MEM64 = mem) (X30: st R_X30 = raddr)

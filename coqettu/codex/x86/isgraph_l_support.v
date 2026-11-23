@@ -7,15 +7,15 @@ Import X86Notations.
 Open Scope N.
 
 Definition isgraph_l_linked : program := updateall2 isgraph_l_i386 (updateall2 pc_thunk_bx_i386 isgraph_i386).
-Lemma isgraph_l_linked_caller : isgraph_l_i386 ⊆2 isgraph_l_linked.
+Lemma isgraph_l_linked_caller : prog_subset isgraph_l_i386 isgraph_l_linked.
 Proof.
   intros s a insn H. unfold isgraph_l_linked,updateall2,updateall,isgraph_l_i386,pc_thunk_bx_i386,isgraph_i386 in *.
   destruct a as [|a]; [discriminate|].
   repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try congruence).
 Qed.
-Lemma isgraph_l_linked_isgraph : isgraph_i386 ⊆2 isgraph_l_linked.
+Lemma isgraph_l_linked_isgraph : prog_subset isgraph_i386 isgraph_l_linked.
 Proof. intros s a insn H. unfold isgraph_l_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
-Lemma isgraph_l_linked_thunk : pc_thunk_bx_i386 ⊆2 isgraph_l_linked.
+Lemma isgraph_l_linked_thunk : prog_subset pc_thunk_bx_i386 isgraph_l_linked.
 Proof.
   intros s a insn H. unfold isgraph_l_linked,updateall2,updateall,pc_thunk_bx_i386,isgraph_i386 in *.
   destruct a as [|a]; [discriminate|].

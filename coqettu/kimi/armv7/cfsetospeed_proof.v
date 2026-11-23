@@ -98,7 +98,7 @@ Proof.
 Qed.
 
 Theorem cfsetospeed_correct :
-  forall prog (EXT : cfsetospeed_armv7 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset cfsetospeed_armv7 prog) s0 t xs
          (ENTRY : startof t xs = (Addr cfsetospeed_entry, s0))
          (MDL : models arm7typctx s0)
          (VALID : cfsetospeed_valid (s0 R_R1)),

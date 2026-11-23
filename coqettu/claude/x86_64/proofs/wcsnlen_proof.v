@@ -58,6 +58,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.wcsnlen_amd64 CoqEtTu.programs.wmemchr_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -141,7 +142,7 @@ Qed.
 
 Theorem wcsnlen_correct:
   forall prog s t s' x' m p n
-         (WCSNLEN: wcsnlen_amd64 ⊆2 prog) (WMEMCHR: wmemchr_amd64 ⊆2 prog)
+         (WCSNLEN: prog_subset wcsnlen_amd64 prog) (WMEMCHR: prog_subset wmemchr_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x165fa5, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p) (Nn: s R_RSI = n)
@@ -179,13 +180,13 @@ Proof.
     intro MDL2.
     eapply (call_leaf_ni wcsnlen_program wmemchr_amd64 _ _
               (wmemchr_invs s2 (s2 V_MEM64) p 0 n) wmemchr_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold wmemchr_invs.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply wmemchr_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity
+        [ apply prog_subset_refl | assumption | reflexivity
         | (unfold s2; rewrite !update_frame by discriminate; assumption) ].
     + intros a s t' NC. unfold wcsnlen_invs, wcsnlen_exit.
       repeat first

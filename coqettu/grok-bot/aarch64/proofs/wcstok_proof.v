@@ -107,9 +107,9 @@ Open Scope N.
 
 Theorem wcstok_partial_correctness:
   ∀ prog st sp mem raddr x19 x20 x21 x22 x29 s0 sep p Ls Lc t xs'
-    (P4: wcstok_armv8.wcstok_armv8 ⊆2 prog) (P3: wcsspn_armv8.wcsspn_armv8 ⊆2 prog)
-    (P2: wcscspn_armv8.wcscspn_armv8 ⊆2 prog) (P1: wcschr_armv8.wcschr_armv8 ⊆2 prog)
-    (P0: wcslen_armv8.wcslen_armv8 ⊆2 prog)
+    (P4: prog_subset wcstok_armv8.wcstok_armv8 prog) (P3: prog_subset wcsspn_armv8.wcsspn_armv8 prog)
+    (P2: prog_subset wcscspn_armv8.wcscspn_armv8 prog) (P1: prog_subset wcschr_armv8.wcschr_armv8 prog)
+    (P0: prog_subset wcslen_armv8.wcslen_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x16013c, st)) (MDL: models arm8typctx st)
     (SP: st R_SP = sp) (MEM: st V_MEM64 = mem) (X30: st R_X30 = raddr)
     (X0: st R_X0 = s0) (X1: st R_X1 = sep) (X2: st R_X2 = p)

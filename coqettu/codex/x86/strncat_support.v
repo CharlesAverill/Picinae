@@ -7,19 +7,19 @@ From Stdlib Require Import NArith Lia.
 Import X86Notations.
 Open Scope N.
 Definition strncat_linked : program := updateall2 strncat_i386 (updateall2 pc_thunk_bx_i386 strlen_i386).
-Lemma strncat_linked_caller : strncat_i386 ⊆2 strncat_linked.
+Lemma strncat_linked_caller : prog_subset strncat_i386 strncat_linked.
 Proof.
   intros s a insn H. unfold strncat_linked,updateall2,updateall,strncat_i386,pc_thunk_bx_i386,strlen_i386 in *.
   destruct a as [|a]; [discriminate|].
   repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try congruence).
 Qed.
-Lemma strncat_linked_strlen:strlen_i386 ⊆2 strncat_linked.
+Lemma strncat_linked_strlen:prog_subset strlen_i386 strncat_linked.
 Proof.
   intros s a insn H. unfold strncat_linked,updateall2,updateall,strlen_i386 in *.
   destruct a as [|a];[discriminate|].
   repeat (destruct a as [a|a|];cbn in *;try reflexivity;try congruence).
 Qed.
-Lemma strncat_linked_thunk : pc_thunk_bx_i386 ⊆2 strncat_linked.
+Lemma strncat_linked_thunk : prog_subset pc_thunk_bx_i386 strncat_linked.
 Proof.
   intros s a insn H. unfold strncat_linked,updateall2,updateall,pc_thunk_bx_i386,strlen_i386 in *.
   destruct a as [|a]; [discriminate|].

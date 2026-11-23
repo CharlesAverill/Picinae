@@ -138,7 +138,7 @@ Proof.
       repeat split;first[reflexivity|assumption].
 Qed.
 
-Theorem wctrans_l_correct:forall prog (EXT:wctrans_l_linked ⊆2 prog) s0 (PRE0:wctrans_l_pre s0) t xs
+Theorem wctrans_l_correct:forall prog (EXT:prog_subset wctrans_l_linked prog) s0 (PRE0:wctrans_l_pre s0) t xs
   (ENTRY:startof t xs=(Addr 0x4f8dc,s0)),
   satisfies_all prog (wctrans_l_invs s0) wctrans_l_exit (xs::t).
 Proof.
@@ -150,7 +150,7 @@ Proof.
   - intros xs' t' START. apply wctrans_l_correct_local;[exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
 
-Theorem wctrans_l_returns:forall prog (EXT:wctrans_l_linked ⊆2 prog) s0 (PRE0:wctrans_l_pre s0) t s x s'
+Theorem wctrans_l_returns:forall prog (EXT:prog_subset wctrans_l_linked prog) s0 (PRE0:wctrans_l_pre s0) t s x s'
   (ENTRY:startof t (Addr 0x4f8f8,s)=(Addr 0x4f8dc,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x4f8f8,s)::t)) (UT:unterminated wctrans_l_exit t),
   cdecl_returned (wctrans_l_reference s0) (wctrans_l_spec s0) x s' /\

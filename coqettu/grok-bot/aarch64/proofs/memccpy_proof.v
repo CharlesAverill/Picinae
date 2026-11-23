@@ -324,7 +324,7 @@ Qed.
 
 Theorem memccpy_partial_correctness:
   ∀ prog s sp mem raddr d q c n t xs'
-    (PROG: memccpy_armv8 ⊆2 prog)
+    (PROG: prog_subset memccpy_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15e128, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)

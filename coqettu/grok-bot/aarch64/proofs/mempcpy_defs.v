@@ -10,7 +10,7 @@ Open Scope N.
 
 Definition mp_prog : program := updateall2 mempcpy_armv8.mempcpy_armv8 memcpy_armv8.memcpy_armv8.
 
-Lemma mp_prog_contains: mempcpy_armv8.mempcpy_armv8 ⊆2 mp_prog.
+Lemma mp_prog_contains: prog_subset mempcpy_armv8.mempcpy_armv8 mp_prog.
 Proof.
   intros s a insn SC. unfold mp_prog, updateall2, updateall, memcpy_armv8.memcpy_armv8.
   repeat first

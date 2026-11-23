@@ -87,7 +87,7 @@ End Invariants.
 
 Theorem telldir_partial_correctness:
   ∀ prog s sp mem raddr a b c t xs'
-    (PROG: telldir_armv8 ⊆2 prog)
+    (PROG: prog_subset telldir_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x11faa4, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)

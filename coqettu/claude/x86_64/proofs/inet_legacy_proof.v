@@ -144,14 +144,14 @@ Ltac in_close x y :=
   lia.
 
 Theorem inet_netof_correct:
-  forall prog s t s' x' x y (P: inet_netof_amd64 ⊆2 prog)
+  forall prog s t s' x' x y (P: prog_subset inet_netof_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15a166, s)) (MDL: models x64typctx s)
          (X: s R_RDI = x) (Y: s R_RSI = y),
   satisfies_all prog (in_invs 0x15a166 0x15a181 0x15a181 (fun h _ => netof_spec h) s x y) (in_exit 0x15a181 0x15a181) ((x',s')::t).
 Proof. in_tac inet_netof_amd64.welltyped. all: in_close x y. Qed.
 
 Theorem inet_lnaof_correct:
-  forall prog s t s' x' x y (P: inet_lnaof_amd64 ⊆2 prog)
+  forall prog s t s' x' x y (P: prog_subset inet_lnaof_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15a143, s)) (MDL: models x64typctx s)
          (X: s R_RDI = x) (Y: s R_RSI = y),
   satisfies_all prog (in_invs 0x15a143 0x15a15d 0x15a165 (fun h _ => lnaof_spec h) s x y) (in_exit 0x15a15d 0x15a165) ((x',s')::t).
@@ -161,7 +161,7 @@ Proof.
 Qed.
 
 Theorem inet_makeaddr_correct:
-  forall prog s t s' x' x y (P: inet_makeaddr_amd64 ⊆2 prog)
+  forall prog s t s' x' x y (P: prog_subset inet_makeaddr_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15a11b, s)) (MDL: models x64typctx s)
          (X: s R_RDI = x) (Y: s R_RSI = y),
   satisfies_all prog (in_invs 0x15a11b 0x15a12a 0x15a142 makeaddr_spec s x y) (in_exit 0x15a12a 0x15a142) ((x',s')::t).

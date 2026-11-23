@@ -105,7 +105,7 @@ Proof.
 Qed.
 
 Theorem htonl_correct :
-  forall prog (EXT : htonl_armv7 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset htonl_armv7 prog) s0 t xs
          (ENTRY : startof t xs = (Addr htonl_entry, s0))
          (MDL : models arm7typctx s0),
     satisfies_all prog (htonl_invs s0) htonl_exit (xs :: t).

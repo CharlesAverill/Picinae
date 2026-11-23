@@ -77,7 +77,7 @@ Definition remque_invs (s0:store) (m e:N) (t:trace) :=
 
 Theorem remque_correct:
   forall prog s t s' x' m e
-         (REMQUE: remque_amd64 ⊆2 prog)
+         (REMQUE: prog_subset remque_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15e979, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (E: s R_RDI = e),

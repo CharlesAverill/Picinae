@@ -87,7 +87,7 @@ End Invariants.
 
 Theorem __fwriting_partial_correctness:
   ∀ prog s sp mem raddr a b c t xs'
-    (PROG: __fwriting_armv8 ⊆2 prog)
+    (PROG: prog_subset __fwriting_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15390c, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)

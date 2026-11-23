@@ -75,7 +75,7 @@ Proof.
 Qed.
 
 Theorem htonl_correct :
-  forall prog (EXT : htonl_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset htonl_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x68b92, s0)),
   satisfies_all prog (htonl_invs s0) htonl_exit (xs :: t).
 Proof.
@@ -94,7 +94,7 @@ Theorem htonl_preserves_callee_saved : forall v,
 Proof. prove_cdecl_saved. Qed.
 
 Theorem htonl_returns :
-  forall prog (EXT : htonl_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset htonl_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x68b98,s) = (Addr 0x68b92,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x68b98,s)::t))
     (UT : unterminated htonl_exit t),

@@ -68,6 +68,7 @@
 
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require wcschr_armv8 wcslen_armv8.
 From Grok.lib Require Import GrokCommon GrokStep.
 From Grok.proofs Require Import wcslen_proof.
@@ -76,7 +77,7 @@ Open Scope N.
 
 Definition wcschr_prog : program := updateall2 wcschr_armv8.wcschr_armv8 wcslen_armv8.wcslen_armv8.
 
-Lemma wcschr_prog_contains: wcschr_armv8.wcschr_armv8 ⊆2 wcschr_prog.
+Lemma wcschr_prog_contains: prog_subset wcschr_armv8.wcschr_armv8 wcschr_prog.
 Proof.
   intros s a insn SC. unfold wcschr_prog, updateall2, updateall, wcslen_armv8.wcslen_armv8.
   repeat first
@@ -167,7 +168,7 @@ End Invariants.
 
 Theorem wcslen_correct_in_wcschr:
   ∀ prog s t xs'
-    (P1: wcschr_armv8.wcschr_armv8 ⊆2 prog) (P0: wcslen_armv8.wcslen_armv8 ⊆2 prog)
+    (P1: prog_subset wcschr_armv8.wcschr_armv8 prog) (P0: prog_subset wcslen_armv8.wcslen_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15fc18, s))
     (MDL: models arm8typctx s),
   ∀ c x29,
@@ -182,7 +183,7 @@ Proof.
   assert (X30: s R_X30 = raddr) by reflexivity. assert (X0: s R_X0 = p) by reflexivity.
   clearbody sp mem raddr p.
   eapply satisfies_all_pmono with (p1:=wcschr_prog).
-    unfold wcschr_prog. rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+    unfold wcschr_prog. rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
     intros a s1 t1 EXIT NOCODE. unfold invs0, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.
     clear - MDL SP MEM X30 X0 START. rename t1 into t. rename xs1 into xs'. rename START into ENTRY.
@@ -218,7 +219,7 @@ Qed.
 
 Theorem wcschr_partial_correctness:
   ∀ prog s sp mem raddr p c x29 t xs'
-    (P1: wcschr_armv8.wcschr_armv8 ⊆2 prog) (P0: wcslen_armv8.wcslen_armv8 ⊆2 prog)
+    (P1: prog_subset wcschr_armv8.wcschr_armv8 prog) (P0: prog_subset wcslen_armv8.wcslen_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15fab4, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -227,7 +228,7 @@ Theorem wcschr_partial_correctness:
 Proof.
   intros.
   eapply satisfies_all_pmono with (p1:=wcschr_prog).
-    unfold wcschr_prog. rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+    unfold wcschr_prog. rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
     intros a s1 t1 EXIT NOCODE. unfold invs1, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.
     clear - MDL SP MEM X30 X0 X1 X29 START. rename t1 into t. rename xs1 into xs'. rename START into ENTRY.
@@ -256,7 +257,7 @@ Proof.
       eapply models_after_steps. eassumption. apply wcschr_prog_welltyped. intro MDL2.
       eapply (perform_call 0). reflexivity.
       intros. eapply wcslen_correct_in_wcschr with (c:=c) (x29:=x29);
-        first [ exact wcschr_prog_contains | apply subset_updateall2 | eassumption | reflexivity ].
+        first [ exact wcschr_prog_contains | apply prog_subset_updateall2 | eassumption | reflexivity ].
       reflexivity.
       intros.
       unfold s2 in PRE. psimpl in PRE.

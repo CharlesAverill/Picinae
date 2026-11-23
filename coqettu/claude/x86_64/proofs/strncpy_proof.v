@@ -57,6 +57,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.strncpy_amd64 CoqEtTu.programs.stpncpy_amd64 CoqEtTu.programs.memset_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -78,7 +79,7 @@ Proof.
     apply strncpy_welltyped.
 Qed.
 
-Lemma stpncpy_in_program: stpncpy_amd64 ⊆2 stpncpy_program.
+Lemma stpncpy_in_program: prog_subset stpncpy_amd64 stpncpy_program.
 Proof.
   intros s a insn SC. unfold stpncpy_program, updateall2, updateall.
   destruct (memset_amd64 s a) eqn:SL; [|exact SC].
@@ -157,7 +158,7 @@ Qed.
 
 Theorem strncpy_correct:
   forall prog s t s' x' m d src n
-         (STRNCPY: strncpy_amd64 ⊆2 prog) (STPNCPY: stpncpy_amd64 ⊆2 prog) (MEMSET: memset_amd64 ⊆2 prog)
+         (STRNCPY: prog_subset strncpy_amd64 prog) (STPNCPY: prog_subset stpncpy_amd64 prog) (MEMSET: prog_subset memset_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x165b39, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (S: s R_RSI = src) (Nn: s R_RDX = n)
@@ -194,14 +195,14 @@ Proof.
     intro MDL2.
     eapply (call_leaf_ni strncpy_program stpncpy_program _ _
               (stpncpy_invs s2 (s2 V_MEM64) d src n) stpncpy_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold stpncpy_invs.
       unfold stpncpy_program, updateall2, updateall in NOCODE.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply stpncpy_correct; first
-        [ apply stpncpy_in_program | apply subset_updateall2 | assumption | reflexivity
+        [ apply stpncpy_in_program | apply prog_subset_updateall2 | assumption | reflexivity
         | (unfold s2; rewrite !update_frame by discriminate; assumption)
         | (unfold s2; rewrite update_frame, update_updated by discriminate;
            replace (s0 R_RSP ⊖ 8 ⊖ 8) with (s0 R_RSP ⊖ 16) by mlia64;

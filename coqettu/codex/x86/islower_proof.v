@@ -73,7 +73,7 @@ Proof.
 Qed.
 
 Theorem islower_correct :
-  forall prog (EXT : islower_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset islower_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x4efa0, s0)),
   satisfies_all prog (islower_invs s0) islower_exit (xs :: t).
 Proof.
@@ -92,7 +92,7 @@ Theorem islower_preserves_callee_saved : forall v,
 Proof. prove_cdecl_saved. Qed.
 
 Theorem islower_returns :
-  forall prog (EXT : islower_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset islower_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x4efb0,s) = (Addr 0x4efa0,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x4efb0,s)::t))
     (UT : unterminated islower_exit t),

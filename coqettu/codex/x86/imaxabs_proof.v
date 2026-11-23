@@ -93,7 +93,7 @@ Proof.
   intros s0 MIN. apply abs64_value_signed;
     [unfold cdecl_arg; apply getmem_bound|unfold imaxabs_high; apply getmem_bound|exact MIN].
 Qed.
-Theorem imaxabs_correct : forall prog (EXT:imaxabs_i386 ⊆2 prog) s0
+Theorem imaxabs_correct : forall prog (EXT:prog_subset imaxabs_i386 prog) s0
   (MDL:models x86typctx s0) t xs (ENTRY:startof t xs=(Addr 0x75208,s0)),
   satisfies_all prog (imaxabs_invs s0) imaxabs_exit (xs::t).
 Proof.
@@ -103,7 +103,7 @@ Proof.
     repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try discriminate).
   - intros xs' t' START. apply imaxabs_correct_local; [exact MDL|]. rewrite START. exact ENTRY.
 Qed.
-Theorem imaxabs_returns : forall prog (EXT:imaxabs_i386 ⊆2 prog) s0
+Theorem imaxabs_returns : forall prog (EXT:prog_subset imaxabs_i386 prog) s0
   (MDL:models x86typctx s0) t s x s'
   (ENTRY:startof t (Addr 0x75221,s)=(Addr 0x75208,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x75221,s)::t)) (UT:unterminated imaxabs_exit t),

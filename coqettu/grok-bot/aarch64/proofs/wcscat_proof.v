@@ -63,6 +63,7 @@
  *)
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require wcscat_armv8 wcscpy_armv8 wcslen_armv8.
 From Grok.lib Require Import GrokCommon GrokStep.
 From Grok.proofs Require wcscpy_proof wcslen_proof wcschr_proof.
@@ -81,20 +82,20 @@ Ltac contains_tac SC :=
   [ exact SC | discriminate SC | (rewrite SC; reflexivity)
   | match goal with |- context [match ?n with _ => _ end] => is_var n; destruct n end ].
 
-Lemma wcscat_prog_contains2: wcscat_armv8.wcscat_armv8 ⊆2 wcscat_prog.
+Lemma wcscat_prog_contains2: prog_subset wcscat_armv8.wcscat_armv8 wcscat_prog.
 Proof.
   intros s a insn SC. unfold wcscat_prog, updateall2, updateall, wcslen_armv8.wcslen_armv8, wcscpy_armv8.wcscpy_armv8.
   contains_tac SC.
 Qed.
 
-Lemma wcscat_prog_contains1: wcscpy_armv8.wcscpy_armv8 ⊆2 wcscat_prog.
+Lemma wcscat_prog_contains1: prog_subset wcscpy_armv8.wcscpy_armv8 wcscat_prog.
 Proof.
   intros s a insn SC. unfold wcscat_prog, updateall2, updateall, wcslen_armv8.wcslen_armv8.
   contains_tac SC.
 Qed.
 
-Lemma wcscat_prog_contains0: wcslen_armv8.wcslen_armv8 ⊆2 wcscat_prog.
-Proof. apply subset_updateall2. Qed.
+Lemma wcscat_prog_contains0: prog_subset wcslen_armv8.wcslen_armv8 wcscat_prog.
+Proof. apply prog_subset_updateall2. Qed.
 
 Theorem wcscat_prog_welltyped: welltyped_prog arm8typctx wcscat_prog.
 Proof.
@@ -106,12 +107,12 @@ Proof.
     apply wcscat_armv8.welltyped.
 Qed.
 
-Lemma wcscat_prog_mono: ∀ prog, wcscat_armv8.wcscat_armv8 ⊆2 prog -> wcscpy_armv8.wcscpy_armv8 ⊆2 prog ->
-  wcslen_armv8.wcslen_armv8 ⊆2 prog -> wcscat_prog ⊆2 prog.
+Lemma wcscat_prog_mono: ∀ prog, prog_subset wcscat_armv8.wcscat_armv8 prog -> prog_subset wcscpy_armv8.wcscpy_armv8 prog ->
+  prog_subset wcslen_armv8.wcslen_armv8 prog -> prog_subset wcscat_prog prog.
 Proof.
   intros prog P2 P1 P0. unfold wcscat_prog.
-  rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono.
-  rewrite <- (updateall2_subset _ _ P1). apply updateall2_mono. exact P2.
+  rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono.
+  rewrite <- (updateall2_prog_subset _ _ P1). apply updateall2_prog_mono. exact P2.
 Qed.
 
 Section Invariants.
@@ -156,7 +157,7 @@ End Invariants.
 
 Theorem wcslen_correct_in_wcscat:
   ∀ prog s t xs'
-    (P: wcscat_prog ⊆2 prog)
+    (P: prog_subset wcscat_prog prog)
     (ENTRY: startof t xs' = (Addr 0x15fc18, s))
     (MDL: models arm8typctx s),
   ∀ q,
@@ -209,7 +210,7 @@ Qed.
 
 Theorem wcscpy_correct_in_wcscat:
   ∀ prog s t xs'
-    (P: wcscat_prog ⊆2 prog)
+    (P: prog_subset wcscat_prog prog)
     (ENTRY: startof t xs' = (Addr 0x15fb2c, s))
     (MDL: models arm8typctx s),
   satisfies_all prog
@@ -258,8 +259,8 @@ Qed.
 
 Theorem wcscat_partial_correctness:
   ∀ prog s sp mem raddr d q x29 x19 t xs'
-    (P2: wcscat_armv8.wcscat_armv8 ⊆2 prog) (P1: wcscpy_armv8.wcscpy_armv8 ⊆2 prog)
-    (P0: wcslen_armv8.wcslen_armv8 ⊆2 prog)
+    (P2: prog_subset wcscat_armv8.wcscat_armv8 prog) (P1: prog_subset wcscpy_armv8.wcscpy_armv8 prog)
+    (P0: prog_subset wcslen_armv8.wcslen_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15fa80, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -267,7 +268,7 @@ Theorem wcscat_partial_correctness:
   satisfies_all prog (invs2 sp mem raddr d q x29 x19) (exits2 sp mem raddr d q x29 x19) (xs'::t).
 Proof.
   intros.
-  assert (PP: wcscat_prog ⊆2 prog) by (apply wcscat_prog_mono; assumption).
+  assert (PP: prog_subset wcscat_prog prog) by (apply wcscat_prog_mono; assumption).
   eapply satisfies_all_pmono with (p1:=wcscat_prog). exact PP.
     intros a s1 t1 EXIT NOCODE. unfold invs2, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.

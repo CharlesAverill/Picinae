@@ -15,7 +15,7 @@ Open Scope bool.
 Definition divmod_entry_addr : addr := 0x306fc.
 
 Theorem divmod_correct :
-  forall prog (EXT : divmod_program ⊆2 prog) ps t xs
+  forall prog (EXT : prog_subset divmod_program prog) ps t xs
     (ENTRY : startof t xs = (Addr divmod_entry_addr, ps))
     (MDL : models arm7typctx ps)
     (NONZERO : ps R_R1 <> 0),

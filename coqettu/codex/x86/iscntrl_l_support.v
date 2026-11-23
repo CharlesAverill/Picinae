@@ -7,15 +7,15 @@ Import X86Notations.
 Open Scope N.
 
 Definition iscntrl_l_linked : program := updateall2 iscntrl_l_i386 (updateall2 pc_thunk_bx_i386 iscntrl_i386).
-Lemma iscntrl_l_linked_caller : iscntrl_l_i386 ⊆2 iscntrl_l_linked.
+Lemma iscntrl_l_linked_caller : prog_subset iscntrl_l_i386 iscntrl_l_linked.
 Proof.
   intros s a insn H. unfold iscntrl_l_linked,updateall2,updateall,iscntrl_l_i386,pc_thunk_bx_i386,iscntrl_i386 in *.
   destruct a as [|a]; [discriminate|].
   repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try congruence).
 Qed.
-Lemma iscntrl_l_linked_iscntrl : iscntrl_i386 ⊆2 iscntrl_l_linked.
+Lemma iscntrl_l_linked_iscntrl : prog_subset iscntrl_i386 iscntrl_l_linked.
 Proof. intros s a insn H. unfold iscntrl_l_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
-Lemma iscntrl_l_linked_thunk : pc_thunk_bx_i386 ⊆2 iscntrl_l_linked.
+Lemma iscntrl_l_linked_thunk : prog_subset pc_thunk_bx_i386 iscntrl_l_linked.
 Proof.
   intros s a insn H. unfold iscntrl_l_linked,updateall2,updateall,pc_thunk_bx_i386,iscntrl_i386 in *.
   destruct a as [|a]; [discriminate|].

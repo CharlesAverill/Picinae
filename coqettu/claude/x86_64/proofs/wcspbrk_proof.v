@@ -45,6 +45,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.wcspbrk_amd64 CoqEtTu.programs.wcscspn_amd64
                CoqEtTu.programs.wcschr_amd64 CoqEtTu.programs.wcslen_amd64.
 Import X64Notations.
@@ -68,7 +69,7 @@ Proof.
     apply wcspbrk_welltyped.
 Qed.
 
-Lemma wcscspn_in_prog: wcscspn_amd64 ⊆2 wcscspn_program.
+Lemma wcscspn_in_prog: prog_subset wcscspn_amd64 wcscspn_program.
 Proof.
   intros s a insn SC. unfold wcscspn_program, wcschr_program, updateall2, updateall.
   destruct (wcslen_amd64 s a) eqn:SL.
@@ -83,8 +84,8 @@ Proof.
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
 Qed.
 
-Lemma wcschr_in_cspn: wcschr_amd64 ⊆2 wcscspn_program.
-Proof. intros s a insn H. apply subset_updateall2. apply wcschr_in_prog, H. Qed.
+Lemma wcschr_in_cspn: prog_subset wcschr_amd64 wcscspn_program.
+Proof. intros s a insn H. apply prog_subset_updateall2. apply wcschr_in_prog, H. Qed.
 
 Definition wcspbrk_ok (m s c rsp:N) :=
   (exists L, wnilfree m s L /\ m Ⓓ[s ⊕ 4*L] = 0 /\ 4*L < 2^63 /\ 0 < s /\ s + 4*L + 4 <= 2^64 /\
@@ -223,8 +224,8 @@ Proof. intros. rewrite N.mul_comm. reflexivity. Qed.
 
 Theorem wcspbrk_correct:
   forall prog s t s' x' m p c
-         (WCSPBRK: wcspbrk_amd64 ⊆2 prog) (WCSCSPN: wcscspn_amd64 ⊆2 prog)
-         (WCSCHR: wcschr_amd64 ⊆2 prog) (WCSLEN: wcslen_amd64 ⊆2 prog)
+         (WCSPBRK: prog_subset wcspbrk_amd64 prog) (WCSCSPN: prog_subset wcscspn_amd64 prog)
+         (WCSCHR: prog_subset wcschr_amd64 prog) (WCSLEN: prog_subset wcslen_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x165fd3, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p) (C: s R_RSI = c)
@@ -268,7 +269,7 @@ Proof.
   assert (AGc: forall i, i <= Lc -> (m [Ⓠs0 R_RSP ⊖ 8 := s1 R_RBX] [Ⓠs0 R_RSP ⊖ 16 := 0x165fdc]) Ⓓ[c ⊕ 4*i] = m Ⓓ[c ⊕ 4*i])
     by (intros i I; exact (push2_word m c Lc _ _ _ i RB OVc I)).
   eapply (call_leaf_ni wcspbrk_program wcscspn_program _ _ (wcscspn_invs s2 (s2 V_MEM64) p c) (wcscspn_exit s2)).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold wcscspn_invs.
     unfold wcscspn_program, wcschr_program, updateall2, updateall in NOCODE.
     repeat first

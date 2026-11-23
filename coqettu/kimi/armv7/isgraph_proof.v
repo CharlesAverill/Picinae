@@ -120,7 +120,7 @@ Proof.
 Qed.
 
 Theorem isgraph_correct :
-  forall prog (EXT : isgraph_armv7 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset isgraph_armv7 prog) s0 t xs
          (ENTRY : startof t xs = (Addr isgraph_entry, s0))
          (MDL : models arm7typctx s0),
     satisfies_all prog (isgraph_invs s0) isgraph_exit (xs :: t).

@@ -183,7 +183,7 @@ Proof.
       rewrite strncat_load_bx,strncat_load_si,strncat_load_di by assumption.
       rewrite N.mod_small by exact SPBOUND. exists d,k. split;[exact OUT|]. split;[repeat split;first[reflexivity|assumption]|exact AX].
 Qed.
-Theorem strncat_correct:forall prog (EXT:strncat_linked ⊆2 prog) s0 (PRE0:strncat_pre s0) t xs
+Theorem strncat_correct:forall prog (EXT:prog_subset strncat_linked prog) s0 (PRE0:strncat_pre s0) t xs
   (ENTRY:startof t xs=(Addr 0x3f560,s0)),satisfies_all prog (strncat_invs s0) strncat_exit (xs::t).
 Proof.
   intros prog EXT s0 PRE0 t xs ENTRY. eapply satisfies_all_pmono;[exact EXT| |].
@@ -192,7 +192,7 @@ Proof.
     repeat (destruct a as [a|a|];cbn in *;try reflexivity;try discriminate).
   - intros xs' t' START. apply strncat_correct_local;[exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
-Theorem strncat_returns:forall prog (EXT:strncat_linked ⊆2 prog) s0 (PRE0:strncat_pre s0) t s x s'
+Theorem strncat_returns:forall prog (EXT:prog_subset strncat_linked prog) s0 (PRE0:strncat_pre s0) t s x s'
   (ENTRY:startof t (Addr 0x3f5bb,s)=(Addr 0x3f560,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x3f5bb,s)::t)) (UT:unterminated strncat_exit t),
   exists d k,strncat_outcome s0 d k /\ strncat_contents s0 d k (s' V_MEM32) /\

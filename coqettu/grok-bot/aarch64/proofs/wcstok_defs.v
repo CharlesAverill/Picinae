@@ -6,6 +6,7 @@
  *)
 From Stdlib Require Import Utf8 NArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require wcstok_armv8 wcsspn_armv8 wcscspn_armv8 wcschr_armv8 wcslen_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokKeep.
 From Grok.proofs Require wcslen_proof wcsspn_proof wcscspn_proof.
@@ -89,7 +90,7 @@ Ltac contains_tac SC :=
   [ exact SC | discriminate SC | (rewrite SC; reflexivity)
   | match goal with |- context [match ?n with _ => _ end] => is_var n; destruct n end ].
 
-Lemma wt_contains2: wcstok_armv8.wcstok_armv8 ⊆2 wt_prog.
+Lemma wt_contains2: prog_subset wcstok_armv8.wcstok_armv8 wt_prog.
 Proof.
   intros s a insn SC. unfold wt_prog, wcscspn_proof.wcscspn_prog, wcsspn_proof.wcsspn_prog, updateall2, updateall,
     wcscspn_armv8.wcscspn_armv8, wcsspn_armv8.wcsspn_armv8, wcschr_armv8.wcschr_armv8, wcslen_armv8.wcslen_armv8.
@@ -99,12 +100,12 @@ Ltac wt_unf := unfold wt_prog, wcscspn_proof.wcscspn_prog, wcsspn_proof.wcsspn_p
     wcstok_armv8.wcstok_armv8, wcscspn_armv8.wcscspn_armv8, wcsspn_armv8.wcsspn_armv8,
     wcschr_armv8.wcschr_armv8, wcslen_armv8.wcslen_armv8.
 
-Lemma wt_contains_spn: wcsspn_proof.wcsspn_prog ⊆2 wt_prog.
+Lemma wt_contains_spn: prog_subset wcsspn_proof.wcsspn_prog wt_prog.
 Proof. intros s a insn SC. wt_unf. unfold wcsspn_proof.wcsspn_prog, updateall2, updateall,
     wcsspn_armv8.wcsspn_armv8, wcschr_armv8.wcschr_armv8 in SC. contains_tac SC. Qed.
 
-Lemma wt_contains_cspn: wcscspn_proof.wcscspn_prog ⊆2 wt_prog.
-Proof. apply subset_updateall2. Qed.
+Lemma wt_contains_cspn: prog_subset wcscspn_proof.wcscspn_prog wt_prog.
+Proof. apply prog_subset_updateall2. Qed.
 
 Theorem wt_prog_welltyped: welltyped_prog arm8typctx wt_prog.
 Proof.
@@ -117,9 +118,9 @@ Proof.
     apply wcstok_armv8.welltyped.
 Qed.
 
-Lemma wt_prog_mono: ∀ prog, wcstok_armv8.wcstok_armv8 ⊆2 prog -> wcsspn_armv8.wcsspn_armv8 ⊆2 prog ->
-  wcscspn_armv8.wcscspn_armv8 ⊆2 prog -> wcschr_armv8.wcschr_armv8 ⊆2 prog -> wcslen_armv8.wcslen_armv8 ⊆2 prog ->
-  wt_prog ⊆2 prog.
+Lemma wt_prog_mono: ∀ prog, prog_subset wcstok_armv8.wcstok_armv8 prog -> prog_subset wcsspn_armv8.wcsspn_armv8 prog ->
+  prog_subset wcscspn_armv8.wcscspn_armv8 prog -> prog_subset wcschr_armv8.wcschr_armv8 prog -> prog_subset wcslen_armv8.wcslen_armv8 prog ->
+  prog_subset wt_prog prog.
 Proof.
   intros prog P4 P3 P2 P1 P0 s a insn H. unfold wt_prog, updateall2 at 1, updateall in H.
   destruct (wcscspn_proof.wcscspn_prog s a) eqn:E0.

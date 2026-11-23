@@ -115,7 +115,7 @@ Proof.
 Qed.
 
 Theorem strcmp_correct :
-  forall prog (EXT : strcmp_i386 ⊆2 prog) s0 (PRE0 : strcmp_pre s0) t xs
+  forall prog (EXT : prog_subset strcmp_i386 prog) s0 (PRE0 : strcmp_pre s0) t xs
     (ENTRY : startof t xs=(Addr 0x3f400,s0)),
   satisfies_all prog (strcmp_invs s0) strcmp_exit (xs::t).
 Proof.
@@ -127,7 +127,7 @@ Proof.
 Qed.
 
 Theorem strcmp_returns :
-  forall prog (EXT : strcmp_i386 ⊆2 prog) s0 (PRE0 : strcmp_pre s0) t s x s'
+  forall prog (EXT : prog_subset strcmp_i386 prog) s0 (PRE0 : strcmp_pre s0) t s x s'
     (ENTRY : startof t (Addr 0x3f43e,s)=(Addr 0x3f400,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x3f43e,s)::t))
     (UT : unterminated strcmp_exit t),

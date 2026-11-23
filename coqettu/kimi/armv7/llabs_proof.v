@@ -139,7 +139,7 @@ Proof.
 Qed.
 
 Theorem llabs_correct :
-  forall prog (EXT : llabs_armv7 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset llabs_armv7 prog) s0 t xs
          (ENTRY : startof t xs = (Addr llabs_entry, s0))
          (MDL : models arm7typctx s0),
     satisfies_all prog (llabs_invs s0) llabs_exit (xs :: t).

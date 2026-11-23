@@ -212,7 +212,7 @@ Proof.
         -- apply strchrnul_prefix_step1;assumption.
 Qed.
 
-Theorem strchrnul_correct:forall prog (EXT:strchrnul_linked ⊆2 prog) s0 (PRE0:strchrnul_pre s0) t xs
+Theorem strchrnul_correct:forall prog (EXT:prog_subset strchrnul_linked prog) s0 (PRE0:strchrnul_pre s0) t xs
   (ENTRY:startof t xs=(Addr 0x31400,s0)),
   satisfies_all prog (strchrnul_invs s0) strchrnul_exit (xs::t).
 Proof.
@@ -223,7 +223,7 @@ Proof.
     repeat (destruct a as [a|a|];cbn in *;try reflexivity;try discriminate).
   - intros xs' t' START. apply strchrnul_correct_local;[exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
-Theorem strchrnul_returns:forall prog (EXT:strchrnul_linked ⊆2 prog) s0 (PRE0:strchrnul_pre s0) t s x s'
+Theorem strchrnul_returns:forall prog (EXT:prog_subset strchrnul_linked prog) s0 (PRE0:strchrnul_pre s0) t s x s'
   (ENTRY:startof t (Addr 0x31453,s)=(Addr 0x31400,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x31453,s)::t)) (UT:unterminated strchrnul_exit t),
   exists value,strchrnul_result s0 value /\ cdecl_returned (strchrnul_reference s0) value x s' /\

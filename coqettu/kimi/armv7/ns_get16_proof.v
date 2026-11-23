@@ -101,7 +101,7 @@ Proof.
 Qed.
 
 Theorem ns_get16_correct :
-  forall prog (EXT : ns_get16_armv7 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset ns_get16_armv7 prog) s0 t xs
          (ENTRY : startof t xs = (Addr ns_get16_entry, s0))
          (MDL : models arm7typctx s0),
     satisfies_all prog (ns_get16_invs s0) ns_get16_exit (xs :: t).

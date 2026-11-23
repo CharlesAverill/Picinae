@@ -72,6 +72,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.stpncpy_amd64 CoqEtTu.programs.memset_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -327,7 +328,7 @@ Definition stpncpy_invs (s0:store) (m d src n:N) (t:trace) :=
 
 Theorem stpncpy_correct:
   forall prog s t s' x' m d src n
-         (STPNCPY: stpncpy_amd64 ⊆2 prog) (MEMSET: memset_amd64 ⊆2 prog)
+         (STPNCPY: prog_subset stpncpy_amd64 prog) (MEMSET: prog_subset memset_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x124040, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (S: s R_RSI = src) (Nn: s R_RDX = n)
@@ -453,13 +454,13 @@ Proof.
     intro MDL2.
     eapply (call_leaf_ni stpncpy_program memset_amd64 _ _
               (memset_invs s2 (s2 V_MEM64) (d ⊕ k) 0 (n - k)) memset_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold memset_invs.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply memset_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity
+        [ apply prog_subset_refl | assumption | reflexivity
         | (unfold s2; reg; assumption) ].
     + intros a s t' NC. unfold stpncpy_invs, stpncpy_exit.
       repeat first

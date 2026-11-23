@@ -124,7 +124,7 @@ Definition wmemcmp_invs (s0:store) (m l r n:N) (t:trace) :=
 
 Theorem wmemcmp_correct:
   forall prog s t s' x' m l r n
-         (WMEMCMP: wmemcmp_amd64 ⊆2 prog)
+         (WMEMCMP: prog_subset wmemcmp_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x134f00, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (L: s R_RDI = l) (R: s R_RSI = r) (Nn: s R_RDX = n),

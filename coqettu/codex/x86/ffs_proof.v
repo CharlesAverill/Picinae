@@ -94,7 +94,7 @@ Proof.
 Qed.
 
 Theorem ffs_correct :
-  forall prog (EXT : ffs_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset ffs_i386 prog) s0 t xs
     (ENTRY : startof t xs=(Addr 0x63b96,s0)),
   satisfies_all prog (ffs_invs s0) ffs_exit (xs::t).
 Proof.
@@ -106,7 +106,7 @@ Proof.
 Qed.
 
 Theorem ffs_returns :
-  forall prog (EXT : ffs_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset ffs_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x63ba4,s)=(Addr 0x63b96,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x63ba4,s)::t))
     (UT : unterminated ffs_exit t),

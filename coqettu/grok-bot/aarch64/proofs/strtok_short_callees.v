@@ -6,6 +6,7 @@
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 From Stdlib Require Import FunctionalExtensionality.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require strtok_armv8 strspn_armv8 strcspn_armv8 strchrnul_armv8 strlen_armv8.
 From Grok.lib Require Import GrokCommon GrokBits GrokStep GrokStr GrokFrame GrokFill GrokMem GrokCall GrokKeep.
 From Grok.proofs Require Import strtok_defs strtok_callees.
@@ -25,19 +26,19 @@ Proof.
     apply strtok_armv8.welltyped.
 Qed.
 
-Lemma tks_sc_in_css: strchrnul_armv8.strchrnul_armv8 ⊆2 css_prog.
+Lemma tks_sc_in_css: prog_subset strchrnul_armv8.strchrnul_armv8 css_prog.
 Proof. intros s a i H. apply sc_contains. apply strchrnul_proof.strchrnul_prog_contains. exact H. Qed.
 
-Lemma tks_sl_in_css: strlen_armv8.strlen_armv8 ⊆2 css_prog.
-Proof. intros s a i H. apply sc_contains. apply subset_updateall2. exact H. Qed.
+Lemma tks_sl_in_css: prog_subset strlen_armv8.strlen_armv8 css_prog.
+Proof. intros s a i H. apply sc_contains. apply prog_subset_updateall2. exact H. Qed.
 
-Lemma css_in_tks: css_prog ⊆2 tks_prog.
-Proof. apply subset_updateall2. Qed.
+Lemma css_in_tks: prog_subset css_prog tks_prog.
+Proof. apply prog_subset_updateall2. Qed.
 
 Ltac css_unf E := unfold css_prog, strchrnul_proof.strchrnul_prog, updateall2, updateall,
       strlen_armv8.strlen_armv8, strchrnul_armv8.strchrnul_armv8, strcspn_armv8.strcspn_armv8 in E.
 
-Lemma ss_in_tks: strspn_armv8.strspn_armv8 ⊆2 tks_prog.
+Lemma ss_in_tks: prog_subset strspn_armv8.strspn_armv8 tks_prog.
 Proof.
   intros s a i H. unfold tks_prog, updateall2, updateall.
   destruct (css_prog s a) as [i'|] eqn:E.
@@ -46,7 +47,7 @@ Proof.
   - rewrite H. reflexivity.
 Qed.
 
-Lemma tk_in_tks: strtok_armv8.strtok_armv8 ⊆2 tks_prog.
+Lemma tk_in_tks: prog_subset strtok_armv8.strtok_armv8 tks_prog.
 Proof.
   intros s a i H. unfold tks_prog, updateall2, updateall.
   destruct (css_prog s a) as [i'|] eqn:E.
@@ -56,9 +57,9 @@ Proof.
     destruct a as [|q]; [discriminate H|]. repeat (destruct q as [q|q|]; try discriminate H); exact H.
 Qed.
 
-Lemma tks_prog_mono: ∀ prog, strtok_armv8.strtok_armv8 ⊆2 prog -> strspn_armv8.strspn_armv8 ⊆2 prog ->
-  strcspn_armv8.strcspn_armv8 ⊆2 prog -> strchrnul_armv8.strchrnul_armv8 ⊆2 prog ->
-  strlen_armv8.strlen_armv8 ⊆2 prog -> tks_prog ⊆2 prog.
+Lemma tks_prog_mono: ∀ prog, prog_subset strtok_armv8.strtok_armv8 prog -> prog_subset strspn_armv8.strspn_armv8 prog ->
+  prog_subset strcspn_armv8.strcspn_armv8 prog -> prog_subset strchrnul_armv8.strchrnul_armv8 prog ->
+  prog_subset strlen_armv8.strlen_armv8 prog -> prog_subset tks_prog prog.
 Proof.
   intros prog P4 P3 P2 P1 P0 s a insn H. unfold tks_prog, updateall2, updateall in H.
   destruct (css_prog s a) eqn:E0; [inversion H; subst; apply (css_prog_mono prog P2 P1 P0); exact E0|].

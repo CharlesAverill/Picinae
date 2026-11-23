@@ -90,7 +90,7 @@ Definition setjmp_invs (s0:store) (m env:N) (t:trace) :=
 
 Theorem setjmp_correct:
   forall prog s t s' x' m env
-         (SETJMP: setjmp_amd64 ⊆2 prog)
+         (SETJMP: prog_subset setjmp_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15eeed, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (ENV: s R_RDI = env)
@@ -150,7 +150,7 @@ Qed.
    with RSP = rsp + 8, RAX = 0 and the callee-saved registers of the caller. *)
 Theorem setjmp_ret_target:
   forall prog s0 m env s x' s'
-         (SETJMP: setjmp_amd64 ⊆2 prog)
+         (SETJMP: prog_subset setjmp_amd64 prog)
          (NOV: ~ overlap 64 (s0 R_RSP) 8 env 64)
          (POST: setjmp_post s0 m env s)
          (STEP: can_step prog ((x', s'), (Addr 0x15ef17, s))),

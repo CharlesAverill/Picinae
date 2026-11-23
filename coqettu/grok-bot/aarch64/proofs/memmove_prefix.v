@@ -12,7 +12,7 @@ Open Scope N.
 
 Section Prefix.
   Variables (prog: program) (Invs: trace -> option Prop) (xp: trace -> bool) (mem d src n sp raddr: N).
-  Hypothesis P1: memmove_armv8 ⊆2 prog.
+  Hypothesis P1: prog_subset memmove_armv8 prog.
   Hypothesis HI : ∀ x t1 t2, Invs (x::t1) = Invs (x::t2).
   Hypothesis HX : ∀ x t1 t2, xp (x::t1) = xp (x::t2).
   Hypothesis XNIL : xp nil = false.

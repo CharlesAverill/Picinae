@@ -51,7 +51,7 @@ Proof. Picinae_typecheck. Qed.
 
 Theorem wcscoll_l_partial_correctness:
   ∀ prog s sp mem raddr p q t xs'
-    (PW: wcscoll_l_armv8 ⊆2 prog) (PROG: wcscmp_armv8 ⊆2 prog)
+    (PW: prog_subset wcscoll_l_armv8 prog) (PROG: prog_subset wcscmp_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x1284b4, s))
     (MDL: models arm8typctx s) (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr) (X0: s R_X0 = p) (X1: s R_X1 = q),
   satisfies_all prog (wcscmp_invs sp mem raddr p q) (wcscmp_exits sp mem raddr p q) (xs'::t).

@@ -50,6 +50,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.strrchr_amd64 CoqEtTu.programs.strlen_amd64 CoqEtTu.programs.memrchr_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -74,7 +75,7 @@ Proof.
   apply strrchr_welltyped.
 Qed.
 
-Lemma strlen_in_strrchr: strlen_amd64 ⊆2 strrchr_program.
+Lemma strlen_in_strrchr: prog_subset strlen_amd64 strrchr_program.
 Proof.
   intros s a insn SL. unfold strrchr_program, updateall2, updateall.
   destruct (memrchr_amd64 s a) eqn:SC.
@@ -166,7 +167,7 @@ Ltac reg := repeat first [rewrite update_updated | rewrite update_frame by discr
 
 Theorem strrchr_correct:
   forall prog s t s' x' m p c
-         (STRRCHR: strrchr_amd64 ⊆2 prog) (STRLEN: strlen_amd64 ⊆2 prog) (MEMRCHR: memrchr_amd64 ⊆2 prog)
+         (STRRCHR: prog_subset strrchr_amd64 prog) (STRLEN: prog_subset strlen_amd64 prog) (MEMRCHR: prog_subset memrchr_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x165bc2, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p) (C: s R_RSI = c)
@@ -210,7 +211,7 @@ Proof.
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x' s'] START. apply strlen_correct; first
-      [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+      [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
   - intros a s t' NC. unfold strrchr_invs, strrchr_exit.
     repeat first
     [ split | reflexivity | (exfalso; apply NC; reflexivity)
@@ -244,13 +245,13 @@ Proof.
     assert (C8: (c mod 2^32) mod 2^8 = c mod 2^8) by (rewrite mp2_mod_mod_min; reflexivity).
     eapply (tail_leaf_ni strrchr_program memrchr_amd64 _ _
               (memrchr_invs s3 (s3 V_MEM64) p (c mod 2^32) (1 ⊕ L)) memrchr_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t'' EXIT NOCODE. unfold memrchr_invs.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t'' [x'' s''] START. apply memrchr_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity | (unfold s3; reg; reflexivity) ].
+        [ apply prog_subset_refl | assumption | reflexivity | (unfold s3; reg; reflexivity) ].
     + intros a s t'' NC X2. unfold strrchr_invs, strrchr_exit. unfold memrchr_exit in X2.
       repeat first
       [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2

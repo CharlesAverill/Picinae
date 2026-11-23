@@ -79,6 +79,7 @@
 
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require wcsspn_armv8 wcschr_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokStr GrokFrame.
 From Grok.proofs Require Import wcslen_proof.
@@ -95,10 +96,10 @@ Proof.
     apply wcsspn_armv8.welltyped.
 Qed.
 
-Lemma wcsspn_prog_mono: ∀ prog, wcsspn_armv8.wcsspn_armv8 ⊆2 prog -> wcschr_armv8.wcschr_armv8 ⊆2 prog -> wcsspn_prog ⊆2 prog.
+Lemma wcsspn_prog_mono: ∀ prog, prog_subset wcsspn_armv8.wcsspn_armv8 prog -> prog_subset wcschr_armv8.wcschr_armv8 prog -> prog_subset wcsspn_prog prog.
 Proof.
   intros prog P1 P0. unfold wcsspn_prog.
-  rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+  rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
 Qed.
 
 (* w occurs among the Lc wide characters of the set string at c *)
@@ -162,7 +163,7 @@ Qed.
 
 Theorem wcsspn_partial_correctness:
   ∀ prog st sp mem raddr s c x19 x20 x21 x29 Ls Lc t xs'
-    (P1: wcsspn_armv8.wcsspn_armv8 ⊆2 prog) (P0: wcschr_armv8.wcschr_armv8 ⊆2 prog)
+    (P1: prog_subset wcsspn_armv8.wcsspn_armv8 prog) (P0: prog_subset wcschr_armv8.wcschr_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15fe6c, st))
     (MDL: models arm8typctx st)
     (SP: st R_SP = sp) (MEM: st V_MEM64 = mem) (X30: st R_X30 = raddr)

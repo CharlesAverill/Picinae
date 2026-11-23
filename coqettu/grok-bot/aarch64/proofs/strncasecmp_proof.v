@@ -80,6 +80,7 @@
 
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require strncasecmp_armv8 tolower_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokFrame.
 From Grok.proofs Require Import tolower_proof.
@@ -97,10 +98,10 @@ Proof.
     apply strncasecmp_armv8.welltyped.
 Qed.
 
-Lemma strncasecmp_prog_mono: ∀ prog, strncasecmp_armv8.strncasecmp_armv8 ⊆2 prog -> tolower_armv8.tolower_armv8 ⊆2 prog -> strncasecmp_prog ⊆2 prog.
+Lemma strncasecmp_prog_mono: ∀ prog, prog_subset strncasecmp_armv8.strncasecmp_armv8 prog -> prog_subset tolower_armv8.tolower_armv8 prog -> prog_subset strncasecmp_prog prog.
 Proof.
   intros prog P1 P0. unfold strncasecmp_prog.
-  rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+  rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
 Qed.
 
 (* stop condition at index k for strncasecmp with bound n *)
@@ -177,7 +178,7 @@ Ltac ncloser :=
 Theorem strncasecmp_partial_correctness:
   ∀ prog s sp mem raddr p q n x19 x20 x21 x22 x23 x29 Lp Lq t xs'
     (PRE0: strncasecmp_pre sp mem p q Lp Lq)
-    (P1: strncasecmp_armv8.strncasecmp_armv8 ⊆2 prog) (P0: tolower_armv8.tolower_armv8 ⊆2 prog)
+    (P1: prog_subset strncasecmp_armv8.strncasecmp_armv8 prog) (P0: prog_subset tolower_armv8.tolower_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15f004, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -197,7 +198,7 @@ Proof.
   pose proof (MDL R_X0 64 eq_refl) as W0. rewrite X0 in W0. simpl in W0.
   pose proof (MDL R_X1 64 eq_refl) as W1. rewrite X1 in W1. simpl in W1.
   pose proof (MDL R_X2 64 eq_refl) as W2. rewrite X2 in W2. simpl in W2.
-  assert (PP: strncasecmp_prog ⊆2 prog) by (apply strncasecmp_prog_mono; assumption).
+  assert (PP: prog_subset strncasecmp_prog prog) by (apply strncasecmp_prog_mono; assumption).
   eapply satisfies_all_pmono with (p1:=strncasecmp_prog). exact PP.
     intros a s1 t1 EXIT NOCODE. unfold ninvs1, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.

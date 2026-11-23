@@ -69,6 +69,7 @@
  *)
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require strcat_armv8 strcpy_armv8 stpcpy_armv8 strlen_armv8.
 From Grok.lib Require Import GrokCommon GrokBits GrokStep GrokStr GrokFrame.
 Import ARM8Notations.
@@ -83,7 +84,7 @@ Ltac contains_tac SC :=
   [ exact SC | discriminate SC | (rewrite SC; reflexivity)
   | match goal with |- context [match ?n with _ => _ end] => is_var n; destruct n end ].
 
-Lemma strcat_prog_contains2: strcpy_armv8.strcpy_armv8 ⊆2 strcat_prog.
+Lemma strcat_prog_contains2: prog_subset strcpy_armv8.strcpy_armv8 strcat_prog.
 Proof.
   intros s a insn SC. unfold strcat_prog, updateall2, updateall, strlen_armv8.strlen_armv8, stpcpy_armv8.stpcpy_armv8.
   contains_tac SC.
@@ -101,13 +102,13 @@ Proof.
     apply strcat_armv8.welltyped.
 Qed.
 
-Lemma strcat_prog_mono: ∀ prog, strcat_armv8.strcat_armv8 ⊆2 prog -> strcpy_armv8.strcpy_armv8 ⊆2 prog ->
-  stpcpy_armv8.stpcpy_armv8 ⊆2 prog -> strlen_armv8.strlen_armv8 ⊆2 prog -> strcat_prog ⊆2 prog.
+Lemma strcat_prog_mono: ∀ prog, prog_subset strcat_armv8.strcat_armv8 prog -> prog_subset strcpy_armv8.strcpy_armv8 prog ->
+  prog_subset stpcpy_armv8.stpcpy_armv8 prog -> prog_subset strlen_armv8.strlen_armv8 prog -> prog_subset strcat_prog prog.
 Proof.
   intros prog P3 P2 P1 P0. unfold strcat_prog.
-  rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono.
-  rewrite <- (updateall2_subset _ _ P1). apply updateall2_mono.
-  rewrite <- (updateall2_subset _ _ P2). apply updateall2_mono. exact P3.
+  rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono.
+  rewrite <- (updateall2_prog_subset _ _ P1). apply updateall2_prog_mono.
+  rewrite <- (updateall2_prog_subset _ _ P2). apply updateall2_prog_mono. exact P3.
 Qed.
 
 Definition frame_mem (sp mem raddr x29 x19 : N) := mem [Ⓠ sp ⊖ 32 := x29] [Ⓠ sp ⊖ 24 := raddr] [Ⓠ sp ⊖ 16 := x19].
@@ -188,7 +189,7 @@ Ltac modeq := rewrite ?N.Div0.add_mod_idemp_r, ?N.Div0.add_mod_idemp_l; f_equal;
 
 Theorem strlen_correct_in_strcat:
   ∀ prog s t xs'
-    (P: strcat_prog ⊆2 prog)
+    (P: prog_subset strcat_prog prog)
     (ENTRY: startof t xs' = (Addr 0x15efa8, s))
     (MDL: models arm8typctx s),
   ∀ q Ld Lq,
@@ -255,7 +256,7 @@ Qed.
 
 Theorem stpcpy_correct_in_strcat:
   ∀ prog s t xs' Ld Lq
-    (P: strcat_prog ⊆2 prog)
+    (P: prog_subset strcat_prog prog)
     (ENTRY: startof t xs' = (Addr 0x15e950, s))
     (MDL: models arm8typctx s),
   satisfies_all prog
@@ -327,7 +328,7 @@ Qed.
 
 Theorem strcpy_correct_in_strcat:
   ∀ prog s sp mem raddr d q x29 x19 Ld Lq t xs'
-    (P: strcat_prog ⊆2 prog)
+    (P: prog_subset strcat_prog prog)
     (ENTRY: startof t xs' = (Addr 0x15eccc, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -386,8 +387,8 @@ Qed.
 Theorem strcat_partial_correctness:
   ∀ prog s sp mem raddr d q x29 x19 Ld Lq t xs'
     (PRE0: strcat_pre sp mem d q Ld Lq)
-    (P3: strcat_armv8.strcat_armv8 ⊆2 prog) (P2: strcpy_armv8.strcpy_armv8 ⊆2 prog)
-    (P1: stpcpy_armv8.stpcpy_armv8 ⊆2 prog) (P0: strlen_armv8.strlen_armv8 ⊆2 prog)
+    (P3: prog_subset strcat_armv8.strcat_armv8 prog) (P2: prog_subset strcpy_armv8.strcpy_armv8 prog)
+    (P1: prog_subset stpcpy_armv8.stpcpy_armv8 prog) (P0: prog_subset strlen_armv8.strlen_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15eb98, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -395,7 +396,7 @@ Theorem strcat_partial_correctness:
   satisfies_all prog (invs3 sp mem raddr d q x29 x19 Ld Lq) (exits3 sp mem raddr d q x29 x19 Ld Lq) (xs'::t).
 Proof.
   intros.
-  assert (PP: strcat_prog ⊆2 prog) by (apply strcat_prog_mono; assumption).
+  assert (PP: prog_subset strcat_prog prog) by (apply strcat_prog_mono; assumption).
   eapply satisfies_all_pmono with (p1:=strcat_prog). exact PP.
     intros a s1 t1 EXIT NOCODE. unfold invs3, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.

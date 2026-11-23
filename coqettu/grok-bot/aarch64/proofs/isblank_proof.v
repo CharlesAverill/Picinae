@@ -84,7 +84,7 @@ End Invariants.
 
 Theorem isblank_partial_correctness:
   ∀ prog s sp mem raddr c d t xs'
-    (PROG: isblank_armv8 ⊆2 prog)
+    (PROG: prog_subset isblank_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x11ee3c, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr) (X0: s R_X0 = c) (X1: s R_X1 = d),

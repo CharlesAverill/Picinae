@@ -68,7 +68,7 @@ Proof.
 Qed.
 
 Theorem iscntrl_correct :
-  forall prog (EXT : iscntrl_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset iscntrl_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x4ef11, s0)),
   satisfies_all prog (iscntrl_invs s0) iscntrl_exit (xs :: t).
 Proof.
@@ -87,7 +87,7 @@ Theorem iscntrl_preserves_callee_saved : forall v,
 Proof. prove_cdecl_saved. Qed.
 
 Theorem iscntrl_returns :
-  forall prog (EXT : iscntrl_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset iscntrl_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x4ef26,s) = (Addr 0x4ef11,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x4ef26,s)::t))
     (UT : unterminated iscntrl_exit t),

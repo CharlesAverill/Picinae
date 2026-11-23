@@ -135,7 +135,7 @@ Proof.
 Qed.
 
 Theorem strlen_correct :
-  forall prog (EXT : strlen_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset strlen_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x3f500,s0)),
   satisfies_all prog (strlen_invs s0) strlen_exit (xs::t).
 Proof.
@@ -151,7 +151,7 @@ Proof.
 Qed.
 
 Theorem strlen_returns :
-  forall prog (EXT : strlen_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset strlen_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x3f54c,s) = (Addr 0x3f500,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x3f54c,s)::t))
     (UT : unterminated strlen_exit t),

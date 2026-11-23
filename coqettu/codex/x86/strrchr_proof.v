@@ -205,7 +205,7 @@ Proof.
       split;[repeat split;first[reflexivity|assumption]|exact SEARCH].
 Qed.
 
-Theorem strrchr_correct:forall prog (EXT:strrchr_linked ⊆2 prog) s0 (PRE0:strrchr_pre s0) t xs
+Theorem strrchr_correct:forall prog (EXT:prog_subset strrchr_linked prog) s0 (PRE0:strrchr_pre s0) t xs
   (ENTRY:startof t xs=(Addr 0x763b6,s0)),
   satisfies_all prog (strrchr_invs s0) strrchr_exit (xs::t).
 Proof.
@@ -216,7 +216,7 @@ Proof.
     repeat (destruct a as [a|a|];cbn in *;try reflexivity;try discriminate).
   - intros xs' t' START. apply strrchr_correct_local;[exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
-Theorem strrchr_returns:forall prog (EXT:strrchr_linked ⊆2 prog) s0 (PRE0:strrchr_pre s0) t s x s'
+Theorem strrchr_returns:forall prog (EXT:prog_subset strrchr_linked prog) s0 (PRE0:strrchr_pre s0) t s x s'
   (ENTRY:startof t (Addr 0x763e6,s)=(Addr 0x763b6,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x763e6,s)::t)) (UT:unterminated strrchr_exit t),
   exists n value,first_nul (s0 V_MEM32) (cdecl_arg s0) n /\ strrchr_search s0 n value /\

@@ -100,7 +100,7 @@ Proof. intros. apply getmem_mod_l. Qed.
 
 Theorem strncmp_correct:
   forall prog s t s' x' m l r n
-         (STRNCMP: strncmp_amd64 ⊆2 prog)
+         (STRNCMP: prog_subset strncmp_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x124480, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (L: s R_RDI = l) (R: s R_RSI = r) (Nn: s R_RDX = n),

@@ -52,6 +52,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.strncat_amd64 CoqEtTu.programs.strlen_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -266,12 +267,12 @@ Definition strncat_invs (s0:store) (m d src n:N) (t:trace) :=
   | _ => None
   end | _ => None end.
 
-Lemma strlen_in_strncat: strlen_amd64 ⊆2 strncat_program.
-Proof. apply subset_updateall2. Qed.
+Lemma strlen_in_strncat: prog_subset strlen_amd64 strncat_program.
+Proof. apply prog_subset_updateall2. Qed.
 
 Theorem strncat_correct:
   forall prog s t s' x' m d src n
-         (STRNCAT: strncat_amd64 ⊆2 prog) (STRLEN: strlen_amd64 ⊆2 prog)
+         (STRNCAT: prog_subset strncat_amd64 prog) (STRLEN: prog_subset strlen_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x134940, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (S: s R_RSI = src) (Nn: s R_RDX = n)
@@ -321,7 +322,7 @@ Proof.
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply strlen_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity
+        [ apply prog_subset_refl | assumption | reflexivity
         | (unfold s2; rewrite !update_frame by discriminate; assumption) ].
     + intros a s t' NC. unfold strncat_invs, strncat_exit.
       repeat first

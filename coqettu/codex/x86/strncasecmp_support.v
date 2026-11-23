@@ -8,15 +8,15 @@ Import X86Notations.
 Open Scope N.
 
 Definition strncasecmp_linked : program := updateall2 strncasecmp_i386 (updateall2 pc_thunk_ax_i386 tolower_i386).
-Lemma strncasecmp_linked_caller : strncasecmp_i386 ⊆2 strncasecmp_linked.
+Lemma strncasecmp_linked_caller : prog_subset strncasecmp_i386 strncasecmp_linked.
 Proof.
   intros s a insn H. unfold strncasecmp_linked,updateall2,updateall,strncasecmp_i386,pc_thunk_ax_i386,tolower_i386 in *.
   destruct a as [|a]; [discriminate|].
   repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try congruence).
 Qed.
-Lemma strncasecmp_linked_tolower : tolower_i386 ⊆2 strncasecmp_linked.
+Lemma strncasecmp_linked_tolower : prog_subset tolower_i386 strncasecmp_linked.
 Proof. intros s a insn H. unfold strncasecmp_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
-Lemma strncasecmp_linked_thunk : pc_thunk_ax_i386 ⊆2 strncasecmp_linked.
+Lemma strncasecmp_linked_thunk : prog_subset pc_thunk_ax_i386 strncasecmp_linked.
 Proof.
   intros s a insn H. unfold strncasecmp_linked,updateall2,updateall,pc_thunk_ax_i386,tolower_i386 in *.
   destruct a as [|a]; [discriminate|].

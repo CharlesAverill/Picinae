@@ -73,7 +73,7 @@ Proof.
 Qed.
 
 Theorem isgraph_correct :
-  forall prog (EXT : isgraph_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset isgraph_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x4ef72, s0)),
   satisfies_all prog (isgraph_invs s0) isgraph_exit (xs :: t).
 Proof.
@@ -92,7 +92,7 @@ Theorem isgraph_preserves_callee_saved : forall v,
 Proof. prove_cdecl_saved. Qed.
 
 Theorem isgraph_returns :
-  forall prog (EXT : isgraph_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset isgraph_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x4ef82,s) = (Addr 0x4ef72,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x4ef82,s)::t))
     (UT : unterminated isgraph_exit t),

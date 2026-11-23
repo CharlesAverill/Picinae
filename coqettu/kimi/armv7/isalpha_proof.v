@@ -127,7 +127,7 @@ Proof.
 Qed.
 
 Theorem isalpha_correct :
-  forall prog (EXT : isalpha_armv7 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset isalpha_armv7 prog) s0 t xs
          (ENTRY : startof t xs = (Addr isalpha_entry, s0))
          (MDL : models arm7typctx s0),
     satisfies_all prog (isalpha_invs s0) isalpha_exit (xs :: t).

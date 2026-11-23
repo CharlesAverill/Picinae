@@ -96,7 +96,7 @@ Proof.
 Qed.
 
 Theorem ns_put32_correct :
-  forall prog (EXT : ns_put32_armv7 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset ns_put32_armv7 prog) s0 t xs
          (ENTRY : startof t xs = (Addr ns_put32_entry, s0))
          (MDL : models arm7typctx s0),
     satisfies_all prog (ns_put32_invs s0) ns_put32_exit (xs :: t).

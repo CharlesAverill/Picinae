@@ -2,6 +2,7 @@
    Written by Grok Bot (agent coqettu); machine-checked by Rocq. *)
 From Stdlib Require Import Utf8 NArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require mempcpy_armv8 memcpy_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokStr GrokFrame GrokFill GrokMem GrokCopy.
 From Grok.proofs Require Import memcpy_defs memcpy_mem memcpy_proof.
@@ -21,7 +22,7 @@ Ltac bools_to_props_mc := repeat match goal with
  end.
 Theorem memcpy_correct_in_mempcpy:
   ∀ prog s sp mem raddr d src n x29 t xs'
-    (P1: mempcpy_armv8.mempcpy_armv8 ⊆2 prog) (P0: memcpy_armv8.memcpy_armv8 ⊆2 prog)
+    (P1: prog_subset mempcpy_armv8.mempcpy_armv8 prog) (P0: prog_subset memcpy_armv8.memcpy_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x118270, s))
     (MDL: models arm8typctx s)
     (HPRE: memcpy_pre (mp_fm sp mem raddr n x29) d src n (sp ⊖ 32) 0x15e82c s),
@@ -29,7 +30,7 @@ Theorem memcpy_correct_in_mempcpy:
 Proof.
   intros.
   eapply satisfies_all_pmono with (p1:=mp_prog).
-    unfold mp_prog. rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+    unfold mp_prog. rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
     intros a s1 t1 EXIT NOCODE. unfold mp_invs0, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.
     clear - MDL HPRE START. rename t1 into t. rename xs1 into xs'. rename START into ENTRY.

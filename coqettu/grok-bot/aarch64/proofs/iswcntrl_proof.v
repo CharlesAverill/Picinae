@@ -91,7 +91,7 @@ End Invariants.
 
 Theorem iswcntrl_partial_correctness:
   ∀ prog s sp mem raddr a b c t xs'
-    (PROG: iswcntrl_armv8 ⊆2 prog)
+    (PROG: prog_subset iswcntrl_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x11efa0, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)

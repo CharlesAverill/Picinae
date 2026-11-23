@@ -152,7 +152,7 @@ Definition swab_invs (s0:store) (m src dest n:N) (t:trace) :=
 
 Theorem swab_correct:
   forall prog s t s' x' m src dest n
-         (SWAB: swab_amd64 ⊆2 prog)
+         (SWAB: prog_subset swab_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x124900, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (S: s R_RDI = src) (D: s R_RSI = dest) (Nn: s R_RDX = n)

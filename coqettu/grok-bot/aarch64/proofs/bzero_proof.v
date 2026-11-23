@@ -80,7 +80,7 @@ Ltac bz_move v u :=
 
 Theorem bzero_partial_correctness:
   ∀ prog s mem d n sp raddr t xs'
-    (P1: bzero_armv8 ⊆2 prog) (P0: memset_armv8 ⊆2 prog)
+    (P1: prog_subset bzero_armv8 prog) (P0: prog_subset memset_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15e0fc, s))
     (MDL: models arm8typctx s)
     (X0: s R_X0 = d) (X1: s R_X1 = n) (MEM: s V_MEM64 = mem) (SP: s R_SP = sp) (X30: s R_X30 = raddr)

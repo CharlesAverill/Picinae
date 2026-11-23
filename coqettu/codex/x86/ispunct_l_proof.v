@@ -135,7 +135,7 @@ Proof.
       repeat split;first[reflexivity|assumption].
 Qed.
 
-Theorem ispunct_l_correct:forall prog (EXT:ispunct_l_linked ⊆2 prog) s0 (MDL0:models x86typctx s0) t xs
+Theorem ispunct_l_correct:forall prog (EXT:prog_subset ispunct_l_linked prog) s0 (MDL0:models x86typctx s0) t xs
   (ENTRY:startof t xs=(Addr 0x4f034,s0)),
   satisfies_all prog (ispunct_l_invs s0) ispunct_l_exit (xs::t).
 Proof.
@@ -147,7 +147,7 @@ Proof.
   - intros xs' t' START. apply ispunct_l_correct_local;[exact MDL0|]. rewrite START. exact ENTRY.
 Qed.
 
-Theorem ispunct_l_returns:forall prog (EXT:ispunct_l_linked ⊆2 prog) s0 (MDL0:models x86typctx s0) t s x s'
+Theorem ispunct_l_returns:forall prog (EXT:prog_subset ispunct_l_linked prog) s0 (MDL0:models x86typctx s0) t s x s'
   (ENTRY:startof t (Addr 0x4f050,s)=(Addr 0x4f034,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x4f050,s)::t)) (UT:unterminated ispunct_l_exit t),
   cdecl_returned (ispunct_l_reference s0) (ispunct_l_spec (cdecl_arg s0)) x s' /\

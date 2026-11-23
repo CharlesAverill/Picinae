@@ -49,6 +49,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.wcpncpy_amd64 CoqEtTu.programs.wcsncpy_amd64
                CoqEtTu.programs.wmemset_amd64 CoqEtTu.programs.wcsnlen_amd64
                CoqEtTu.programs.wmemchr_amd64.
@@ -77,7 +78,7 @@ Proof.
   apply wcpncpy_welltyped.
 Qed.
 
-Lemma wcsncpy_in_prog: wcsncpy_amd64 ⊆2 wcsncpy_program.
+Lemma wcsncpy_in_prog: prog_subset wcsncpy_amd64 wcsncpy_program.
 Proof.
   intros s a insn SC. unfold wcsncpy_program, updateall2, updateall.
   destruct (wmemset_amd64 s a) eqn:SL; [|exact SC].
@@ -87,7 +88,7 @@ Proof.
   | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
 Qed.
 
-Lemma wcsnlen_in_prog: wcsnlen_amd64 ⊆2 wcsnlen_program.
+Lemma wcsnlen_in_prog: prog_subset wcsnlen_amd64 wcsnlen_program.
 Proof.
   intros s a insn SC. unfold wcsnlen_program, updateall2, updateall.
   destruct (wmemchr_amd64 s a) eqn:SL; [|exact SC].
@@ -97,7 +98,7 @@ Proof.
   | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
 Qed.
 
-Lemma wcsncpy_in_wcpncpy: wcsncpy_program ⊆2 wcpncpy_program.
+Lemma wcsncpy_in_wcpncpy: prog_subset wcsncpy_program wcpncpy_program.
 Proof.
   intros s a insn SL. unfold wcpncpy_program, updateall2, updateall.
   destruct (wcsnlen_program s a) eqn:SC.
@@ -320,9 +321,9 @@ Definition wcpncpy_invs (s0:store) (m d src n:N) (t:trace) :=
 
 Theorem wcpncpy_correct:
   forall prog s t s' x' m d src n
-         (WCPNCPY: wcpncpy_amd64 ⊆2 prog) (WCSNCPY: wcsncpy_amd64 ⊆2 prog)
-         (WMEMSET: wmemset_amd64 ⊆2 prog) (WCSNLEN: wcsnlen_amd64 ⊆2 prog)
-         (WMEMCHR: wmemchr_amd64 ⊆2 prog)
+         (WCPNCPY: prog_subset wcpncpy_amd64 prog) (WCSNCPY: prog_subset wcsncpy_amd64 prog)
+         (WMEMSET: prog_subset wmemset_amd64 prog) (WCSNLEN: prog_subset wcsnlen_amd64 prog)
+         (WMEMCHR: prog_subset wmemchr_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x165dfa, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (S: s R_RSI = src) (Nn: s R_RDX = n)
@@ -379,7 +380,7 @@ Proof.
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply wcsncpy_correct; first
-        [ apply wcsncpy_in_prog | apply subset_updateall2 | assumption | reflexivity
+        [ apply wcsncpy_in_prog | apply prog_subset_updateall2 | assumption | reflexivity
         | (unfold s2; reg; assumption) | idtac ].
       rewrite S2R. split. exact NDS. split. apply sub64_16, NDK. split. apply sub64_16, NSK. exact NB.
     + intros a s t' NC. unfold wcpncpy_invs, wcpncpy_exit.
@@ -438,14 +439,14 @@ Proof.
       exact (FR a (src_not_dst d src n i a NDS I A) (f64_48 a _ H64)). }
     eapply (call_leaf_ni wcpncpy_program wcsnlen_program _ _
               (wcsnlen_invs s3 (s3 V_MEM64) src n) wcsnlen_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold wcsnlen_invs.
       unfold wcsnlen_program, updateall2, updateall in NOCODE.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply wcsnlen_correct; first
-        [ apply wcsnlen_in_prog | apply subset_updateall2 | assumption | reflexivity
+        [ apply wcsnlen_in_prog | apply prog_subset_updateall2 | assumption | reflexivity
         | (unfold s3; reg; assumption) | idtac ].
       rewrite S3R. split. exact S0. split. exact SW. split. exact NB. apply sub64_32, NSK.
     + intros a s t' NC. unfold wcpncpy_invs, wcpncpy_exit.

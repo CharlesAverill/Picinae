@@ -134,7 +134,7 @@ Definition labs_invs (s0:store) (x:N) (t:trace) :=
 
 Theorem labs_correct:
   forall prog s t s' x' x
-         (SUB: labs_amd64 ⊆2 prog)
+         (SUB: prog_subset labs_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x164fff, s))
          (MDL: models x64typctx s) (X: s R_RDI = x),
   satisfies_all prog (labs_invs s x) labs_exit ((x',s')::t).
@@ -189,7 +189,7 @@ Definition llabs_invs (s0:store) (x:N) (t:trace) :=
 
 Theorem llabs_correct:
   forall prog s t s' x' x
-         (SUB: llabs_amd64 ⊆2 prog)
+         (SUB: prog_subset llabs_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x165013, s))
          (MDL: models x64typctx s) (X: s R_RDI = x),
   satisfies_all prog (llabs_invs s x) llabs_exit ((x',s')::t).
@@ -244,7 +244,7 @@ Definition imaxabs_invs (s0:store) (x:N) (t:trace) :=
 
 Theorem imaxabs_correct:
   forall prog s t s' x' x
-         (SUB: imaxabs_amd64 ⊆2 prog)
+         (SUB: prog_subset imaxabs_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x164feb, s))
          (MDL: models x64typctx s) (X: s R_RDI = x),
   satisfies_all prog (imaxabs_invs s x) imaxabs_exit ((x',s')::t).
@@ -299,7 +299,7 @@ Definition htonl_invs (s0:store) (x:N) (t:trace) :=
 
 Theorem htonl_correct:
   forall prog s t s' x' x
-         (SUB: htonl_amd64 ⊆2 prog)
+         (SUB: prog_subset htonl_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x159de7, s))
          (MDL: models x64typctx s) (X: s R_RDI = x),
   satisfies_all prog (htonl_invs s x) htonl_exit ((x',s')::t).
@@ -350,7 +350,7 @@ Definition ntohl_invs (s0:store) (x:N) (t:trace) :=
 
 Theorem ntohl_correct:
   forall prog s t s' x' x
-         (SUB: ntohl_amd64 ⊆2 prog)
+         (SUB: prog_subset ntohl_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15af3e, s))
          (MDL: models x64typctx s) (X: s R_RDI = x),
   satisfies_all prog (ntohl_invs s x) ntohl_exit ((x',s')::t).
@@ -401,7 +401,7 @@ Definition htons_invs (s0:store) (x:N) (t:trace) :=
 
 Theorem htons_correct:
   forall prog s t s' x' x
-         (SUB: htons_amd64 ⊆2 prog)
+         (SUB: prog_subset htons_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x159dec, s))
          (MDL: models x64typctx s) (X: s R_RDI = x),
   satisfies_all prog (htons_invs s x) htons_exit ((x',s')::t).
@@ -452,7 +452,7 @@ Definition ntohs_invs (s0:store) (x:N) (t:trace) :=
 
 Theorem ntohs_correct:
   forall prog s t s' x' x
-         (SUB: ntohs_amd64 ⊆2 prog)
+         (SUB: prog_subset ntohs_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15af43, s))
          (MDL: models x64typctx s) (X: s R_RDI = x),
   satisfies_all prog (ntohs_invs s x) ntohs_exit ((x',s')::t).

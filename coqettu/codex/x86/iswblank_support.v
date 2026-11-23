@@ -7,15 +7,15 @@ Import X86Notations.
 Open Scope N.
 
 Definition iswblank_linked : program := updateall2 iswblank_i386 (updateall2 pc_thunk_bx_i386 isblank_i386).
-Lemma iswblank_linked_caller : iswblank_i386 ⊆2 iswblank_linked.
+Lemma iswblank_linked_caller : prog_subset iswblank_i386 iswblank_linked.
 Proof.
   intros s a insn H. unfold iswblank_linked,updateall2,updateall,iswblank_i386,pc_thunk_bx_i386,isblank_i386 in *.
   destruct a as [|a]; [discriminate|].
   repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try congruence).
 Qed.
-Lemma iswblank_linked_isblank : isblank_i386 ⊆2 iswblank_linked.
+Lemma iswblank_linked_isblank : prog_subset isblank_i386 iswblank_linked.
 Proof. intros s a insn H. unfold iswblank_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
-Lemma iswblank_linked_thunk : pc_thunk_bx_i386 ⊆2 iswblank_linked.
+Lemma iswblank_linked_thunk : prog_subset pc_thunk_bx_i386 iswblank_linked.
 Proof.
   intros s a insn H. unfold iswblank_linked,updateall2,updateall,pc_thunk_bx_i386,isblank_i386 in *.
   destruct a as [|a]; [discriminate|].

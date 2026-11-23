@@ -49,7 +49,7 @@ Definition strnlen_entry : addr := 0x5baa4.
 Definition strnlen_return : addr := 0x5baba.
 
 Theorem strnlen_correct :
-  forall prog (EXT : strnlen_program ⊆2 prog) ps t xs
+  forall prog (EXT : prog_subset strnlen_program prog) ps t xs
          (ENTRY : startof t xs = (Addr strnlen_entry, ps))
          (MDL : models arm7typctx ps)
          (VALID : 0 < ps R_R0 /\ ps R_R0 + ps R_R1 <= 2^32),

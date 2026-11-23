@@ -79,7 +79,7 @@ End Invariants.
 
 Theorem sigfillset_partial_correctness:
   ∀ prog s sp mem raddr p t xs'
-    (PROG: sigfillset_armv8 ⊆2 prog)
+    (PROG: prog_subset sigfillset_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x152228, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr) (X0: s R_X0 = p),

@@ -62,7 +62,7 @@ Definition sai_invs (s0:store) (m d:N) (t:trace) :=
 
 Theorem posix_spawnattr_init_correct:
   forall prog s t s' x' m d
-         (P: posix_spawnattr_init_amd64 ⊆2 prog)
+         (P: prog_subset posix_spawnattr_init_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15cd80, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (DF: s R_DF = 0),

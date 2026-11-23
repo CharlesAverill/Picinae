@@ -40,6 +40,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.index_amd64 CoqEtTu.programs.strchr_amd64
                CoqEtTu.programs.strchrnul_amd64 CoqEtTu.programs.strlen_amd64.
 Import X64Notations.
@@ -62,7 +63,7 @@ Proof.
     apply index_welltyped.
 Qed.
 
-Lemma strchr_in_prog: strchr_amd64 ⊆2 strchr_program.
+Lemma strchr_in_prog: prog_subset strchr_amd64 strchr_program.
 Proof.
   intros s a insn SC. unfold strchr_program, updateall2 at 1, updateall.
   destruct (strchrnul_program s a) eqn:SL; [|exact SC].
@@ -73,11 +74,11 @@ Proof.
   | match goal with |- context [match ?n with _ => _ end] => is_var n; destruct n end ].
 Qed.
 
-Lemma strchrnul_in_prog: strchrnul_amd64 ⊆2 strchr_program.
-Proof. intros s a insn H. apply subset_updateall2, strchrnul_in_program, H. Qed.
+Lemma strchrnul_in_prog: prog_subset strchrnul_amd64 strchr_program.
+Proof. intros s a insn H. apply prog_subset_updateall2, strchrnul_in_program, H. Qed.
 
-Lemma strlen_in_prog: strlen_amd64 ⊆2 strchr_program.
-Proof. intros s a insn H. apply subset_updateall2. unfold strchrnul_program. apply subset_updateall2, H. Qed.
+Lemma strlen_in_prog: prog_subset strlen_amd64 strchr_program.
+Proof. intros s a insn H. apply prog_subset_updateall2. unfold strchrnul_program. apply prog_subset_updateall2, H. Qed.
 
 Definition index_exit (t:trace) :=
   match t with (Addr a,_)::_ => match a with
@@ -96,8 +97,8 @@ Ltac reg := repeat first [rewrite update_updated | rewrite update_frame by discr
 
 Theorem index_correct:
   forall prog s t s' x' m p c
-         (INDEX: index_amd64 ⊆2 prog) (STRCHR: strchr_amd64 ⊆2 prog)
-         (STRCHRNUL: strchrnul_amd64 ⊆2 prog) (STRLEN: strlen_amd64 ⊆2 prog)
+         (INDEX: prog_subset index_amd64 prog) (STRCHR: prog_subset strchr_amd64 prog)
+         (STRCHRNUL: prog_subset strchrnul_amd64 prog) (STRLEN: prog_subset strlen_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1658d0, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p) (C: s R_RSI = c)
@@ -128,7 +129,7 @@ Proof.
   apply (models_after_steps index_program _ _ _ _ s2 nil _ s1 t MDL1 index_program_welltyped).
   intro MDL2.
   eapply (tail_leaf_ni index_program strchr_program _ _ (strchr_invs s2 (s2 V_MEM64) p c) strchr_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold strchr_invs.
     unfold strchr_program, strchrnul_program, updateall2, updateall in NOCODE.
     repeat first

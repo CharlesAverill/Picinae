@@ -7,15 +7,15 @@ Import X86Notations.
 Open Scope N.
 
 Definition islower_l_linked : program := updateall2 islower_l_i386 (updateall2 pc_thunk_bx_i386 islower_i386).
-Lemma islower_l_linked_caller : islower_l_i386 ⊆2 islower_l_linked.
+Lemma islower_l_linked_caller : prog_subset islower_l_i386 islower_l_linked.
 Proof.
   intros s a insn H. unfold islower_l_linked,updateall2,updateall,islower_l_i386,pc_thunk_bx_i386,islower_i386 in *.
   destruct a as [|a]; [discriminate|].
   repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try congruence).
 Qed.
-Lemma islower_l_linked_islower : islower_i386 ⊆2 islower_l_linked.
+Lemma islower_l_linked_islower : prog_subset islower_i386 islower_l_linked.
 Proof. intros s a insn H. unfold islower_l_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
-Lemma islower_l_linked_thunk : pc_thunk_bx_i386 ⊆2 islower_l_linked.
+Lemma islower_l_linked_thunk : prog_subset pc_thunk_bx_i386 islower_l_linked.
 Proof.
   intros s a insn H. unfold islower_l_linked,updateall2,updateall,pc_thunk_bx_i386,islower_i386 in *.
   destruct a as [|a]; [discriminate|].

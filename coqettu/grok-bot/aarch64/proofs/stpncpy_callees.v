@@ -8,6 +8,7 @@
  *)
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require stpncpy_armv8 memset_armv8.
 From Grok.lib Require Import GrokCommon GrokBits GrokStep GrokStr GrokFrame GrokFill GrokMem.
 From Grok.proofs Require Import memset_proof memset_full_defs memset_full_proof.
@@ -24,10 +25,10 @@ Proof.
     apply stpncpy_armv8.welltyped.
 Qed.
 
-Lemma stp_prog_mono: ∀ prog, stpncpy_armv8.stpncpy_armv8 ⊆2 prog -> memset_armv8.memset_armv8 ⊆2 prog -> stp_prog ⊆2 prog.
+Lemma stp_prog_mono: ∀ prog, prog_subset stpncpy_armv8.stpncpy_armv8 prog -> prog_subset memset_armv8.memset_armv8 prog -> prog_subset stp_prog prog.
 Proof.
   intros prog P1 P0. unfold stp_prog.
-  rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+  rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
 Qed.
 
 (* the caller's memory after the prologue (stp x29,x30,[sp,#-32]!; str x19,[sp,#16]) *)
@@ -76,7 +77,7 @@ End Invariants.
 
 Theorem memset_correct_in_stpncpy:
   ∀ prog s t xs'
-    (P: stp_prog ⊆2 prog)
+    (P: prog_subset stp_prog prog)
     (ENTRY: startof t xs' = (Addr 0x118400, s))
     (MDL: models arm8typctx s)
     sp mem raddr d q n x19 x29 K

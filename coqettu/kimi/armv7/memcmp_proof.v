@@ -139,7 +139,7 @@ Proof.
 Qed.
 
 Theorem memcmp_correct :
-  forall prog (EXT : memcmp_armv7 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset memcmp_armv7 prog) s0 t xs
          (ENTRY : startof t xs = (Addr memcmp_entry, s0))
          (MDL : models arm7typctx s0),
     satisfies_all prog (memcmp_invs s0) memcmp_exit (xs :: t).

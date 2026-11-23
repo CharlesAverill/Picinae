@@ -34,7 +34,7 @@ Definition leaf_invs (entry ret : N) (s0 : store) (value : N)
   end.
 
 Lemma leaf_correct_extend : forall p prog entry ret s0 value t xs,
-  p ⊆2 prog ->
+  prog_subset p prog ->
   (forall s, p s entry <> None) ->
   (forall s, p s ret <> None) ->
   (forall xs' t', startof t' xs' = (Addr entry, s0) ->

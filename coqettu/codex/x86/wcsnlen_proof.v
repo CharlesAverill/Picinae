@@ -144,7 +144,7 @@ Proof.
       * apply wcsnlen_found_result;assumption.
 Qed.
 
-Theorem wcsnlen_correct:forall prog (EXT:wcsnlen_linked ⊆2 prog) s0 (PRE0:wcsnlen_pre s0) t xs
+Theorem wcsnlen_correct:forall prog (EXT:prog_subset wcsnlen_linked prog) s0 (PRE0:wcsnlen_pre s0) t xs
   (ENTRY:startof t xs=(Addr 0x768a0,s0)),
   satisfies_all prog (wcsnlen_invs s0) wcsnlen_exit (xs::t).
 Proof.
@@ -156,7 +156,7 @@ Proof.
   - intros xs' t' START. apply wcsnlen_correct_local;[exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
 
-Theorem wcsnlen_returns:forall prog (EXT:wcsnlen_linked ⊆2 prog) s0 (PRE0:wcsnlen_pre s0) t s x s'
+Theorem wcsnlen_returns:forall prog (EXT:prog_subset wcsnlen_linked prog) s0 (PRE0:wcsnlen_pre s0) t s x s'
   (ENTRY:startof t (Addr 0x768d8,s)=(Addr 0x768a0,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x768d8,s)::t)) (UT:unterminated wcsnlen_exit t),
   exists result,wcsnlen_result s0 result /\ cdecl_returned (wcsnlen_reference s0) result x s' /\

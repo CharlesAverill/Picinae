@@ -122,7 +122,7 @@ Definition wcsncmp_invs (s0:store) (m l r n:N) (t:trace) :=
 
 Theorem wcsncmp_correct:
   forall prog s t s' x' m l r n
-         (WCSNCMP: wcsncmp_amd64 ⊆2 prog)
+         (WCSNCMP: prog_subset wcsncmp_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x165f72, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (L: s R_RDI = l) (R: s R_RSI = r) (Nn: s R_RDX = n),

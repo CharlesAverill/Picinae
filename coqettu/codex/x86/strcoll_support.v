@@ -7,14 +7,14 @@ From Stdlib Require Import NArith Lia.
 Import X86Notations.
 Open Scope N.
 Definition strcoll_linked:program:=updateall2 strcoll_i386 strcoll_l_linked.
-Lemma strcoll_linked_caller:strcoll_i386 ⊆2 strcoll_linked.
+Lemma strcoll_linked_caller:prog_subset strcoll_i386 strcoll_linked.
 Proof.
   intros s a insn H. unfold strcoll_linked,strcoll_l_linked,updateall2,updateall,
     strcoll_i386,strcoll_l_i386,pc_thunk_bx_i386,strcmp_i386 in *.
   destruct a as [|a];[discriminate|].
   repeat (destruct a as [a|a|];cbn in *;try reflexivity;try congruence).
 Qed.
-Lemma strcoll_linked_callee:strcoll_l_linked ⊆2 strcoll_linked.
+Lemma strcoll_linked_callee:prog_subset strcoll_l_linked strcoll_linked.
 Proof. intros s a insn H. unfold strcoll_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
 Theorem strcoll_linked_welltyped:welltyped_prog x86typctx strcoll_linked.
 Proof.

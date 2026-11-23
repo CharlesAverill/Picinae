@@ -87,7 +87,7 @@ End Invariants.
 
 Theorem cfgetospeed_partial_correctness:
   ∀ prog s sp mem raddr a b c t xs'
-    (PROG: cfgetospeed_armv8 ⊆2 prog)
+    (PROG: prog_subset cfgetospeed_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x1605a8, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)

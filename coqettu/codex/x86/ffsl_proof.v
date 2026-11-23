@@ -94,7 +94,7 @@ Proof.
 Qed.
 
 Theorem ffsl_correct :
-  forall prog (EXT : ffsl_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset ffsl_i386 prog) s0 t xs
     (ENTRY : startof t xs=(Addr 0x63ba5,s0)),
   satisfies_all prog (ffsl_invs s0) ffsl_exit (xs::t).
 Proof.
@@ -106,7 +106,7 @@ Proof.
 Qed.
 
 Theorem ffsl_returns :
-  forall prog (EXT : ffsl_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset ffsl_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x63bb3,s)=(Addr 0x63ba5,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x63bb3,s)::t))
     (UT : unterminated ffsl_exit t),

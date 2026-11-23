@@ -77,6 +77,7 @@
 
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require strcasecmp_armv8 tolower_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokFrame.
 From Grok.proofs Require Import tolower_proof.
@@ -93,10 +94,10 @@ Proof.
     apply strcasecmp_armv8.welltyped.
 Qed.
 
-Lemma strcasecmp_prog_mono: ∀ prog, strcasecmp_armv8.strcasecmp_armv8 ⊆2 prog -> tolower_armv8.tolower_armv8 ⊆2 prog -> strcasecmp_prog ⊆2 prog.
+Lemma strcasecmp_prog_mono: ∀ prog, prog_subset strcasecmp_armv8.strcasecmp_armv8 prog -> prog_subset tolower_armv8.tolower_armv8 prog -> prog_subset strcasecmp_prog prog.
 Proof.
   intros prog P1 P0. unfold strcasecmp_prog.
-  rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+  rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
 Qed.
 
 Lemma tolower_lt32: ∀ c, tolower_spec c < 2^32.
@@ -199,7 +200,7 @@ Ltac closer :=
 Theorem strcasecmp_partial_correctness:
   ∀ prog s sp mem raddr p q x19 x20 x21 x29 Lp Lq t xs'
     (PRE0: strcasecmp_pre sp mem p q Lp Lq)
-    (P1: strcasecmp_armv8.strcasecmp_armv8 ⊆2 prog) (P0: tolower_armv8.tolower_armv8 ⊆2 prog)
+    (P1: prog_subset strcasecmp_armv8.strcasecmp_armv8 prog) (P0: prog_subset tolower_armv8.tolower_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15ea9c, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -213,7 +214,7 @@ Proof.
   pose proof (MDL R_X21 64 eq_refl) as W21. rewrite X21 in W21. simpl in W21.
   pose proof (MDL R_X29 64 eq_refl) as W29. rewrite X29 in W29. simpl in W29.
   pose proof (MDL R_X30 64 eq_refl) as W30. rewrite X30 in W30. simpl in W30.
-  assert (PP: strcasecmp_prog ⊆2 prog) by (apply strcasecmp_prog_mono; assumption).
+  assert (PP: prog_subset strcasecmp_prog prog) by (apply strcasecmp_prog_mono; assumption).
   eapply satisfies_all_pmono with (p1:=strcasecmp_prog). exact PP.
     intros a s1 t1 EXIT NOCODE. unfold invs1, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.

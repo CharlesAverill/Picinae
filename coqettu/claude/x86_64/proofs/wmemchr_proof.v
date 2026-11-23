@@ -94,7 +94,7 @@ Proof. intros. apply getmem_mod_l. Qed.
 
 Theorem wmemchr_correct:
   forall prog s t s' x' m p c n
-         (WMEMCHR: wmemchr_amd64 ⊆2 prog)
+         (WMEMCHR: prog_subset wmemchr_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x134ec0, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p) (C: s R_RSI = c) (Nn: s R_RDX = n),

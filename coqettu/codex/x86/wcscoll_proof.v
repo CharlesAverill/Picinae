@@ -139,7 +139,7 @@ Proof.
       split;[repeat split;first[reflexivity|assumption]|exact OUT].
 Qed.
 
-Theorem wcscoll_correct:forall prog (EXT:wcscoll_linked ⊆2 prog) s0 (PRE0:wcscoll_pre s0) t xs
+Theorem wcscoll_correct:forall prog (EXT:prog_subset wcscoll_linked prog) s0 (PRE0:wcscoll_pre s0) t xs
   (ENTRY:startof t xs=(Addr 0x55592,s0)),
   satisfies_all prog (wcscoll_invs s0) wcscoll_exit (xs::t).
 Proof.
@@ -151,7 +151,7 @@ Proof.
   - intros xs' t' START. apply wcscoll_correct_local;[exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
 
-Theorem wcscoll_returns:forall prog (EXT:wcscoll_linked ⊆2 prog) s0 (PRE0:wcscoll_pre s0) t s x s'
+Theorem wcscoll_returns:forall prog (EXT:prog_subset wcscoll_linked prog) s0 (PRE0:wcscoll_pre s0) t s x s'
   (ENTRY:startof t (Addr 0x555bb,s)=(Addr 0x55592,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x555bb,s)::t)) (UT:unterminated wcscoll_exit t),
   exists value,wcscoll_result s0 value /\ cdecl_returned (wcscoll_reference s0) value x s' /\

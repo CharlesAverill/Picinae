@@ -8,15 +8,15 @@ Import X86Notations.
 Open Scope N.
 
 Definition wcscoll_l_linked : program := updateall2 wcscoll_l_i386 (updateall2 pc_thunk_bx_i386 wcscmp_i386).
-Lemma wcscoll_l_linked_caller : wcscoll_l_i386 ⊆2 wcscoll_l_linked.
+Lemma wcscoll_l_linked_caller : prog_subset wcscoll_l_i386 wcscoll_l_linked.
 Proof.
   intros s a insn H. unfold wcscoll_l_linked,updateall2,updateall,wcscoll_l_i386,pc_thunk_bx_i386,wcscmp_i386 in *.
   destruct a as [|a]; [discriminate|].
   repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try congruence).
 Qed.
-Lemma wcscoll_l_linked_wcscmp : wcscmp_i386 ⊆2 wcscoll_l_linked.
+Lemma wcscoll_l_linked_wcscmp : prog_subset wcscmp_i386 wcscoll_l_linked.
 Proof. intros s a insn H. unfold wcscoll_l_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
-Lemma wcscoll_l_linked_thunk : pc_thunk_bx_i386 ⊆2 wcscoll_l_linked.
+Lemma wcscoll_l_linked_thunk : prog_subset pc_thunk_bx_i386 wcscoll_l_linked.
 Proof.
   intros s a insn H. unfold wcscoll_l_linked,updateall2,updateall,pc_thunk_bx_i386,wcscmp_i386 in *.
   destruct a as [|a]; [discriminate|].

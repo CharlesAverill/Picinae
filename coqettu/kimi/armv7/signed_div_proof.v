@@ -55,7 +55,7 @@ Ltac arm7_step_rewrite2 H1 H2 :=
   try ISA_invhere.
 
 Theorem signed_div_correct :
-  forall prog (EXT : division_program ⊆2 prog) ps t xs
+  forall prog (EXT : prog_subset division_program prog) ps t xs
     (ENTRY : startof t xs = (Addr signed_div_entry_addr, ps))
     (MDL : models arm7typctx ps)
     (NONZERO : ps R_R1 <> 0)

@@ -283,7 +283,7 @@ Proof.
         (strcasecmp_saved_di s0 _ DIB),(strcasecmp_saved_bp s0 _ BPB).
       exists k. split;[exact PREFIX|]. split;[exact STOP|]. split;[repeat split;first[reflexivity|assumption]|reflexivity].
 Qed.
-Theorem strcasecmp_correct:forall prog (EXT:strcasecmp_linked ⊆2 prog) s0 (PRE0:strcasecmp_pre s0) t xs
+Theorem strcasecmp_correct:forall prog (EXT:prog_subset strcasecmp_linked prog) s0 (PRE0:strcasecmp_pre s0) t xs
   (ENTRY:startof t xs=(Addr 0x75f40,s0)),
   satisfies_all prog (strcasecmp_invs s0) strcasecmp_exit (xs::t).
 Proof.
@@ -294,7 +294,7 @@ Proof.
     repeat (destruct a as [a|a|];cbn in *;try reflexivity;try discriminate).
   - intros xs' t' START. apply strcasecmp_correct_local;[exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
-Theorem strcasecmp_returns:forall prog (EXT:strcasecmp_linked ⊆2 prog) s0 (PRE0:strcasecmp_pre s0) t s x s'
+Theorem strcasecmp_returns:forall prog (EXT:prog_subset strcasecmp_linked prog) s0 (PRE0:strcasecmp_pre s0) t s x s'
   (ENTRY:startof t (Addr 0x75fb9,s)=(Addr 0x75f40,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x75fb9,s)::t)) (UT:unterminated strcasecmp_exit t),
   exists value k,strcasecmp_result s0 value /\ strcasecmp_prefix s0 k /\ strcasecmp_stop s0 k /\

@@ -7,14 +7,14 @@ From Stdlib Require Import NArith Lia.
 Import X86Notations.
 Open Scope N.
 Definition wcscoll_linked:program:=updateall2 wcscoll_i386 wcscoll_l_linked.
-Lemma wcscoll_linked_caller:wcscoll_i386 ⊆2 wcscoll_linked.
+Lemma wcscoll_linked_caller:prog_subset wcscoll_i386 wcscoll_linked.
 Proof.
   intros s a insn H. unfold wcscoll_linked,wcscoll_l_linked,updateall2,updateall,
     wcscoll_i386,wcscoll_l_i386,pc_thunk_bx_i386,wcscmp_i386 in *.
   destruct a as [|a];[discriminate|].
   repeat (destruct a as [a|a|];cbn in *;try reflexivity;try congruence).
 Qed.
-Lemma wcscoll_linked_callee:wcscoll_l_linked ⊆2 wcscoll_linked.
+Lemma wcscoll_linked_callee:prog_subset wcscoll_l_linked wcscoll_linked.
 Proof. intros s a insn H. unfold wcscoll_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
 Theorem wcscoll_linked_welltyped:welltyped_prog x86typctx wcscoll_linked.
 Proof.

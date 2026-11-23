@@ -157,7 +157,7 @@ Definition srand_invs (s0:store) (m:memory) (sd:N) (t:trace) :=
 
 Theorem srand_correct:
   forall prog s t s' x' m sd
-         (SRAND: srand_amd64 ⊆2 prog)
+         (SRAND: prog_subset srand_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15c26e, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (SD: s R_RDI mod 2^32 = sd),
@@ -203,7 +203,7 @@ Definition rand_invs (s0:store) (m:memory) (t:trace) :=
 
 Theorem rand_correct:
   forall prog s t s' x' m
-         (RAND: rand_amd64 ⊆2 prog)
+         (RAND: prog_subset rand_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15c279, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m),
@@ -250,7 +250,7 @@ Definition rand_r_invs (s0:store) (m:memory) (p:N) (t:trace) :=
 
 Theorem rand_r_correct:
   forall prog s t s' x' m p
-         (RANDR: rand_r_amd64 ⊆2 prog)
+         (RANDR: prog_subset rand_r_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15c29b, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p),

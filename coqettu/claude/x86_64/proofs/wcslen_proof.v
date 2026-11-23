@@ -104,7 +104,7 @@ Qed.
 
 Theorem wcslen_correct:
   forall prog s t s' x' m p
-         (WCSLEN: wcslen_amd64 ⊆2 prog)
+         (WCSLEN: prog_subset wcslen_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x13c380, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p),

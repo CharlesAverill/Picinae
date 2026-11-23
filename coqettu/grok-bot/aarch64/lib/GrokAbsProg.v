@@ -4,7 +4,7 @@
    prog containing both the caller's code and the unknown callee.  Picinae's
    step and destruct_inv tactics compute (prog s a), which is stuck for an
    abstract prog.  These lemmas
-   - replace prog by the caller's code p1 (p1 ⊆2 prog) when stepping at an
+   - replace prog by the caller's code p1 prog_subset (p1 prog) when stepping at an
      address of p1 (effinv_sub), and
    - replace prog by the total program ptot in pre/postconditions at a point
      known to be code, so destruct_inv can enumerate the invariant points
@@ -15,7 +15,7 @@ Open Scope N.
 
 Definition ptot : program := fun _ _ => Some (4, Nop).
 
-Lemma effinv_sub: ∀ p1 p (PS: p1 ⊆2 p) n f b a s t insn, p1 s a = Some insn ->
+Lemma effinv_sub: ∀ p1 p (PS: prog_subset p1 p) n f b a s t insn, p1 s a = Some insn ->
   effinv b p (make_invs n p f) (make_exits n p f) ((Addr a,s)::t) =
   effinv b p1 (make_invs n p1 f) (make_exits n p1 f) ((Addr a,s)::t).
 Proof.

@@ -59,6 +59,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.strcat_amd64 CoqEtTu.programs.strlen_amd64
                CoqEtTu.programs.strcpy_amd64 CoqEtTu.programs.stpcpy_amd64.
 Import X64Notations.
@@ -84,7 +85,7 @@ Proof.
   apply strcat_welltyped.
 Qed.
 
-Lemma strcpy_in_program: strcpy_amd64 ⊆2 strcpy_program.
+Lemma strcpy_in_program: prog_subset strcpy_amd64 strcpy_program.
 Proof.
   intros s a insn SC. unfold strcpy_program, updateall2, updateall.
   destruct (stpcpy_amd64 s a) eqn:SL; [|exact SC].
@@ -94,7 +95,7 @@ Proof.
   | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
 Qed.
 
-Lemma strlen_in_strcat: strlen_amd64 ⊆2 strcat_program.
+Lemma strlen_in_strcat: prog_subset strlen_amd64 strcat_program.
 Proof.
   intros s a insn SL. unfold strcat_program, updateall2, updateall.
   destruct (strcpy_program s a) eqn:SC.
@@ -238,8 +239,8 @@ Proof. intros. lia. Qed.
 
 Theorem strcat_correct:
   forall prog s t s' x' m d src
-         (STRCAT: strcat_amd64 ⊆2 prog) (STRLEN: strlen_amd64 ⊆2 prog)
-         (STRCPY: strcpy_amd64 ⊆2 prog) (STPCPY: stpcpy_amd64 ⊆2 prog)
+         (STRCAT: prog_subset strcat_amd64 prog) (STRLEN: prog_subset strlen_amd64 prog)
+         (STRCPY: prog_subset strcpy_amd64 prog) (STPCPY: prog_subset stpcpy_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x16598c, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (S: s R_RSI = src)
@@ -285,7 +286,7 @@ Proof.
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply strlen_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity
+        [ apply prog_subset_refl | assumption | reflexivity
         | (unfold s2; rewrite !update_frame by discriminate; assumption) ].
     + intros a s t' NC. unfold strcat_invs, strcat_exit.
       repeat first
@@ -335,14 +336,14 @@ Proof.
       by (intros i I; unfold M2; apply push3_off with (n := Ls + 1); [exact OVs | lia]).
     eapply (call_leaf_ni strcat_program strcpy_program _ _
               (strcpy_invs s2 (s2 V_MEM64) (d ⊕ Ld) src Ls) strcpy_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold strcpy_invs.
       unfold strcpy_program, updateall2, updateall in NOCODE.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply strcpy_correct; first
-        [ apply strcpy_in_program | apply subset_updateall2 | assumption | reflexivity
+        [ apply strcpy_in_program | apply prog_subset_updateall2 | assumption | reflexivity
         | (unfold s2; rewrite !update_frame by discriminate; assumption) | idtac ].
       rewrite S2M, S2R. split; [split; [|split] | split].
       * intros i I. rewrite SRCB by lia. apply NFs, I.

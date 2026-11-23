@@ -51,7 +51,7 @@ Proof. Picinae_typecheck. Qed.
 
 Theorem __isalnum_l_partial_correctness:
   ∀ prog s sp mem raddr c d t xs'
-    (PW: __isalnum_l_armv8 ⊆2 prog) (PROG: isalnum_armv8 ⊆2 prog)
+    (PW: prog_subset __isalnum_l_armv8 prog) (PROG: prog_subset isalnum_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x11ee14, s))
     (MDL: models arm8typctx s) (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr) (X0: s R_X0 = c) (X1: s R_X1 = d),
   satisfies_all prog (isalnum_invs sp mem raddr c d) (isalnum_exits sp mem raddr c d) (xs'::t).

@@ -385,7 +385,7 @@ End VCs.
 
 Theorem memset_functional_correctness:
   ∀ prog s p c len mem t s' x'
-    (MEMSET: memset_arm ⊆2 prog)
+    (MEMSET: prog_subset memset_arm prog)
     (ENTRY: startof t (x',s') = (Addr 0, s))
     (MDL: models arm7typctx s)
     (MEM: s V_MEM32 = mem) (R0: s R_R0 = p) (R1: s R_R1 = c) (R2: s R_R2 = len),

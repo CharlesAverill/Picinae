@@ -81,7 +81,7 @@ Ltac bools_to_props_ml := repeat match goal with
  end.
 Theorem memcpy_large_partial_correctness:
   ∀ prog s mem d src n sp raddr t xs'
-    (PROG: memcpy_armv8 ⊆2 prog)
+    (PROG: prog_subset memcpy_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x118270, s))
     (MDL: models arm8typctx s) (HPRE: mcl_pre mem d src n sp raddr s),
   satisfies_all prog (mcl_invs mem d src n sp raddr) (mcl_exits mem d src n sp raddr) (xs'::t).

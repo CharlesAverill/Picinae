@@ -85,7 +85,7 @@ End Invariants.
 
 Theorem sethostent_partial_correctness:
   ∀ prog s sp mem raddr a b c t xs'
-    (PROG: sethostent_armv8 ⊆2 prog)
+    (PROG: prog_subset sethostent_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x1400e8, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)

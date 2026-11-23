@@ -51,7 +51,7 @@ Proof. Picinae_typecheck. Qed.
 
 Theorem strcasecmp_l_partial_correctness:
   ∀ prog s sp mem raddr p q x19 x20 x21 x29 Lp Lq t xs'
-    (PW: strcasecmp_l_armv8 ⊆2 prog) (P1: strcasecmp_armv8.strcasecmp_armv8 ⊆2 prog) (P0: tolower_armv8.tolower_armv8 ⊆2 prog)
+    (PW: prog_subset strcasecmp_l_armv8 prog) (P1: prog_subset strcasecmp_armv8.strcasecmp_armv8 prog) (P0: prog_subset tolower_armv8.tolower_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15eb20, s))
     (PRE0: strcasecmp_pre sp mem p q Lp Lq) (MDL: models arm8typctx s) (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr) (X0: s R_X0 = p) (X1: s R_X1 = q) (X19: s R_X19 = x19) (X20: s R_X20 = x20) (X21: s R_X21 = x21) (X29: s R_X29 = x29),
   satisfies_all prog (invs1 sp mem raddr p q x19 x20 x21 x29) (exits1 sp mem raddr p q x19 x20 x21 x29) (xs'::t).

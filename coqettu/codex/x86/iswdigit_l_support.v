@@ -7,15 +7,15 @@ Import X86Notations.
 Open Scope N.
 
 Definition iswdigit_l_linked : program := updateall2 iswdigit_l_i386 (updateall2 pc_thunk_bx_i386 iswdigit_i386).
-Lemma iswdigit_l_linked_caller : iswdigit_l_i386 ⊆2 iswdigit_l_linked.
+Lemma iswdigit_l_linked_caller : prog_subset iswdigit_l_i386 iswdigit_l_linked.
 Proof.
   intros s a insn H. unfold iswdigit_l_linked,updateall2,updateall,iswdigit_l_i386,pc_thunk_bx_i386,iswdigit_i386 in *.
   destruct a as [|a]; [discriminate|].
   repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try congruence).
 Qed.
-Lemma iswdigit_l_linked_iswdigit : iswdigit_i386 ⊆2 iswdigit_l_linked.
+Lemma iswdigit_l_linked_iswdigit : prog_subset iswdigit_i386 iswdigit_l_linked.
 Proof. intros s a insn H. unfold iswdigit_l_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
-Lemma iswdigit_l_linked_thunk : pc_thunk_bx_i386 ⊆2 iswdigit_l_linked.
+Lemma iswdigit_l_linked_thunk : prog_subset pc_thunk_bx_i386 iswdigit_l_linked.
 Proof.
   intros s a insn H. unfold iswdigit_l_linked,updateall2,updateall,pc_thunk_bx_i386,iswdigit_i386 in *.
   destruct a as [|a]; [discriminate|].

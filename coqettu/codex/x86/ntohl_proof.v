@@ -75,7 +75,7 @@ Proof.
 Qed.
 
 Theorem ntohl_correct :
-  forall prog (EXT : ntohl_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset ntohl_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x69ef7, s0)),
   satisfies_all prog (ntohl_invs s0) ntohl_exit (xs :: t).
 Proof.
@@ -94,7 +94,7 @@ Theorem ntohl_preserves_callee_saved : forall v,
 Proof. prove_cdecl_saved. Qed.
 
 Theorem ntohl_returns :
-  forall prog (EXT : ntohl_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset ntohl_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x69efd,s) = (Addr 0x69ef7,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x69efd,s)::t))
     (UT : unterminated ntohl_exit t),

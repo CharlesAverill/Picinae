@@ -9,6 +9,7 @@
  *)
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require strcspn_armv8 memset_armv8.
 From Grok.lib Require Import GrokCommon GrokBits GrokStep GrokStr GrokFrame GrokFill GrokMem.
 From Grok.proofs Require memset_proof.
@@ -25,10 +26,10 @@ Proof.
     apply strcspn_armv8.welltyped.
 Qed.
 
-Lemma cs_prog_mono: ∀ prog, strcspn_armv8.strcspn_armv8 ⊆2 prog -> memset_armv8.memset_armv8 ⊆2 prog -> cs_prog ⊆2 prog.
+Lemma cs_prog_mono: ∀ prog, prog_subset strcspn_armv8.strcspn_armv8 prog -> prog_subset memset_armv8.memset_armv8 prog -> prog_subset cs_prog prog.
 Proof.
   intros prog P1 P0. unfold cs_prog.
-  rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+  rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
 Qed.
 
 (* membership of byte b in the reject set c[0..L) *)

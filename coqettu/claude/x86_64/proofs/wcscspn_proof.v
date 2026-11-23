@@ -50,6 +50,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.wcscspn_amd64 CoqEtTu.programs.wcschr_amd64 CoqEtTu.programs.wcslen_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -71,8 +72,8 @@ Proof.
     apply wcscspn_welltyped.
 Qed.
 
-Lemma wcslen_in_cspn: wcslen_amd64 ⊆2 wcscspn_program.
-Proof. intros s a insn H. apply subset_updateall2. unfold wcschr_program. apply subset_updateall2, H. Qed.
+Lemma wcslen_in_cspn: prog_subset wcslen_amd64 wcscspn_program.
+Proof. intros s a insn H. apply prog_subset_updateall2. unfold wcschr_program. apply prog_subset_updateall2, H. Qed.
 
 Definition wcspn_ok (m s c rsp:N) :=
   (exists L, wnilfree m s L /\ m Ⓓ[s ⊕ 4*L] = 0 /\ 4*L < 2^63 /\ 0 < s /\ s + 4*L + 4 <= 2^64 /\
@@ -235,7 +236,7 @@ Proof. intros. unfold mpush. apply frm64_init; assumption. Qed.
 
 Theorem wcscspn_correct:
   forall prog s t s' x' m p c
-         (WCSCSPN: wcscspn_amd64 ⊆2 prog) (WCSCHR: wcschr_amd64 ⊆2 prog) (WCSLEN: wcslen_amd64 ⊆2 prog)
+         (WCSCSPN: prog_subset wcscspn_amd64 prog) (WCSCHR: prog_subset wcschr_amd64 prog) (WCSLEN: prog_subset wcslen_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x165e5a, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p) (C: s R_RSI = c)
@@ -287,7 +288,7 @@ Proof.
         [ reflexivity | discriminate EXIT | discriminate NOCODE
         | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
       * intros t' [x' s'] START. apply wcslen_correct; first
-          [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+          [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
       * intros a s t' NC X2 _. unfold wcscspn_invs, wcscspn_exit, wcslen_exit in *.
         repeat first
         [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2
@@ -352,14 +353,14 @@ Proof.
     assert (CBw: forall i, i <= Lc -> (s1 V_MEM64 [Ⓠs0 R_RSP ⊖ 32 := 0x165e82]) Ⓓ[c ⊕ 4*i] = m Ⓓ[c ⊕ 4*i])
       by (intros i I; exact (frm64_word s0 m _ c Lc i FR2 OVc I)).
     eapply (call_leaf_g_ni wcscspn_program wcschr_program _ _ (wcschr_invs s2 (s2 V_MEM64) c (s2 R_RSI)) wcschr_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold wcschr_invs.
       unfold wcschr_program, updateall2, updateall in NOCODE.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply wcschr_correct; first
-        [ apply wcschr_in_prog | apply subset_updateall2 | assumption | reflexivity
+        [ apply wcschr_in_prog | apply prog_subset_updateall2 | assumption | reflexivity
         | (unfold s2; reg; assumption) | idtac ].
       intro H. exfalso. apply NZ. unfold s2 in H. rewrite !update_frame in H by discriminate.
       rewrite <- RSI. exact H.
@@ -436,14 +437,14 @@ Proof.
     assert (SBw: forall i, i <= L -> (s1 V_MEM64 [Ⓠs0 R_RSP ⊖ 32 := 0x165e94]) Ⓓ[p ⊕ 4*i] = m Ⓓ[p ⊕ 4*i])
       by (intros i I; exact (frm64_word s0 m _ p L i FR2 OVs I)).
     eapply (call_leaf_g_ni wcscspn_program wcschr_program _ _ (wcschr_invs s2 (s2 V_MEM64) p (s2 R_RSI)) wcschr_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold wcschr_invs.
       unfold wcschr_program, updateall2, updateall in NOCODE.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply wcschr_correct; first
-        [ apply wcschr_in_prog | apply subset_updateall2 | assumption | reflexivity
+        [ apply wcschr_in_prog | apply prog_subset_updateall2 | assumption | reflexivity
         | (unfold s2; reg; assumption) | idtac ].
       intro H. exfalso. apply C0NZ. unfold s2 in H. rewrite !update_frame in H by discriminate.
       rewrite RSI, N.mod_small in H by exact C0B. exact H.
@@ -527,7 +528,7 @@ Proof.
              [ reflexivity | discriminate EXIT | discriminate NOCODE
              | match goal with |- context [match ?n with _ => _ end] => destruct n end ]
            | intros t' [x' s''] START; apply wcslen_correct; first
-               [ apply pf2sub_refl | assumption | reflexivity | (unfold s3; reg; exact RBP) ]
+               [ apply prog_subset_refl | assumption | reflexivity | (unfold s3; reg; exact RBP) ]
            | intros a s t' NC X2 _; unfold wcscspn_invs, wcscspn_exit, wcslen_exit in *;
              repeat first
              [ split | reflexivity | (exfalso; apply NC; reflexivity) | discriminate X2

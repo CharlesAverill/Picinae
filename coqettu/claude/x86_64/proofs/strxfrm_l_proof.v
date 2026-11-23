@@ -53,6 +53,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.strxfrm_l_amd64 CoqEtTu.programs.strlen_amd64
                CoqEtTu.programs.strcpy_amd64 CoqEtTu.programs.stpcpy_amd64.
 Import X64Notations.
@@ -79,7 +80,7 @@ Proof.
   apply strxfrm_l_welltyped.
 Qed.
 
-Lemma strcpy_in_prog: strcpy_amd64 ⊆2 strcpy_program.
+Lemma strcpy_in_prog: prog_subset strcpy_amd64 strcpy_program.
 Proof.
   intros s a insn SC. unfold strcpy_program, updateall2, updateall.
   destruct (stpcpy_amd64 s a) eqn:SL; [|exact SC].
@@ -89,7 +90,7 @@ Proof.
   | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
 Qed.
 
-Lemma strlen_in_xfrm: strlen_amd64 ⊆2 strxfrm_l_program.
+Lemma strlen_in_xfrm: prog_subset strlen_amd64 strxfrm_l_program.
 Proof.
   intros s a insn SL. unfold strxfrm_l_program, updateall2 at 1, updateall.
   destruct (strcpy_program s a) eqn:SC.
@@ -288,8 +289,8 @@ Ltac cs3_close :=
 
 Theorem strxfrm_l_correct:
   forall prog s t s' x' m d src n
-         (XFRM: strxfrm_l_amd64 ⊆2 prog) (STRLEN: strlen_amd64 ⊆2 prog)
-         (STRCPY: strcpy_amd64 ⊆2 prog) (STPCPY: stpcpy_amd64 ⊆2 prog)
+         (XFRM: prog_subset strxfrm_l_amd64 prog) (STRLEN: prog_subset strlen_amd64 prog)
+         (STRCPY: prog_subset strcpy_amd64 prog) (STPCPY: prog_subset stpcpy_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1462ed, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (S: s R_RSI = src) (Nn: s R_RDX = n)
@@ -338,7 +339,7 @@ Proof.
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply strlen_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+        [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
     + intros a s t' NC. unfold strxfrm_l_invs, strxfrm_l_exit.
       repeat first
       [ split | reflexivity | (exfalso; apply NC; reflexivity)
@@ -395,14 +396,14 @@ Proof.
     fold M3 in V24, V16, V8, V32, V48.
     eapply (call_leaf_ni strxfrm_l_program strcpy_program _ _
               (strcpy_invs s2 (s2 V_MEM64) d src L0) strcpy_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold strcpy_invs.
       unfold strcpy_program, updateall2, updateall in NOCODE.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply strcpy_correct; first
-        [ apply strcpy_in_prog | apply subset_updateall2 | assumption | reflexivity
+        [ apply strcpy_in_prog | apply prog_subset_updateall2 | assumption | reflexivity
         | (unfold s2; reg; assumption) | idtac ].
       rewrite S2M, S2R. split; [split; [|split] | split].
       * intros i I. rewrite SB by (clear - I; lia). apply NL0, I.

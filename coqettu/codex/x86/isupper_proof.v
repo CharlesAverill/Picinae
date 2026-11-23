@@ -73,7 +73,7 @@ Proof.
 Qed.
 
 Theorem isupper_correct :
-  forall prog (EXT : isupper_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset isupper_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x4f087, s0)),
   satisfies_all prog (isupper_invs s0) isupper_exit (xs :: t).
 Proof.
@@ -92,7 +92,7 @@ Theorem isupper_preserves_callee_saved : forall v,
 Proof. prove_cdecl_saved. Qed.
 
 Theorem isupper_returns :
-  forall prog (EXT : isupper_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset isupper_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x4f097,s) = (Addr 0x4f087,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x4f097,s)::t))
     (UT : unterminated isupper_exit t),

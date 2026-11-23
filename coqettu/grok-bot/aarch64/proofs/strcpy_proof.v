@@ -57,6 +57,7 @@
  *)
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require strcpy_armv8 stpcpy_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokStr.
 Import ARM8Notations.
@@ -64,7 +65,7 @@ Open Scope N.
 
 Definition strcpy_prog : program := updateall2 strcpy_armv8.strcpy_armv8 stpcpy_armv8.stpcpy_armv8.
 
-Lemma strcpy_prog_contains: strcpy_armv8.strcpy_armv8 ⊆2 strcpy_prog.
+Lemma strcpy_prog_contains: prog_subset strcpy_armv8.strcpy_armv8 strcpy_prog.
 Proof.
   intros s a insn SC. unfold strcpy_prog, updateall2, updateall, stpcpy_armv8.stpcpy_armv8.
   repeat first
@@ -121,7 +122,7 @@ Ltac modeq := rewrite ?N.Div0.add_mod_idemp_r, ?N.Div0.add_mod_idemp_l; f_equal;
 
 Theorem stpcpy_correct_in_strcpy:
   ∀ prog s t xs'
-    (P1: strcpy_armv8.strcpy_armv8 ⊆2 prog) (P0: stpcpy_armv8.stpcpy_armv8 ⊆2 prog)
+    (P1: prog_subset strcpy_armv8.strcpy_armv8 prog) (P0: prog_subset stpcpy_armv8.stpcpy_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15e950, s))
     (MDL: models arm8typctx s),
   satisfies_all prog
@@ -138,7 +139,7 @@ Proof.
   assert (X19: s R_X19 = x19) by reflexivity.
   clearbody sp mem raddr d q x29 x19.
   eapply satisfies_all_pmono with (p1:=strcpy_prog).
-    unfold strcpy_prog. rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+    unfold strcpy_prog. rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
     intros a s1 t1 EXIT NOCODE. unfold invs0, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.
     clear - MDL SP MEM X30 X0 X1 X29 X19 START. rename t1 into t. rename xs1 into xs'. rename START into ENTRY.
@@ -194,7 +195,7 @@ Qed.
 
 Theorem strcpy_partial_correctness:
   ∀ prog s sp mem raddr d q x29 x19 t xs'
-    (P1: strcpy_armv8.strcpy_armv8 ⊆2 prog) (P0: stpcpy_armv8.stpcpy_armv8 ⊆2 prog)
+    (P1: prog_subset strcpy_armv8.strcpy_armv8 prog) (P0: prog_subset stpcpy_armv8.stpcpy_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15eccc, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -203,7 +204,7 @@ Theorem strcpy_partial_correctness:
 Proof.
   intros.
   eapply satisfies_all_pmono with (p1:=strcpy_prog).
-    unfold strcpy_prog. rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+    unfold strcpy_prog. rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
     intros a s1 t1 EXIT NOCODE. unfold invs1, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.
     clear - MDL SP MEM X30 X0 X1 X29 X19 START. rename t1 into t. rename xs1 into xs'. rename START into ENTRY.
@@ -222,7 +223,7 @@ Proof.
   eapply models_after_steps. eassumption. apply strcpy_prog_welltyped. intro MDL2.
   eapply (perform_call 0). reflexivity.
   intros. eapply stpcpy_correct_in_strcpy;
-    first [ exact strcpy_prog_contains | apply subset_updateall2 | eassumption | reflexivity ].
+    first [ exact strcpy_prog_contains | apply prog_subset_updateall2 | eassumption | reflexivity ].
   reflexivity.
   intros.
   unfold s2 in PRE. psimpl in PRE.

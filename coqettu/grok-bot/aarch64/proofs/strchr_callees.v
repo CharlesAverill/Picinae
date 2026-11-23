@@ -9,6 +9,7 @@
  *)
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require strchr_armv8 strchrnul_armv8 strlen_armv8.
 From Grok.lib Require Import GrokCommon GrokBits GrokStep.
 Import ARM8Notations.
@@ -22,20 +23,20 @@ Ltac contains_tac SC :=
   [ exact SC | discriminate SC | (rewrite SC; reflexivity)
   | match goal with |- context [match ?n with _ => _ end] => is_var n; destruct n end ].
 
-Lemma strchr_prog_contains2: strchr_armv8.strchr_armv8 ⊆2 strchr_prog.
+Lemma strchr_prog_contains2: prog_subset strchr_armv8.strchr_armv8 strchr_prog.
 Proof.
   intros s a insn SC. unfold strchr_prog, updateall2, updateall, strlen_armv8.strlen_armv8, strchrnul_armv8.strchrnul_armv8.
   contains_tac SC.
 Qed.
 
-Lemma strchr_prog_contains1: strchrnul_armv8.strchrnul_armv8 ⊆2 strchr_prog.
+Lemma strchr_prog_contains1: prog_subset strchrnul_armv8.strchrnul_armv8 strchr_prog.
 Proof.
   intros s a insn SC. unfold strchr_prog, updateall2, updateall, strlen_armv8.strlen_armv8.
   contains_tac SC.
 Qed.
 
-Lemma strchr_prog_contains0: strlen_armv8.strlen_armv8 ⊆2 strchr_prog.
-Proof. apply subset_updateall2. Qed.
+Lemma strchr_prog_contains0: prog_subset strlen_armv8.strlen_armv8 strchr_prog.
+Proof. apply prog_subset_updateall2. Qed.
 
 Theorem strchr_prog_welltyped: welltyped_prog arm8typctx strchr_prog.
 Proof.
@@ -47,12 +48,12 @@ Proof.
     apply strchr_armv8.welltyped.
 Qed.
 
-Lemma strchr_prog_mono: ∀ prog, strchr_armv8.strchr_armv8 ⊆2 prog -> strchrnul_armv8.strchrnul_armv8 ⊆2 prog ->
-  strlen_armv8.strlen_armv8 ⊆2 prog -> strchr_prog ⊆2 prog.
+Lemma strchr_prog_mono: ∀ prog, prog_subset strchr_armv8.strchr_armv8 prog -> prog_subset strchrnul_armv8.strchrnul_armv8 prog ->
+  prog_subset strlen_armv8.strlen_armv8 prog -> prog_subset strchr_prog prog.
 Proof.
   intros prog P2 P1 P0. unfold strchr_prog.
-  rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono.
-  rewrite <- (updateall2_subset _ _ P1). apply updateall2_mono. exact P2.
+  rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono.
+  rewrite <- (updateall2_prog_subset _ _ P1). apply updateall2_prog_mono. exact P2.
 Qed.
 
 (* The first k bytes at p are neither 0 nor c. *)
@@ -173,7 +174,7 @@ End Invariants.
 
 Theorem strlen_correct_in_strchr:
   ∀ prog s t xs'
-    (P2: strchr_armv8.strchr_armv8 ⊆2 prog) (P1: strchrnul_armv8.strchrnul_armv8 ⊆2 prog) (P0: strlen_armv8.strlen_armv8 ⊆2 prog)
+    (P2: prog_subset strchr_armv8.strchr_armv8 prog) (P1: prog_subset strchrnul_armv8.strchrnul_armv8 prog) (P0: prog_subset strlen_armv8.strlen_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15efa8, s))
     (MDL: models arm8typctx s),
   ∀ c x29,
@@ -239,7 +240,7 @@ Qed.
 
 Theorem strchrnul_correct_in_strchr:
   ∀ prog s sp mem raddr p c x29 t xs'
-    (P2: strchr_armv8.strchr_armv8 ⊆2 prog) (P1: strchrnul_armv8.strchrnul_armv8 ⊆2 prog) (P0: strlen_armv8.strlen_armv8 ⊆2 prog)
+    (P2: prog_subset strchr_armv8.strchr_armv8 prog) (P1: prog_subset strchrnul_armv8.strchrnul_armv8 prog) (P0: prog_subset strlen_armv8.strlen_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15ebf4, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)

@@ -137,7 +137,7 @@ Proof.
 Qed.
 
 Theorem strcmp_correct :
-  forall prog (EXT : strcmp_armv7 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset strcmp_armv7 prog) s0 t xs
          (ENTRY : startof t xs = (Addr strcmp_entry, s0))
          (MDL : models arm7typctx s0),
     satisfies_all prog (strcmp_invs s0) strcmp_exit (xs :: t).

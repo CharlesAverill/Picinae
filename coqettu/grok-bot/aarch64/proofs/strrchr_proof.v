@@ -82,7 +82,7 @@ Open Scope N.
 
 Theorem strrchr_partial_correctness:
   ∀ prog s sp mem raddr x19 x29 p c n k t xs'
-    (P2: strrchr_armv8.strrchr_armv8 ⊆2 prog) (P1: memrchr_armv8.memrchr_armv8 ⊆2 prog) (P0: strlen_armv8.strlen_armv8 ⊆2 prog)
+    (P2: prog_subset strrchr_armv8.strrchr_armv8 prog) (P1: prog_subset memrchr_armv8.memrchr_armv8 prog) (P0: prog_subset strlen_armv8.strlen_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15f228, s)) (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr) (X0: s R_X0 = p) (X1: s R_X1 = c)
     (X19: s R_X19 = x19) (X29: s R_X29 = x29)

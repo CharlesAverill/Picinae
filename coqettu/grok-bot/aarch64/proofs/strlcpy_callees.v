@@ -8,6 +8,7 @@
  *)
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require strlcpy_armv8 strlen_armv8.
 From Grok.lib Require Import GrokCommon GrokBits GrokStep GrokStr GrokFrame.
 Import ARM8Notations.
@@ -23,10 +24,10 @@ Proof.
     apply strlcpy_armv8.welltyped.
 Qed.
 
-Lemma strlcpy_prog_mono: ∀ prog, strlcpy_armv8.strlcpy_armv8 ⊆2 prog -> strlen_armv8.strlen_armv8 ⊆2 prog -> strlcpy_prog ⊆2 prog.
+Lemma strlcpy_prog_mono: ∀ prog, prog_subset strlcpy_armv8.strlcpy_armv8 prog -> prog_subset strlen_armv8.strlen_armv8 prog -> prog_subset strlcpy_prog prog.
 Proof.
   intros prog P1 P0. unfold strlcpy_prog.
-  rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+  rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
 Qed.
 
 (* the caller's memory after the prologue (stp x29,x30,[sp,#-32]!; str x19,[sp,#16]) *)
@@ -91,7 +92,7 @@ End Invariants.
 
 Theorem strlen_correct_in_strlcpy:
   ∀ prog s t xs'
-    (P: strlcpy_prog ⊆2 prog)
+    (P: prog_subset strlcpy_prog prog)
     (ENTRY: startof t xs' = (Addr 0x15efa8, s))
     (MDL: models arm8typctx s),
   ∀ d n L K,

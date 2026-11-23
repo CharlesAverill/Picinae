@@ -107,7 +107,7 @@ Ltac sa_tac wt :=
     repeat x64_step ].
 
 Theorem posix_spawnattr_destroy_correct:
-  forall prog s t s' x' m x y (P: posix_spawnattr_destroy_amd64 ⊆2 prog)
+  forall prog s t s' x' m x y (P: prog_subset posix_spawnattr_destroy_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15ccc1, s)) (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (X: s R_RDI = x) (Y: s R_RSI = y),
   satisfies_all prog (sa_invs 0x15ccc1 0x15ccc3 0x15ccc3 (fun _ _ _ => 0) (fun m _ _ => m) s m x y)
@@ -115,7 +115,7 @@ Theorem posix_spawnattr_destroy_correct:
 Proof. sa_tac posix_spawnattr_destroy_amd64.welltyped. all: conj_tac. Qed.
 
 Theorem posix_spawnattr_getflags_correct:
-  forall prog s t s' x' m x y (P: posix_spawnattr_getflags_amd64 ⊆2 prog)
+  forall prog s t s' x' m x y (P: prog_subset posix_spawnattr_getflags_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15ccc4, s)) (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (X: s R_RDI = x) (Y: s R_RSI = y),
   satisfies_all prog (sa_invs 0x15ccc4 0x15cccb 0x15cccb (fun _ _ _ => 0) (fun m x y => m [Ⓦy := m Ⓓ[x]]) s m x y)
@@ -123,7 +123,7 @@ Theorem posix_spawnattr_getflags_correct:
 Proof. sa_tac posix_spawnattr_getflags_amd64.welltyped. all: conj_tac. Qed.
 
 Theorem posix_spawnattr_setflags_correct:
-  forall prog s t s' x' m x y (P: posix_spawnattr_setflags_amd64 ⊆2 prog)
+  forall prog s t s' x' m x y (P: prog_subset posix_spawnattr_setflags_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15cda3, s)) (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (X: s R_RDI = x) (Y: s R_RSI = y),
   satisfies_all prog (sa_invs 0x15cda3 0x15cdb7 0x15cdb7
@@ -139,7 +139,7 @@ Proof.
 Qed.
 
 Theorem posix_spawnattr_getpgroup_correct:
-  forall prog s t s' x' m x y (P: posix_spawnattr_getpgroup_amd64 ⊆2 prog)
+  forall prog s t s' x' m x y (P: prog_subset posix_spawnattr_getpgroup_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15cccc, s)) (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (X: s R_RDI = x) (Y: s R_RSI = y),
   satisfies_all prog (sa_invs 0x15cccc 0x15ccd3 0x15ccd3 (fun _ _ _ => 0) (fun m x y => m [Ⓓy := m Ⓓ[4 + x]]) s m x y)
@@ -147,7 +147,7 @@ Theorem posix_spawnattr_getpgroup_correct:
 Proof. sa_tac posix_spawnattr_getpgroup_amd64.welltyped. all: conj_tac. Qed.
 
 Theorem posix_spawnattr_setpgroup_correct:
-  forall prog s t s' x' m x y (P: posix_spawnattr_setpgroup_amd64 ⊆2 prog)
+  forall prog s t s' x' m x y (P: prog_subset posix_spawnattr_setpgroup_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15cdb8, s)) (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (X: s R_RDI = x) (Y: s R_RSI = y),
   satisfies_all prog (sa_invs 0x15cdb8 0x15cdbd 0x15cdbd (fun _ _ _ => 0) (fun m x y => m [Ⓓ4 + x := y]) s m x y)
@@ -155,7 +155,7 @@ Theorem posix_spawnattr_setpgroup_correct:
 Proof. sa_tac posix_spawnattr_setpgroup_amd64.welltyped. all: conj_tac. Qed.
 
 Theorem posix_spawnattr_getschedparam_correct:
-  forall prog s t s' x' m x y (P: posix_spawnattr_getschedparam_amd64 ⊆2 prog)
+  forall prog s t s' x' m x y (P: prog_subset posix_spawnattr_getschedparam_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15cd8b, s)) (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (X: s R_RDI = x) (Y: s R_RSI = y),
   satisfies_all prog (sa_invs 0x15cd8b 0x15cd90 0x15cd90 (fun _ _ _ => 38) (fun m _ _ => m) s m x y)
@@ -163,7 +163,7 @@ Theorem posix_spawnattr_getschedparam_correct:
 Proof. sa_tac posix_spawnattr_getschedparam_amd64.welltyped. all: conj_tac. Qed.
 
 Theorem posix_spawnattr_setschedparam_correct:
-  forall prog s t s' x' m x y (P: posix_spawnattr_setschedparam_amd64 ⊆2 prog)
+  forall prog s t s' x' m x y (P: prog_subset posix_spawnattr_setschedparam_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15cd91, s)) (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (X: s R_RDI = x) (Y: s R_RSI = y),
   satisfies_all prog (sa_invs 0x15cd91 0x15cd96 0x15cd96 (fun _ _ _ => 38) (fun m _ _ => m) s m x y)
@@ -171,7 +171,7 @@ Theorem posix_spawnattr_setschedparam_correct:
 Proof. sa_tac posix_spawnattr_setschedparam_amd64.welltyped. all: conj_tac. Qed.
 
 Theorem posix_spawnattr_getschedpolicy_correct:
-  forall prog s t s' x' m x y (P: posix_spawnattr_getschedpolicy_amd64 ⊆2 prog)
+  forall prog s t s' x' m x y (P: prog_subset posix_spawnattr_getschedpolicy_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15cd97, s)) (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (X: s R_RDI = x) (Y: s R_RSI = y),
   satisfies_all prog (sa_invs 0x15cd97 0x15cd9c 0x15cd9c (fun _ _ _ => 38) (fun m _ _ => m) s m x y)
@@ -179,7 +179,7 @@ Theorem posix_spawnattr_getschedpolicy_correct:
 Proof. sa_tac posix_spawnattr_getschedpolicy_amd64.welltyped. all: conj_tac. Qed.
 
 Theorem posix_spawnattr_setschedpolicy_correct:
-  forall prog s t s' x' m x y (P: posix_spawnattr_setschedpolicy_amd64 ⊆2 prog)
+  forall prog s t s' x' m x y (P: prog_subset posix_spawnattr_setschedpolicy_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15cd9d, s)) (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (X: s R_RDI = x) (Y: s R_RSI = y),
   satisfies_all prog (sa_invs 0x15cd9d 0x15cda2 0x15cda2 (fun _ _ _ => 38) (fun m _ _ => m) s m x y)

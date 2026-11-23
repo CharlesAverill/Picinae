@@ -47,6 +47,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.wcscat_amd64 CoqEtTu.programs.wcslen_amd64
                CoqEtTu.programs.wcscpy_amd64.
 Import X64Notations.
@@ -72,7 +73,7 @@ Proof.
   apply wcscat_welltyped.
 Qed.
 
-Lemma wcslen_in_wcscat: wcslen_amd64 ⊆2 wcscat_program.
+Lemma wcslen_in_wcscat: prog_subset wcslen_amd64 wcscat_program.
 Proof.
   intros s a insn SL. unfold wcscat_program, updateall2, updateall.
   destruct (wcscpy_amd64 s a) eqn:SC.
@@ -201,7 +202,7 @@ Ltac reg := repeat first [rewrite update_updated | rewrite update_frame by discr
 
 Theorem wcscat_correct:
   forall prog s t s' x' m d src
-         (WCSCAT: wcscat_amd64 ⊆2 prog) (WCSLEN: wcslen_amd64 ⊆2 prog) (WCSCPY: wcscpy_amd64 ⊆2 prog)
+         (WCSCAT: prog_subset wcscat_amd64 prog) (WCSLEN: prog_subset wcslen_amd64 prog) (WCSCPY: prog_subset wcscpy_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x165e31, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (S: s R_RSI = src)
@@ -246,7 +247,7 @@ Proof.
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply wcslen_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+        [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
     + intros a s t' NC. unfold wcscat_invs, wcscat_exit.
       repeat first
       [ split | reflexivity | (exfalso; apply NC; reflexivity)
@@ -292,13 +293,13 @@ Proof.
     pose proof (app_sub d Ld0 Ls _ OVd) as OVa.
     eapply (call_leaf_ni wcscat_program wcscpy_amd64 _ _
               (wcscpy_invs s2 (s2 V_MEM64) (d ⊕ 4*Ld0) src Ls) wcscpy_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold wcscpy_invs.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply wcscpy_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) | idtac ].
+        [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) | idtac ].
       rewrite S2M. split; [|split; [|split]].
       * intros i I. rewrite SRCW by (clear - I; lia). apply NZs, I.
       * rewrite SRCW by (clear; lia). exact Zs.

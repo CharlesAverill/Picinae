@@ -124,7 +124,7 @@ End Invariants.
 
 Theorem wmemcmp_partial_correctness:
   ∀ prog s sp mem raddr p q n t xs'
-    (PROG: wmemcmp_armv8 ⊆2 prog)
+    (PROG: prog_subset wmemcmp_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x1601f8, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)

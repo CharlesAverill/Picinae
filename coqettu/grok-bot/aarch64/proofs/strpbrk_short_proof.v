@@ -68,6 +68,7 @@
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 From Stdlib Require Import FunctionalExtensionality.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require strpbrk_armv8 strcspn_armv8 strchrnul_armv8 strlen_armv8.
 From Grok.lib Require Import GrokCommon GrokBits GrokStep GrokStr GrokFrame GrokFill GrokMem GrokCall.
 From Grok.proofs Require strcspn_defs strchrnul_proof.
@@ -85,13 +86,13 @@ Proof.
     apply strpbrk_armv8.welltyped.
 Qed.
 
-Lemma sc_in_css: strchrnul_armv8.strchrnul_armv8 ⊆2 css_prog.
+Lemma sc_in_css: prog_subset strchrnul_armv8.strchrnul_armv8 css_prog.
 Proof. intros s a i H. apply sc_contains. apply strchrnul_proof.strchrnul_prog_contains. exact H. Qed.
 
-Lemma sl_in_css: strlen_armv8.strlen_armv8 ⊆2 css_prog.
-Proof. intros s a i H. apply sc_contains. apply subset_updateall2. exact H. Qed.
+Lemma sl_in_css: prog_subset strlen_armv8.strlen_armv8 css_prog.
+Proof. intros s a i H. apply sc_contains. apply prog_subset_updateall2. exact H. Qed.
 
-Lemma pbs_prog_contains: strpbrk_armv8.strpbrk_armv8 ⊆2 pbs_prog.
+Lemma pbs_prog_contains: prog_subset strpbrk_armv8.strpbrk_armv8 pbs_prog.
 Proof.
   intros s a insn SC. unfold pbs_prog, css_prog, strchrnul_proof.strchrnul_prog, updateall2, updateall, strlen_armv8.strlen_armv8, strchrnul_armv8.strchrnul_armv8, strcspn_armv8.strcspn_armv8.
   repeat first
@@ -146,7 +147,7 @@ Proof.
   assert (XE: pbs_exits2 sp mem raddr p c Ks Lc x19 x29 = make_exits 2 css_prog (pbs_F sp mem raddr p c Ks Lc x19 x29)).
   { extensionality tt. destruct tt as [|[[a|i] s0] t0]; try reflexivity.
     unfold pbs_exits2, make_exits. destruct (css_prog s0 a) as [insn|] eqn:IL.
-    - rewrite (subset_updateall2 css_prog strpbrk_armv8.strpbrk_armv8 _ _ _ IL : pbs_prog s0 a = Some insn). destruct (NOT _ _ _ IL) as [E1 E2].
+    - rewrite (prog_subset_updateall2 css_prog strpbrk_armv8.strpbrk_armv8 _ _ _ IL : pbs_prog s0 a = Some insn). destruct (NOT _ _ _ IL) as [E1 E2].
       unfold pbs_invs. rewrite E1, E2. reflexivity.
     - destruct (pbs_prog s0 a) eqn:IL2; [|reflexivity].
       unfold pbs_invs. destruct (a =? 0x15f1f8); [reflexivity|]. destruct (a =? 0x15f224); [reflexivity|].
@@ -155,10 +156,10 @@ Proof.
       apply css_post_addr in F. subst a. vm_compute in IL. discriminate IL. }
   unfold pbs_invs2. rewrite XE.
   apply satisfies_all_transfer with (p1 := css_prog) (I1 := make_invs 2 css_prog (pbs_F sp mem raddr p c Ks Lc x19 x29)).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s0 t0 _ N0. unfold make_invs. rewrite N0. reflexivity.
   - intros a s0 t0 H N0. unfold make_exits in H. rewrite N0 in H. discriminate H.
-  - intros a s0 t0 insn IL. unfold make_invs. rewrite (subset_updateall2 css_prog strpbrk_armv8.strpbrk_armv8 _ _ _ IL : pbs_prog s0 a = Some insn), IL.
+  - intros a s0 t0 insn IL. unfold make_invs. rewrite (prog_subset_updateall2 css_prog strpbrk_armv8.strpbrk_armv8 _ _ _ IL : pbs_prog s0 a = Some insn), IL.
     destruct (NOT _ _ _ IL) as [E1 E2]. unfold pbs_invs. rewrite E1, E2. reflexivity.
   - reflexivity.
   - reflexivity.
@@ -173,8 +174,8 @@ Qed.
 Theorem strpbrk_short_partial_correctness:
   ∀ prog s sp mem raddr p c Ks Lc x19 x29 t xs'
     (PRE0: pbs_pre sp mem p c Ks Lc)
-    (P3: strpbrk_armv8.strpbrk_armv8 ⊆2 prog) (P2: strcspn_armv8.strcspn_armv8 ⊆2 prog)
-    (P1: strchrnul_armv8.strchrnul_armv8 ⊆2 prog) (P0: strlen_armv8.strlen_armv8 ⊆2 prog)
+    (P3: prog_subset strpbrk_armv8.strpbrk_armv8 prog) (P2: prog_subset strcspn_armv8.strcspn_armv8 prog)
+    (P1: prog_subset strchrnul_armv8.strchrnul_armv8 prog) (P0: prog_subset strlen_armv8.strlen_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15f1f8, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -186,8 +187,8 @@ Proof.
   pose proof (MDL R_X29 64 eq_refl) as W29. rewrite X29 in W29. simpl in W29.
   pose proof (MDL R_X30 64 eq_refl) as W30. rewrite X30 in W30. simpl in W30.
   pose proof (MDL R_X0 64 eq_refl) as W0. rewrite X0 in W0. simpl in W0.
-  assert (PP: pbs_prog ⊆2 prog).
-  { unfold pbs_prog. rewrite <- (updateall2_subset _ _ (css_prog_mono prog P2 P1 P0)). apply updateall2_mono. exact P3. }
+  assert (PP: prog_subset pbs_prog prog).
+  { unfold pbs_prog. rewrite <- (updateall2_prog_subset _ _ (css_prog_mono prog P2 P1 P0)). apply updateall2_prog_mono. exact P3. }
   eapply satisfies_all_pmono with (p1:=pbs_prog). exact PP.
     intros a s1 t1 EXIT NOCODE. unfold pbs_invs3, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.

@@ -73,6 +73,7 @@
 
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require iswspace_armv8 wcschr_armv8.
 From Grok.lib Require Import GrokCommon GrokStep.
 From Grok.proofs Require Import wcslen_proof.
@@ -83,7 +84,7 @@ Open Scope N.
 
 Definition iswspace_prog : program := updateall2 iswspace_armv8.iswspace_armv8 wcschr_armv8.wcschr_armv8.
 
-Lemma iswspace_prog_contains: iswspace_armv8.iswspace_armv8 ⊆2 iswspace_prog.
+Lemma iswspace_prog_contains: prog_subset iswspace_armv8.iswspace_armv8 iswspace_prog.
 Proof.
   intros s a insn SC. unfold iswspace_prog, updateall2, updateall, wcschr_armv8.wcschr_armv8.
   repeat first
@@ -128,7 +129,7 @@ End Invariants.
 
 Theorem wcschr_correct_in_iswspace:
   ∀ prog s sp mem raddr c x29 t xs'
-    (P1: iswspace_armv8.iswspace_armv8 ⊆2 prog) (P0: wcschr_armv8.wcschr_armv8 ⊆2 prog)
+    (P1: prog_subset iswspace_armv8.iswspace_armv8 prog) (P0: prog_subset wcschr_armv8.wcschr_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15fab4, s))
     (MDL: models arm8typctx s)
     (X0: s R_X0 = 0x1740e0) (X1: s R_X1 = c mod 2^32) (CNZ: c mod 2^32 ≠ 0)
@@ -138,7 +139,7 @@ Theorem wcschr_correct_in_iswspace:
 Proof.
   intros.
   eapply satisfies_all_pmono with (p1:=iswspace_prog).
-    unfold iswspace_prog. rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+    unfold iswspace_prog. rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
     intros a s1 t1 EXIT NOCODE. unfold invs0, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.
     clear - MDL SP MEM X30 X0 X1 CNZ X29 START. rename t1 into t. rename xs1 into xs'. rename START into ENTRY.
@@ -172,7 +173,7 @@ Qed.
 
 Theorem iswspace_partial_correctness:
   ∀ prog s sp mem raddr c x29 t xs'
-    (P1: iswspace_armv8.iswspace_armv8 ⊆2 prog) (P0: wcschr_armv8.wcschr_armv8 ⊆2 prog)
+    (P1: prog_subset iswspace_armv8.iswspace_armv8 prog) (P0: prog_subset wcschr_armv8.wcschr_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x11f210, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -181,7 +182,7 @@ Theorem iswspace_partial_correctness:
 Proof.
   intros.
   eapply satisfies_all_pmono with (p1:=iswspace_prog).
-    unfold iswspace_prog. rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+    unfold iswspace_prog. rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
     intros a s1 t1 EXIT NOCODE. unfold invs1, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.
     clear - MDL SP MEM X30 X0 X29 START. rename t1 into t. rename xs1 into xs'. rename START into ENTRY.
@@ -205,7 +206,7 @@ Proof.
   eapply models_after_steps. eassumption. apply iswspace_prog_welltyped. intro MDL2.
   eapply (perform_call 0). reflexivity.
   intros. eapply wcschr_correct_in_iswspace;
-    first [ exact iswspace_prog_contains | apply subset_updateall2 | eassumption | reflexivity ].
+    first [ exact iswspace_prog_contains | apply prog_subset_updateall2 | eassumption | reflexivity ].
   reflexivity.
   intros.
   assert (MDL': models arm8typctx s').

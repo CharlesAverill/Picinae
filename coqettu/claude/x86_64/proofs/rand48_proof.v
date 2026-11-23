@@ -64,6 +64,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.FUN_0015c18f_amd64 CoqEtTu.programs.nrand48_amd64 CoqEtTu.programs.lrand48_amd64
                CoqEtTu.programs.jrand48_amd64 CoqEtTu.programs.mrand48_amd64.
 Import X64Notations.
@@ -118,7 +119,7 @@ Definition r48_invs (s0:store) (m xi lc:N) (t:trace) :=
 
 Theorem rand48_step_correct:
   forall prog s t s' x' m xi lc
-         (P: FUN_0015c18f_amd64 ⊆2 prog)
+         (P: prog_subset FUN_0015c18f_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15c18f, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (XI: s R_RDI = xi) (LC: s R_RSI = lc),
@@ -205,7 +206,7 @@ Qed.
 
 Theorem nrand48_correct:
   forall prog s t s' x' m xi
-         (P1: nrand48_amd64 ⊆2 prog) (P2: FUN_0015c18f_amd64 ⊆2 prog)
+         (P1: prog_subset nrand48_amd64 prog) (P2: prog_subset FUN_0015c18f_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15c222, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (XI: s R_RDI = xi) (OK: n48_ok xi (s R_RSP)),
@@ -235,12 +236,12 @@ Proof.
   assert (S2M: s2 V_MEM64 = m [Ⓠs0 R_RSP ⊖ 16 := 0x15c232]) by (unfold s2; reg; first [sreflexivity | (rewrite MEM'; sreflexivity)]).
   assert (S2R: s2 R_RSP = s0 R_RSP ⊖ 16) by (unfold s2; reg; reflexivity).
   eapply (call_leaf_ni nrand48_program FUN_0015c18f_amd64 _ _ (r48_invs s2 (s2 V_MEM64) xi LC48) r48_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold r48_invs, r48_exit in *.
     repeat match goal with |- context [a =? ?e] => destruct (N.eqb_spec a e) as [->|_] end;
     first [discriminate NOCODE | discriminate EXIT | reflexivity].
   - intros t' [x'' s''] START'. apply rand48_step_correct; first
-      [ apply pf2sub_refl | reflexivity | exact START' | exact MDL2
+      [ apply prog_subset_refl | reflexivity | exact START' | exact MDL2
       | (unfold s2; reg; first [reflexivity | exact XI']) ].
   - intros a s t' NC. unfold n48_invs, n48_exit.
     destruct (N.eqb_spec a 0x15c222) as [->|_]; [exfalso; apply NC; reflexivity|].
@@ -289,7 +290,7 @@ Qed.
 
 Theorem jrand48_correct:
   forall prog s t s' x' m xi
-         (P1: jrand48_amd64 ⊆2 prog) (P2: FUN_0015c18f_amd64 ⊆2 prog)
+         (P1: prog_subset jrand48_amd64 prog) (P2: prog_subset FUN_0015c18f_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15c247, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (XI: s R_RDI = xi) (OK: n48_ok xi (s R_RSP)),
@@ -319,12 +320,12 @@ Proof.
   assert (S2M: s2 V_MEM64 = m [Ⓠs0 R_RSP ⊖ 16 := 0x15c257]) by (unfold s2; reg; first [sreflexivity | (rewrite MEM'; sreflexivity)]).
   assert (S2R: s2 R_RSP = s0 R_RSP ⊖ 16) by (unfold s2; reg; reflexivity).
   eapply (call_leaf_ni jrand48_program FUN_0015c18f_amd64 _ _ (r48_invs s2 (s2 V_MEM64) xi LC48) r48_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold r48_invs, r48_exit in *.
     repeat match goal with |- context [a =? ?e] => destruct (N.eqb_spec a e) as [->|_] end;
     first [discriminate NOCODE | discriminate EXIT | reflexivity].
   - intros t' [x'' s''] START'. apply rand48_step_correct; first
-      [ apply pf2sub_refl | reflexivity | exact START' | exact MDL2
+      [ apply prog_subset_refl | reflexivity | exact START' | exact MDL2
       | (unfold s2; reg; first [reflexivity | exact XI']) ].
   - intros a s t' NC. unfold n48_invs, n48_exit.
     destruct (N.eqb_spec a 0x15c247) as [->|_]; [exfalso; apply NC; reflexivity|].
@@ -373,7 +374,7 @@ Definition l48_invs (e r:N) (f:N -> N) (s0:store) (m:N) (t:trace) :=
     else None
   | _ => None end.
 
-Lemma nrand48_in: nrand48_amd64 ⊆2 nrand48_program.
+Lemma nrand48_in: prog_subset nrand48_amd64 nrand48_program.
 Proof.
   intros s a insn SC. unfold nrand48_program, updateall2, updateall.
   destruct (FUN_0015c18f_amd64 s a) eqn:F; [|exact SC].
@@ -381,7 +382,7 @@ Proof.
   repeat first [ discriminate | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
 Qed.
 
-Lemma jrand48_in: jrand48_amd64 ⊆2 jrand48_program.
+Lemma jrand48_in: prog_subset jrand48_amd64 jrand48_program.
 Proof.
   intros s a insn SC. unfold jrand48_program, updateall2, updateall.
   destruct (FUN_0015c18f_amd64 s a) eqn:F; [|exact SC].
@@ -401,7 +402,7 @@ Qed.
 
 Theorem lrand48_correct:
   forall prog s t s' x' m
-         (P0: lrand48_amd64 ⊆2 prog) (P1: nrand48_amd64 ⊆2 prog) (P2: FUN_0015c18f_amd64 ⊆2 prog)
+         (P0: prog_subset lrand48_amd64 prog) (P1: prog_subset nrand48_amd64 prog) (P2: prog_subset FUN_0015c18f_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15c23b, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (OK: n48_ok SEED48 (s R_RSP)),
@@ -433,13 +434,13 @@ Proof.
     (destruct CS as (B0 & B1 & B2 & B3 & B4 & B5); unfold s2; repeat split; reg; assumption).
   eapply (tail_leaf_ni lrand48_program nrand48_program _ _
             (n48_invs 0x15c222 0x15c23a (fun x => x >> 17) s2 (s2 V_MEM64) SEED48) (n48_exit 0x15c23a)).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold n48_invs, n48_exit in *.
     unfold nrand48_program, updateall2, updateall in NOCODE.
     repeat match goal with |- context [a =? ?e] => destruct (N.eqb_spec a e) as [->|_] end;
     first [discriminate NOCODE | discriminate EXIT | reflexivity].
   - intros t' [x'' s''] START'. apply nrand48_correct;
-      [ exact nrand48_in | apply subset_updateall2 | exact START' | exact MDL2 | reflexivity
+      [ exact nrand48_in | apply prog_subset_updateall2 | exact START' | exact MDL2 | reflexivity
       | (unfold s2; reg; reflexivity) | (rewrite S2R; exact OK') ].
   - intros a s t' NC X2. unfold l48_invs, n48_exit in *.
     destruct (N.eqb_spec a 0x15c23b) as [->|_]; [exfalso; apply NC; reflexivity|].
@@ -470,7 +471,7 @@ Qed.
 
 Theorem mrand48_correct:
   forall prog s t s' x' m
-         (P0: mrand48_amd64 ⊆2 prog) (P1: jrand48_amd64 ⊆2 prog) (P2: FUN_0015c18f_amd64 ⊆2 prog)
+         (P0: prog_subset mrand48_amd64 prog) (P1: prog_subset jrand48_amd64 prog) (P2: prog_subset FUN_0015c18f_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x15c262, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (OK: n48_ok SEED48 (s R_RSP)),
@@ -502,13 +503,13 @@ Proof.
     (destruct CS as (B0 & B1 & B2 & B3 & B4 & B5); unfold s2; repeat split; reg; assumption).
   eapply (tail_leaf_ni mrand48_program jrand48_program _ _
             (n48_invs 0x15c247 0x15c261 (fun x => scast 32 64 ((x >> 16) mod 2^32)) s2 (s2 V_MEM64) SEED48) (n48_exit 0x15c261)).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold n48_invs, n48_exit in *.
     unfold jrand48_program, updateall2, updateall in NOCODE.
     repeat match goal with |- context [a =? ?e] => destruct (N.eqb_spec a e) as [->|_] end;
     first [discriminate NOCODE | discriminate EXIT | reflexivity].
   - intros t' [x'' s''] START'. apply jrand48_correct;
-      [ exact jrand48_in | apply subset_updateall2 | exact START' | exact MDL2 | reflexivity
+      [ exact jrand48_in | apply prog_subset_updateall2 | exact START' | exact MDL2 | reflexivity
       | (unfold s2; reg; reflexivity) | (rewrite S2R; exact OK') ].
   - intros a s t' NC X2. unfold l48_invs, n48_exit in *.
     destruct (N.eqb_spec a 0x15c262) as [->|_]; [exfalso; apply NC; reflexivity|].

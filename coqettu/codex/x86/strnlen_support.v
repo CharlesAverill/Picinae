@@ -8,15 +8,15 @@ Import X86Notations.
 Open Scope N.
 
 Definition strnlen_linked : program := updateall2 strnlen_i386 (updateall2 pc_thunk_bx_i386 memchr_i386).
-Lemma strnlen_linked_caller : strnlen_i386 ⊆2 strnlen_linked.
+Lemma strnlen_linked_caller : prog_subset strnlen_i386 strnlen_linked.
 Proof.
   intros s a insn H. unfold strnlen_linked,updateall2,updateall,strnlen_i386,pc_thunk_bx_i386,memchr_i386 in *.
   destruct a as [|a]; [discriminate|].
   repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try congruence).
 Qed.
-Lemma strnlen_linked_memchr : memchr_i386 ⊆2 strnlen_linked.
+Lemma strnlen_linked_memchr : prog_subset memchr_i386 strnlen_linked.
 Proof. intros s a insn H. unfold strnlen_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
-Lemma strnlen_linked_thunk : pc_thunk_bx_i386 ⊆2 strnlen_linked.
+Lemma strnlen_linked_thunk : prog_subset pc_thunk_bx_i386 strnlen_linked.
 Proof.
   intros s a insn H. unfold strnlen_linked,updateall2,updateall,pc_thunk_bx_i386,memchr_i386 in *.
   destruct a as [|a]; [discriminate|].

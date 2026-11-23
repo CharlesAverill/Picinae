@@ -199,7 +199,7 @@ Proof.
         (wctype_saved_di s0 calls DIBOUND),(wctype_saved_bp s0 calls BPBOUND).
       exists calls. split;[repeat split;first[reflexivity|assumption|lia]|exact RESULT].
 Qed.
-Theorem wctype_correct:forall prog (EXT:wctype_linked ⊆2 prog) s0 (PRE0:wctype_pre s0) t xs
+Theorem wctype_correct:forall prog (EXT:prog_subset wctype_linked prog) s0 (PRE0:wctype_pre s0) t xs
   (ENTRY:startof t xs=(Addr 0x35160,s0)),
   satisfies_all prog (wctype_invs s0) wctype_exit (xs::t).
 Proof.
@@ -211,7 +211,7 @@ Proof.
   - intros xs' t' START. apply wctype_correct_local;[exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
 
-Theorem wctype_returns:forall prog (EXT:wctype_linked ⊆2 prog) s0 (PRE0:wctype_pre s0) t s x s'
+Theorem wctype_returns:forall prog (EXT:prog_subset wctype_linked prog) s0 (PRE0:wctype_pre s0) t s x s'
   (ENTRY:startof t (Addr 0x351d0,s)=(Addr 0x35160,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x351d0,s)::t)) (UT:unterminated wctype_exit t),
   exists value calls,wctype_result s0 value /\ cdecl_returned (wctype_reference s0 calls) value x s' /\

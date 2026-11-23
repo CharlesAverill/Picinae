@@ -14,6 +14,7 @@
             Anthropic, and machine-checked by Rocq. *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
 Open Scope N.
@@ -26,7 +27,7 @@ Definition invs_agree (p1:program) (Invs Invs':trace -> option Prop) (xp:trace -
             | _ => True end -> Invs' t = Invs t.
 
 Theorem nextinv'_pmono_ext:
-  forall p1 p2 Invs Invs' xp (PS: p1 ⊆2 p2)
+  forall p1 p2 Invs Invs' xp (PS: prog_subset p1 p2)
     (SUP: forall a s t, xp ((Addr a,s)::t) = false -> p1 s a = None ->
           Invs ((Addr a,s)::t) = None)
     (AG: invs_agree p1 Invs Invs' xp)
@@ -51,7 +52,7 @@ Proof.
 Qed.
 
 Theorem satisfies_all_pmono_ext:
-  forall p1 p2 Invs Invs' xp xs t (PS: p1 ⊆2 p2)
+  forall p1 p2 Invs Invs' xp xs t (PS: prog_subset p1 p2)
     (SUP: forall a s t, xp ((Addr a,s)::t) = false -> p1 s a = None ->
           Invs ((Addr a,s)::t) = None)
     (AG: invs_agree p1 Invs Invs' xp)
@@ -100,7 +101,7 @@ Definition close_invs (p1:program) (Invs:trace -> option Prop) (t:trace) : optio
    exits are inside its code, and it has no invariant at exceptions. *)
 Theorem call_leaf:
   forall p p1 Invs1 xp1 Invs2 xp2 a1 s1 t1
-    (PS: p1 ⊆2 p)
+    (PS: prog_subset p1 p)
     (SUP: forall a s t, xp2 ((Addr a,s)::t) = false -> p1 s a = None ->
           Invs2 ((Addr a,s)::t) = None)
     (CALLEE: forall t xs', startof t xs' = (Addr a1, s1) ->
@@ -149,7 +150,7 @@ Qed.
    in the shape of Picinae's perform_call. *)
 Theorem call_leaf_ni:
   forall p p1 Invs1 xp1 Invs2 xp2 a1 s1 t1
-    (PS: p1 ⊆2 p)
+    (PS: prog_subset p1 p)
     (SUP: forall a s t, xp2 ((Addr a,s)::t) = false -> p1 s a = None ->
           Invs2 ((Addr a,s)::t) = None)
     (CALLEE: forall t xs', startof t xs' = (Addr a1, s1) ->
@@ -208,9 +209,9 @@ Qed.
 
 (* A union of two programs is contained in any program containing both. *)
 Lemma updateall2_lub {A B C}:
-  forall (f g h: A -> B -> option C), f ⊆2 h -> g ⊆2 h -> updateall2 f g ⊆2 h.
+  forall (f g h: A -> B -> option C), prog_subset f h -> prog_subset g h -> prog_subset (updateall2 f g) h.
 Proof.
-  intros f g h F G. rewrite <- (updateall2_subset g h G). apply updateall2_mono. exact F.
+  intros f g h F G. rewrite <- (updateall2_prog_subset g h G). apply updateall2_prog_mono. exact F.
 Qed.
 
 (* An 8-byte read entirely above the stack frame sees the old memory. *)

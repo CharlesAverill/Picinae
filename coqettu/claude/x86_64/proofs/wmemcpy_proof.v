@@ -98,7 +98,7 @@ Definition wmemcpy_invs (s0:store) (m d src n:N) (t:trace) :=
 
 Theorem wmemcpy_correct:
   forall prog s t s' x' m d src n
-         (WMEMCPY: wmemcpy_amd64 ⊆2 prog)
+         (WMEMCPY: prog_subset wmemcpy_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x13c3f0, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (S: s R_RSI = src) (Nn: s R_RDX = n)

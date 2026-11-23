@@ -51,6 +51,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.strcasestr_amd64 CoqEtTu.programs.strlen_amd64
                CoqEtTu.programs.strncasecmp_amd64 CoqEtTu.programs.tolower_amd64.
 Import X64Notations.
@@ -77,9 +78,9 @@ Proof.
   - apply strcasestr_welltyped.
 Qed.
 
-Lemma strlen_in_cs: strlen_amd64 ⊆2 strcasestr_program.
+Lemma strlen_in_cs: prog_subset strlen_amd64 strcasestr_program.
 Proof.
-  intros s a insn SC. unfold strcasestr_program. apply subset_updateall2.
+  intros s a insn SC. unfold strcasestr_program. apply prog_subset_updateall2.
   unfold strncasecmp_program, updateall2, updateall.
   destruct (tolower_amd64 s a) eqn:T.
   - exfalso. revert SC T. unfold strlen_amd64, tolower_amd64.
@@ -93,10 +94,10 @@ Proof.
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
 Qed.
 
-Lemma ncase_in_cs: strncasecmp_program ⊆2 strcasestr_program.
-Proof. intros s a insn H. unfold strcasestr_program. apply subset_updateall2, subset_updateall2, H. Qed.
+Lemma ncase_in_cs: prog_subset strncasecmp_program strcasestr_program.
+Proof. intros s a insn H. unfold strcasestr_program. apply prog_subset_updateall2, prog_subset_updateall2, H. Qed.
 
-Lemma ncase_in_np: strncasecmp_amd64 ⊆2 strncasecmp_program.
+Lemma ncase_in_np: prog_subset strncasecmp_amd64 strncasecmp_program.
 Proof.
   intros s a insn SC. unfold strncasecmp_program, updateall2, updateall.
   destruct (tolower_amd64 s a) eqn:T; [|exact SC].
@@ -296,8 +297,8 @@ Qed.
 
 Theorem strcasestr_correct:
   forall prog s t s' x' m h n
-         (STRCASESTR: strcasestr_amd64 ⊆2 prog) (STRLEN: strlen_amd64 ⊆2 prog)
-         (STRNCASECMP: strncasecmp_amd64 ⊆2 prog) (TOLOWER: tolower_amd64 ⊆2 prog)
+         (STRCASESTR: prog_subset strcasestr_amd64 prog) (STRLEN: prog_subset strlen_amd64 prog)
+         (STRNCASECMP: prog_subset strncasecmp_amd64 prog) (TOLOWER: prog_subset tolower_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x165949, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (H: s R_RDI = h) (Nd: s R_RSI = n)
@@ -350,7 +351,7 @@ Proof.
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s''] START. apply strlen_correct; first
-        [ apply pf2sub_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
+        [ apply prog_subset_refl | assumption | reflexivity | (unfold s2; reg; assumption) ].
     + intros a s t' NC. unfold strcasestr_invs, strcasestr_exit.
       repeat first
       [ split | reflexivity | (exfalso; apply NC; reflexivity)
@@ -439,7 +440,7 @@ Proof.
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s''] START. apply strncasecmp_correct; first
-        [ apply ncase_in_np | apply subset_updateall2 | reflexivity | assumption
+        [ apply ncase_in_np | apply prog_subset_updateall2 | reflexivity | assumption
         | (unfold s2; reg; first [reflexivity | assumption]) | idtac ].
       rewrite S2R. split.
       * apply sub80_48. apply (nov_shift1 _ (Lh + L + 1)). exact OVh. clear - IL; lia.

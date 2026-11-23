@@ -224,7 +224,7 @@ Definition memchr_invs (s0:store) (m p c n:N) (t:trace) :=
 
 Theorem memchr_correct:
   forall prog s t s' x' m p c n
-         (MEMCHR: memchr_amd64 ⊆2 prog)
+         (MEMCHR: prog_subset memchr_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x123940, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p) (C: s R_RSI = c) (Nn: s R_RDX = n)

@@ -167,7 +167,7 @@ Proof.
 Qed.
 
 
-Theorem memchr_correct:forall prog (EXT:memchr_i386 ⊆2 prog) s0 (PRE0:memchr_pre s0) t xs
+Theorem memchr_correct:forall prog (EXT:prog_subset memchr_i386 prog) s0 (PRE0:memchr_pre s0) t xs
   (ENTRY:startof t xs=(Addr 0x30f00,s0)),
   satisfies_all prog (memchr_invs s0) memchr_exit (xs::t).
 Proof.
@@ -178,7 +178,7 @@ Proof.
   - intros xs' t' START. apply memchr_correct_local;[exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
 
-Theorem memchr_returns:forall prog (EXT:memchr_i386 ⊆2 prog) s0 (PRE0:memchr_pre s0) t s x s'
+Theorem memchr_returns:forall prog (EXT:prog_subset memchr_i386 prog) s0 (PRE0:memchr_pre s0) t s x s'
   (ENTRY:startof t (Addr 0x30fde,s)=(Addr 0x30f00,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x30fde,s)::t)) (UT:unterminated memchr_exit t),
   exists used result,memchr_result s0 result /\

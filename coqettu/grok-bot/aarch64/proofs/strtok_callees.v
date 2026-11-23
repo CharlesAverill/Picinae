@@ -6,6 +6,7 @@
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 From Stdlib Require Import FunctionalExtensionality.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require strtok_armv8 strspn_armv8 strcspn_armv8 memset_armv8.
 From Grok.lib Require Import GrokCommon GrokBits GrokStep GrokStr GrokFrame GrokFill GrokMem GrokCall.
 From Grok.lib Require Import GrokKeep.
@@ -32,7 +33,7 @@ Proof.
     apply strtok_armv8.welltyped.
 Qed.
 
-Lemma cs_contains: strcspn_armv8.strcspn_armv8 ⊆2 strcspn_defs.cs_prog.
+Lemma cs_contains: prog_subset strcspn_armv8.strcspn_armv8 strcspn_defs.cs_prog.
 Proof.
   intros s a insn SC. unfold strcspn_defs.cs_prog, updateall2, updateall, memset_armv8.memset_armv8.
   repeat first
@@ -40,10 +41,10 @@ Proof.
   | match goal with |- context [match ?n with _ => _ end] => is_var n; destruct n end ].
 Qed.
 
-Lemma cs_in_tk: strcspn_defs.cs_prog ⊆2 tk_prog.
-Proof. apply subset_updateall2. Qed.
+Lemma cs_in_tk: prog_subset strcspn_defs.cs_prog tk_prog.
+Proof. apply prog_subset_updateall2. Qed.
 
-Lemma ss_in_tk: strspn_armv8.strspn_armv8 ⊆2 tk_prog.
+Lemma ss_in_tk: prog_subset strspn_armv8.strspn_armv8 tk_prog.
 Proof.
   intros s a i H. unfold tk_prog, updateall2, updateall.
   destruct (strcspn_defs.cs_prog s a) as [i'|] eqn:E.
@@ -53,7 +54,7 @@ Proof.
   - rewrite H. reflexivity.
 Qed.
 
-Lemma tk_in_tk: strtok_armv8.strtok_armv8 ⊆2 tk_prog.
+Lemma tk_in_tk: prog_subset strtok_armv8.strtok_armv8 tk_prog.
 Proof.
   intros s a i H. unfold tk_prog, updateall2, updateall.
   destruct (strcspn_defs.cs_prog s a) as [i'|] eqn:E.
@@ -64,8 +65,8 @@ Proof.
     destruct a as [|q]; [discriminate H|]. repeat (destruct q as [q|q|]; try discriminate H); exact H.
 Qed.
 
-Lemma tk_prog_mono: ∀ prog, strtok_armv8.strtok_armv8 ⊆2 prog -> strspn_armv8.strspn_armv8 ⊆2 prog ->
-  strcspn_armv8.strcspn_armv8 ⊆2 prog -> memset_armv8.memset_armv8 ⊆2 prog -> tk_prog ⊆2 prog.
+Lemma tk_prog_mono: ∀ prog, prog_subset strtok_armv8.strtok_armv8 prog -> prog_subset strspn_armv8.strspn_armv8 prog ->
+  prog_subset strcspn_armv8.strcspn_armv8 prog -> prog_subset memset_armv8.memset_armv8 prog -> prog_subset tk_prog prog.
 Proof.
   intros prog P3 P2 P1 P0 s a insn H. unfold tk_prog, updateall2, updateall in H.
   destruct (strcspn_defs.cs_prog s a) eqn:E0; [inversion H; subst; apply (strcspn_defs.cs_prog_mono prog P1 P0); exact E0|].
@@ -231,7 +232,7 @@ Proof.
     + intros xs1 t1 START. assert (START2: startof t1 xs1 = (Addr 0x15ecf0, s)) by (rewrite START; exact ENTRY). clear START.
       eapply strcspn_proof.strcspn_partial_correctness; try eassumption.
       * exact cs_contains.
-      * apply subset_updateall2.
+      * apply prog_subset_updateall2.
 Qed.
 
 Ltac nrm := repeat match goal with

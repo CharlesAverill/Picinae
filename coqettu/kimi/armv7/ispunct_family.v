@@ -1,5 +1,6 @@
 From Stdlib Require Import NArith.
 Require Import Picinae_armv7.
+From Picinae.coqettu.kimi.armv7 Require Import armv7_prog_subset.
 From Picinae.coqettu.kimi.armv7 Require Import armv7_common isalnum_armv7 isalnum_proof ispunct_armv7.
 Import ARM7Notations.
 Open Scope N.
@@ -7,7 +8,7 @@ Open Scope bool.
 
 Definition ispunct_program : program := updateall2 ispunct_armv7 isalnum_armv7.
 
-Lemma ispunct_program_contains_ispunct : ispunct_armv7 ⊆2 ispunct_program.
+Lemma ispunct_program_contains_ispunct : prog_subset ispunct_armv7 ispunct_program.
 Proof.
   intros s a insn H. unfold ispunct_program, updateall2, updateall, isalnum_armv7.
   repeat first
@@ -15,8 +16,8 @@ Proof.
     | match goal with |- context [match ?n with _ => _ end] => is_var n; destruct n end ].
 Qed.
 
-Lemma ispunct_program_contains_isalnum : isalnum_armv7 ⊆2 ispunct_program.
-Proof. apply subset_updateall2. Qed.
+Lemma ispunct_program_contains_isalnum : prog_subset isalnum_armv7 ispunct_program.
+Proof. apply prog_subset_updateall2. Qed.
 
 Theorem ispunct_program_welltyped : welltyped_prog arm7typctx ispunct_program.
 Proof.

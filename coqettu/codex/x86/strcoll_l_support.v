@@ -8,15 +8,15 @@ Import X86Notations.
 Open Scope N.
 
 Definition strcoll_l_linked : program := updateall2 strcoll_l_i386 (updateall2 pc_thunk_bx_i386 strcmp_i386).
-Lemma strcoll_l_linked_caller : strcoll_l_i386 ⊆2 strcoll_l_linked.
+Lemma strcoll_l_linked_caller : prog_subset strcoll_l_i386 strcoll_l_linked.
 Proof.
   intros s a insn H. unfold strcoll_l_linked,updateall2,updateall,strcoll_l_i386,pc_thunk_bx_i386,strcmp_i386 in *.
   destruct a as [|a]; [discriminate|].
   repeat (destruct a as [a|a|]; cbn in *; try reflexivity; try congruence).
 Qed.
-Lemma strcoll_l_linked_strcmp : strcmp_i386 ⊆2 strcoll_l_linked.
+Lemma strcoll_l_linked_strcmp : prog_subset strcmp_i386 strcoll_l_linked.
 Proof. intros s a insn H. unfold strcoll_l_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
-Lemma strcoll_l_linked_thunk : pc_thunk_bx_i386 ⊆2 strcoll_l_linked.
+Lemma strcoll_l_linked_thunk : prog_subset pc_thunk_bx_i386 strcoll_l_linked.
 Proof.
   intros s a insn H. unfold strcoll_l_linked,updateall2,updateall,pc_thunk_bx_i386,strcmp_i386 in *.
   destruct a as [|a]; [discriminate|].

@@ -102,7 +102,7 @@ Proof. intros. unfold msub. change (2^64) with 18446744073709551616. lia. Qed.
 
 Theorem memrchr_correct:
   forall prog s t s' x' m p c n
-         (MEMRCHR: memrchr_amd64 ⊆2 prog)
+         (MEMRCHR: prog_subset memrchr_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1347a0, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p) (C: s R_RSI = c) (Nn: s R_RDX = n),

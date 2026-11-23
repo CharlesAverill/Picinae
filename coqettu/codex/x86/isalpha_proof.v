@@ -71,7 +71,7 @@ Proof.
 Qed.
 
 Theorem isalpha_correct :
-  forall prog (EXT : isalpha_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset isalpha_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x4eea2, s0)),
   satisfies_all prog (isalpha_invs s0) isalpha_exit (xs :: t).
 Proof.
@@ -90,7 +90,7 @@ Theorem isalpha_preserves_callee_saved : forall v,
 Proof. prove_cdecl_saved. Qed.
 
 Theorem isalpha_returns :
-  forall prog (EXT : isalpha_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset isalpha_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x4eeb5,s) = (Addr 0x4eea2,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x4eeb5,s)::t))
     (UT : unterminated isalpha_exit t),

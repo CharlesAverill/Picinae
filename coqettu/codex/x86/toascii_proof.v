@@ -77,7 +77,7 @@ Proof.
 Qed.
 
 Theorem toascii_correct :
-  forall prog (EXT : toascii_i386 ⊆2 prog) s0 t xs
+  forall prog (EXT : prog_subset toascii_i386 prog) s0 t xs
     (ENTRY : startof t xs = (Addr 0x4f62d, s0)),
   satisfies_all prog (toascii_invs s0) toascii_exit (xs :: t).
 Proof.
@@ -96,7 +96,7 @@ Theorem toascii_preserves_callee_saved : forall v,
 Proof. prove_cdecl_saved. Qed.
 
 Theorem toascii_returns :
-  forall prog (EXT : toascii_i386 ⊆2 prog) s0 t s x s'
+  forall prog (EXT : prog_subset toascii_i386 prog) s0 t s x s'
     (ENTRY : startof t (Addr 0x4f634,s) = (Addr 0x4f62d,s0))
     (XP : exec_prog prog ((x,s')::(Addr 0x4f634,s)::t))
     (UT : unterminated toascii_exit t),

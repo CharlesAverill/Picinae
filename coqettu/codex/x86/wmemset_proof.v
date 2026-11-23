@@ -122,7 +122,7 @@ Proof.
                      +++ exact FILLED.
 Qed.
 
-Theorem wmemset_correct : forall prog (EXT : wmemset_i386 ⊆2 prog)
+Theorem wmemset_correct : forall prog (EXT : prog_subset wmemset_i386 prog)
   s0 (PRE0 : wmemset_pre s0) t xs
   (ENTRY : startof t xs=(Addr 0x47d10,s0)),
   satisfies_all prog (wmemset_invs s0) wmemset_exit (xs::t).
@@ -134,7 +134,7 @@ Proof.
   - intros xs' t' START. apply wmemset_correct_local; [exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
 
-Theorem wmemset_returns : forall prog (EXT : wmemset_i386 ⊆2 prog)
+Theorem wmemset_returns : forall prog (EXT : prog_subset wmemset_i386 prog)
   s0 (PRE0 : wmemset_pre s0) t s x s'
   (ENTRY : startof t (Addr 0x47d30,s)=(Addr 0x47d10,s0))
   (XP : exec_prog prog ((x,s')::(Addr 0x47d30,s)::t))

@@ -261,7 +261,7 @@ Qed.
 Theorem strspn_partial_correctness:
   ∀ prog s sp mem raddr p c Ks Lc t xs'
     (PRE0: ss_pre sp mem p c Ks Lc)
-    (PROG: strspn_armv8.strspn_armv8 ⊆2 prog)
+    (PROG: prog_subset strspn_armv8.strspn_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15f2e8, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)

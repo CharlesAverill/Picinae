@@ -14,7 +14,7 @@ Lemma closed_invs_code : forall own Invs a s t insn,
   own s a=Some insn -> closed_invs own Invs ((Addr a,s)::t)=Invs ((Addr a,s)::t).
 Proof. intros own Invs a s t insn IL. unfold closed_invs. destruct (Invs _); [reflexivity|]. rewrite IL. reflexivity. Qed.
 
-Theorem nextinv_closed_pmono : forall p1 p2 Invs xp (PS:p1 ⊆2 p2)
+Theorem nextinv_closed_pmono : forall p1 p2 Invs xp (PS:prog_subset p1 p2)
   (SUP:forall a s t,xp ((Addr a,s)::t)=false -> p1 s a=None -> Invs ((Addr a,s)::t)=None)
   b t (NI:nextinv' p1 Invs xp b t),
   nextinv' p2 (closed_invs p1 Invs) xp b t.
@@ -34,7 +34,7 @@ Proof.
     + intros. apply IH. eapply STEP. eassumption.
 Qed.
 
-Theorem satisfies_all_closed_pmono : forall p1 p2 Invs xp xs t (PS:p1 ⊆2 p2)
+Theorem satisfies_all_closed_pmono : forall p1 p2 Invs xp xs t (PS:prog_subset p1 p2)
   (SUP:forall a s t,xp ((Addr a,s)::t)=false -> p1 s a=None -> Invs ((Addr a,s)::t)=None)
   (SA:forall xs' t',startof t' xs'=startof t xs -> satisfies_all p1 Invs xp (xs'::t')),
   satisfies_all p2 (closed_invs p1 Invs) xp (xs::t).
@@ -68,7 +68,7 @@ Definition code_supported (own:program) (Invs:trace -> option Prop) (xp:trace ->
     Invs t=None /\ xp t=false.
 
 Theorem may_call_closed : forall own prog caller Inv cxp xp
-  (EXT:own ⊆2 prog) (SUP:code_supported own Inv xp)
+  (EXT:prog_subset own prog) (SUP:code_supported own Inv xp)
   (DIS:forall a s t,own s a<>None -> caller ((Addr a,s)::t)=None /\ cxp ((Addr a,s)::t)=false)
   (HEAD:forall xs t,Inv (xs::t)=Inv (xs::nil))
   (XHEAD:forall xs t,xp (xs::t)=xp (xs::nil)),

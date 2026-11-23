@@ -139,7 +139,7 @@ Proof.
       exists n. split;[exact FIRST|]. split;[repeat split;first[reflexivity|assumption]|exact OUT].
 Qed.
 
-Theorem rindex_correct:forall prog (EXT:rindex_linked ⊆2 prog) s0 (PRE0:rindex_pre s0) t xs
+Theorem rindex_correct:forall prog (EXT:prog_subset rindex_linked prog) s0 (PRE0:rindex_pre s0) t xs
   (ENTRY:startof t xs=(Addr 0x75f1f,s0)),
   satisfies_all prog (rindex_invs s0) rindex_exit (xs::t).
 Proof.
@@ -151,7 +151,7 @@ Proof.
   - intros xs' t' START. apply rindex_correct_local;[exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
 
-Theorem rindex_returns:forall prog (EXT:rindex_linked ⊆2 prog) s0 (PRE0:rindex_pre s0) t s x s'
+Theorem rindex_returns:forall prog (EXT:prog_subset rindex_linked prog) s0 (PRE0:rindex_pre s0) t s x s'
   (ENTRY:startof t (Addr 0x75f3f,s)=(Addr 0x75f1f,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x75f3f,s)::t)) (UT:unterminated rindex_exit t),
   exists value n,first_nul (s0 V_MEM32) (cdecl_arg s0) n /\ strrchr_search s0 n value /\

@@ -51,7 +51,7 @@ Proof. Picinae_typecheck. Qed.
 
 Theorem isblank_l_partial_correctness:
   ∀ prog s sp mem raddr c d t xs'
-    (PW: isblank_l_armv8 ⊆2 prog) (PROG: isblank_armv8 ⊆2 prog)
+    (PW: prog_subset isblank_l_armv8 prog) (PROG: prog_subset isblank_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x11ee4c, s))
     (MDL: models arm8typctx s) (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr) (X0: s R_X0 = c) (X1: s R_X1 = d),
   satisfies_all prog (isblank_invs sp mem raddr c d) (isblank_exits sp mem raddr c d) (xs'::t).

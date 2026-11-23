@@ -83,6 +83,7 @@
 
 From Stdlib Require Import Utf8 NArith ZArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require wcsncat_armv8 wcslen_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokFrame.
 From Grok.proofs Require Import wcscpy_proof wcslen_proof.
@@ -100,10 +101,10 @@ Proof.
     apply wcsncat_armv8.welltyped.
 Qed.
 
-Lemma wcsncat_prog_mono: ∀ prog, wcsncat_armv8.wcsncat_armv8 ⊆2 prog -> wcslen_armv8.wcslen_armv8 ⊆2 prog -> wcsncat_prog ⊆2 prog.
+Lemma wcsncat_prog_mono: ∀ prog, prog_subset wcsncat_armv8.wcsncat_armv8 prog -> prog_subset wcslen_armv8.wcslen_armv8 prog -> prog_subset wcsncat_prog prog.
 Proof.
   intros prog P1 P0. unfold wcsncat_prog.
-  rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+  rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
 Qed.
 
 (* reads disjoint from the 4-byte copy writes of wcpy are unaffected *)
@@ -163,7 +164,7 @@ End Invariants.
 
 Theorem wcslen_correct_in_wcsncat:
   ∀ prog s t xs'
-    (P: wcsncat_prog ⊆2 prog)
+    (P: prog_subset wcsncat_prog prog)
     (ENTRY: startof t xs' = (Addr 0x15fc18, s))
     (MDL: models arm8typctx s),
   ∀ q n Ld K,
@@ -240,7 +241,7 @@ Qed.
 Theorem wcsncat_partial_correctness:
   ∀ prog s sp mem raddr d q n x19 x20 x21 x29 Ld K t xs'
     (PRE0: wcsncat_pre sp mem d q n Ld K)
-    (P1: wcsncat_armv8.wcsncat_armv8 ⊆2 prog) (P0: wcslen_armv8.wcslen_armv8 ⊆2 prog)
+    (P1: prog_subset wcsncat_armv8.wcsncat_armv8 prog) (P0: prog_subset wcslen_armv8.wcslen_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15fcdc, s))
     (MDL: models arm8typctx s)
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr)
@@ -254,7 +255,7 @@ Proof.
   pose proof (MDL R_X21 64 eq_refl) as W21. rewrite X21 in W21. simpl in W21.
   pose proof (MDL R_X29 64 eq_refl) as W29. rewrite X29 in W29. simpl in W29.
   pose proof (MDL R_X30 64 eq_refl) as W30. rewrite X30 in W30. simpl in W30.
-  assert (PP: wcsncat_prog ⊆2 prog) by (apply wcsncat_prog_mono; assumption).
+  assert (PP: prog_subset wcsncat_prog prog) by (apply wcsncat_prog_mono; assumption).
   eapply satisfies_all_pmono with (p1:=wcsncat_prog). exact PP.
     intros a s1 t1 EXIT NOCODE. unfold invs1, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.

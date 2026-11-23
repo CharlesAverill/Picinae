@@ -8,6 +8,7 @@
 From Stdlib Require Import Utf8 NArith Lia List.
 From Stdlib Require Import FunctionalExtensionality.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require strrchr_armv8 memrchr_armv8 strlen_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokCall GrokKeep.
 From Grok.proofs Require Import strlen_proof memrchr_defs strrchr_defs.
@@ -19,18 +20,18 @@ Ltac contains_tac SC :=
   [ exact SC | discriminate SC | (rewrite SC; reflexivity)
   | match goal with |- context [match ?n with _ => _ end] => is_var n; destruct n end ].
 
-Lemma rr_contains2: strrchr_armv8.strrchr_armv8 ⊆2 rr_prog.
+Lemma rr_contains2: prog_subset strrchr_armv8.strrchr_armv8 rr_prog.
 Proof.
   intros s a insn SC. unfold rr_prog, updateall2, updateall, strlen_armv8.strlen_armv8, memrchr_armv8.memrchr_armv8.
   contains_tac SC.
 Qed.
-Lemma rr_contains1: memrchr_armv8.memrchr_armv8 ⊆2 rr_prog.
+Lemma rr_contains1: prog_subset memrchr_armv8.memrchr_armv8 rr_prog.
 Proof.
   intros s a insn SC. unfold rr_prog, updateall2, updateall, strlen_armv8.strlen_armv8.
   contains_tac SC.
 Qed.
-Lemma rr_contains0: strlen_armv8.strlen_armv8 ⊆2 rr_prog.
-Proof. apply subset_updateall2. Qed.
+Lemma rr_contains0: prog_subset strlen_armv8.strlen_armv8 rr_prog.
+Proof. apply prog_subset_updateall2. Qed.
 
 Theorem rr_prog_welltyped: welltyped_prog arm8typctx rr_prog.
 Proof.
@@ -42,12 +43,12 @@ Proof.
     apply strrchr_armv8.welltyped.
 Qed.
 
-Lemma rr_prog_mono: ∀ prog, strrchr_armv8.strrchr_armv8 ⊆2 prog -> memrchr_armv8.memrchr_armv8 ⊆2 prog ->
-  strlen_armv8.strlen_armv8 ⊆2 prog -> rr_prog ⊆2 prog.
+Lemma rr_prog_mono: ∀ prog, prog_subset strrchr_armv8.strrchr_armv8 prog -> prog_subset memrchr_armv8.memrchr_armv8 prog ->
+  prog_subset strlen_armv8.strlen_armv8 prog -> prog_subset rr_prog prog.
 Proof.
   intros prog P2 P1 P0. unfold rr_prog.
-  rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono.
-  rewrite <- (updateall2_subset _ _ P1). apply updateall2_mono. exact P2.
+  rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono.
+  rewrite <- (updateall2_prog_subset _ _ P1). apply updateall2_prog_mono. exact P2.
 Qed.
 
 Lemma strlen_post_addr: ∀ sp mem raddr p s a,
@@ -116,5 +117,5 @@ Proof.
   - apply (satisfies_all_keep _ _ _ R_X19 p rr_noassign_x19 xs' t).
     + match goal with |- snd ?x _ = _ => replace x with (Addr 0x15efa8, s) by (symmetry; exact ENTRY) end. exact X19.
     + intros xs1 t1 START. assert (START2: startof t1 xs1 = (Addr 0x15efa8, s)) by (rewrite START; exact ENTRY). clear START.
-      eapply strlen_partial_correctness; try eassumption. apply pf2sub_refl.
+      eapply strlen_partial_correctness; try eassumption. apply prog_subset_refl.
 Qed.

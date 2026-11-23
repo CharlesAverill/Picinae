@@ -352,7 +352,7 @@ Proof.
         (strncasecmp_saved_si s0 called _ SIB),(strncasecmp_saved_di s0 called _ DIB),(strncasecmp_saved_bp s0 called _ BPB).
       exists called,stop. split;[repeat split;first[reflexivity|assumption|intros;congruence]|exact OUT].
 Qed.
-Theorem strncasecmp_correct:forall prog (EXT:strncasecmp_linked ⊆2 prog) s0 (PRE0:strncasecmp_pre s0) t xs
+Theorem strncasecmp_correct:forall prog (EXT:prog_subset strncasecmp_linked prog) s0 (PRE0:strncasecmp_pre s0) t xs
   (ENTRY:startof t xs=(Addr 0x761b4,s0)),
   satisfies_all prog (strncasecmp_invs s0) strncasecmp_exit (xs::t).
 Proof.
@@ -363,7 +363,7 @@ Proof.
     repeat (destruct a as [a|a|];cbn in *;try reflexivity;try discriminate).
   - intros xs' t' START. apply strncasecmp_correct_local;[exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
-Theorem strncasecmp_returns:forall prog (EXT:strncasecmp_linked ⊆2 prog) s0 (PRE0:strncasecmp_pre s0) t s x s'
+Theorem strncasecmp_returns:forall prog (EXT:prog_subset strncasecmp_linked prog) s0 (PRE0:strncasecmp_pre s0) t s x s'
   (ENTRY:startof t (Addr 0x7625f,s)=(Addr 0x761b4,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x7625f,s)::t)) (UT:unterminated strncasecmp_exit t),
   exists value called stop,strncasecmp_result s0 value /\ strncasecmp_outcome s0 called stop value /\

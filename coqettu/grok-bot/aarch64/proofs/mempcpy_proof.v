@@ -57,6 +57,7 @@
 
 From Stdlib Require Import Utf8 NArith Lia List.
 Require Import Picinae_armv8.
+From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require mempcpy_armv8 memcpy_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokStr GrokFrame GrokFill GrokMem GrokCopy GrokCov.
 From Grok.proofs Require Import memcpy_defs memcpy_mem memcpy_proof.
@@ -73,14 +74,14 @@ Qed.
 
 Theorem mempcpy_partial_correctness:
   ∀ prog s sp mem raddr d src n x29 t xs'
-    (P1: mempcpy_armv8.mempcpy_armv8 ⊆2 prog) (P0: memcpy_armv8.memcpy_armv8 ⊆2 prog)
+    (P1: prog_subset mempcpy_armv8.mempcpy_armv8 prog) (P0: prog_subset memcpy_armv8.memcpy_armv8 prog)
     (ENTRY: startof t xs' = (Addr 0x15e81c, s))
     (MDL: models arm8typctx s) (HPRE: mp_pre sp mem raddr d src n x29 s),
   satisfies_all prog (mp_invs1 sp mem raddr d src n x29) (mp_exits1 sp mem raddr d src n x29) (xs'::t).
 Proof.
   intros.
   eapply satisfies_all_pmono with (p1:=mp_prog).
-    unfold mp_prog. rewrite <- (updateall2_subset _ _ P0). apply updateall2_mono. exact P1.
+    unfold mp_prog. rewrite <- (updateall2_prog_subset _ _ P0). apply updateall2_prog_mono. exact P1.
     intros a s1 t1 EXIT NOCODE. unfold mp_invs1, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.
     clear - MDL HPRE START. rename t1 into t. rename xs1 into xs'. rename START into ENTRY.
@@ -100,7 +101,7 @@ Proof.
   eapply models_after_steps. eassumption. apply mp_prog_welltyped. intro MDL2.
   eapply (perform_call 0). reflexivity.
   intros. eapply memcpy_correct_in_mempcpy.
-  1: exact mp_prog_contains. 1: apply subset_updateall2. 1: exact ENTRY. 1: exact MDL2.
+  1: exact mp_prog_contains. 1: apply prog_subset_updateall2. 1: exact ENTRY. 1: exact MDL2.
   2: reflexivity.
   1: (unfold memcpy_pre, s2; upd_simpl; splits; try reflexivity; try assumption).
   intros.

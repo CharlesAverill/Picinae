@@ -6,6 +6,7 @@
 -R lib Grok.lib
 -R proofs Grok.proofs
 lib/GrokCommon.v
+lib/GrokProgSubset.v
 lib/GrokBits.v
 lib/GrokStep.v
 lib/GrokBitRefl.v

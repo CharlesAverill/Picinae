@@ -152,7 +152,7 @@ Definition isalpha_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isalpha_correct:
   forall prog s t s' x' c
-         (SUB: isalpha_amd64 ⊆2 prog)
+         (SUB: prog_subset isalpha_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1415ae, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isalpha_invs s c) isalpha_exit ((x',s')::t).
@@ -205,7 +205,7 @@ Definition isdigit_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isdigit_correct:
   forall prog s t s' x' c
-         (SUB: isdigit_amd64 ⊆2 prog)
+         (SUB: prog_subset isdigit_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1415f9, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isdigit_invs s c) isdigit_exit ((x',s')::t).
@@ -257,7 +257,7 @@ Definition isalnum_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isalnum_correct:
   forall prog s t s' x' c
-         (SUB: isalnum_amd64 ⊆2 prog)
+         (SUB: prog_subset isalnum_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x141589, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isalnum_invs s c) isalnum_exit ((x',s')::t).
@@ -310,7 +310,7 @@ Definition isupper_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isupper_correct:
   forall prog s t s' x' c
-         (SUB: isupper_amd64 ⊆2 prog)
+         (SUB: prog_subset isupper_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x14167d, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isupper_invs s c) isupper_exit ((x',s')::t).
@@ -362,7 +362,7 @@ Definition islower_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem islower_correct:
   forall prog s t s' x' c
-         (SUB: islower_amd64 ⊆2 prog)
+         (SUB: prog_subset islower_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x14161b, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (islower_invs s c) islower_exit ((x',s')::t).
@@ -414,7 +414,7 @@ Definition isspace_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isspace_correct:
   forall prog s t s' x' c
-         (SUB: isspace_amd64 ⊆2 prog)
+         (SUB: prog_subset isspace_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x141663, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isspace_invs s c) isspace_exit ((x',s')::t).
@@ -466,7 +466,7 @@ Definition isxdigit_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isxdigit_correct:
   forall prog s t s' x' c
-         (SUB: isxdigit_amd64 ⊆2 prog)
+         (SUB: prog_subset isxdigit_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1418fd, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isxdigit_invs s c) isxdigit_exit ((x',s')::t).
@@ -519,7 +519,7 @@ Definition isprint_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isprint_correct:
   forall prog s t s' x' c
-         (SUB: isprint_amd64 ⊆2 prog)
+         (SUB: prog_subset isprint_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x14162c, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isprint_invs s c) isprint_exit ((x',s')::t).
@@ -571,7 +571,7 @@ Definition isgraph_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isgraph_correct:
   forall prog s t s' x' c
-         (SUB: isgraph_amd64 ⊆2 prog)
+         (SUB: prog_subset isgraph_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x14160a, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isgraph_invs s c) isgraph_exit ((x',s')::t).
@@ -623,7 +623,7 @@ Definition iscntrl_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem iscntrl_correct:
   forall prog s t s' x' c
-         (SUB: iscntrl_amd64 ⊆2 prog)
+         (SUB: prog_subset iscntrl_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1415e2, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (iscntrl_invs s c) iscntrl_exit ((x',s')::t).
@@ -675,7 +675,7 @@ Definition isblank_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isblank_correct:
   forall prog s t s' x' c
-         (SUB: isblank_amd64 ⊆2 prog)
+         (SUB: prog_subset isblank_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1415cb, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isblank_invs s c) isblank_exit ((x',s')::t).
@@ -727,7 +727,7 @@ Definition isascii_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem isascii_correct:
   forall prog s t s' x' c
-         (SUB: isascii_amd64 ⊆2 prog)
+         (SUB: prog_subset isascii_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1415c2, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (isascii_invs s c) isascii_exit ((x',s')::t).
@@ -779,7 +779,7 @@ Definition toupper_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem toupper_correct:
   forall prog s t s' x' c
-         (SUB: toupper_amd64 ⊆2 prog)
+         (SUB: prog_subset toupper_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x141938, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (toupper_invs s c) toupper_exit ((x',s')::t).
@@ -837,7 +837,7 @@ Definition tolower_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem tolower_correct:
   forall prog s t s' x' c
-         (SUB: tolower_amd64 ⊆2 prog)
+         (SUB: prog_subset tolower_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x141924, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (tolower_invs s c) tolower_exit ((x',s')::t).
@@ -895,7 +895,7 @@ Definition toascii_invs (s0:store) (c:N) (t:trace) :=
 
 Theorem toascii_correct:
   forall prog s t s' x' c
-         (SUB: toascii_amd64 ⊆2 prog)
+         (SUB: prog_subset toascii_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x14191e, s))
          (MDL: models x64typctx s) (C: s R_RDI = c),
   satisfies_all prog (toascii_invs s c) toascii_exit ((x',s')::t).

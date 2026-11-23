@@ -100,7 +100,7 @@ Proof. intros. apply getmem_mod_l. Qed.
 
 Theorem wcscmp_correct:
   forall prog s t s' x' m l r
-         (WCSCMP: wcscmp_amd64 ⊆2 prog)
+         (WCSCMP: prog_subset wcscmp_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x134b20, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (L: s R_RDI = l) (R: s R_RSI = r),

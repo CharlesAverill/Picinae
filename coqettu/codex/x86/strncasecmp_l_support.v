@@ -8,14 +8,14 @@ From Stdlib Require Import NArith Lia.
 Import X86Notations.
 Open Scope N.
 Definition strncasecmp_l_linked:program:=updateall2 strncasecmp_l_i386 (updateall2 pc_thunk_bx_i386 strncasecmp_linked).
-Lemma strncasecmp_l_linked_caller:strncasecmp_l_i386 ⊆2 strncasecmp_l_linked.
+Lemma strncasecmp_l_linked_caller:prog_subset strncasecmp_l_i386 strncasecmp_l_linked.
 Proof.
   intros s a insn H. unfold strncasecmp_l_linked,strncasecmp_linked,updateall2,updateall,
     strncasecmp_l_i386,strncasecmp_i386,pc_thunk_bx_i386,pc_thunk_ax_i386,tolower_i386 in *.
   destruct a as [|a];[discriminate|].
   repeat (destruct a as [a|a|];cbn in *;try reflexivity;try congruence).
 Qed.
-Lemma strncasecmp_l_linked_callee:strncasecmp_linked ⊆2 strncasecmp_l_linked.
+Lemma strncasecmp_l_linked_callee:prog_subset strncasecmp_linked strncasecmp_l_linked.
 Proof. intros s a insn H. unfold strncasecmp_l_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
 Theorem strncasecmp_l_linked_welltyped:welltyped_prog x86typctx strncasecmp_l_linked.
 Proof.

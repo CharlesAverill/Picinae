@@ -9,7 +9,7 @@ Open Scope bool.
 Definition cfsetspeed_program : program :=
   updateall2 cfsetspeed_armv7 (updateall2 cfsetospeed_armv7 cfsetispeed_armv7).
 
-Lemma cfsetspeed_program_contains_cfsetspeed : cfsetspeed_armv7 ⊆2 cfsetspeed_program.
+Lemma cfsetspeed_program_contains_cfsetspeed : prog_subset cfsetspeed_armv7 cfsetspeed_program.
 Proof.
   intros s a insn H.
   unfold cfsetspeed_program, updateall2, updateall, cfsetospeed_armv7, cfsetispeed_armv7.
@@ -18,7 +18,7 @@ Proof.
     | match goal with |- context [match ?n with _ => _ end] => is_var n; destruct n end ].
 Qed.
 
-Lemma cfsetspeed_program_contains_cfsetospeed : cfsetospeed_armv7 ⊆2 cfsetspeed_program.
+Lemma cfsetspeed_program_contains_cfsetospeed : prog_subset cfsetospeed_armv7 cfsetspeed_program.
 Proof.
   intros s a insn H.
   unfold cfsetspeed_program, updateall2, updateall,
@@ -28,7 +28,7 @@ Proof.
     | match goal with |- context [match ?n with _ => _ end] => is_var n; destruct n end ].
 Qed.
 
-Lemma cfsetspeed_program_contains_cfsetispeed : cfsetispeed_armv7 ⊆2 cfsetspeed_program.
+Lemma cfsetspeed_program_contains_cfsetispeed : prog_subset cfsetispeed_armv7 cfsetspeed_program.
 Proof.
   intros s a insn H.
   unfold cfsetspeed_program, updateall2, updateall,

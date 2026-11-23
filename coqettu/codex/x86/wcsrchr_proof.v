@@ -189,7 +189,7 @@ Proof.
       split;[repeat split;first[reflexivity|assumption]|exact RESULT].
 Qed.
 
-Theorem wcsrchr_correct:forall prog (EXT:wcsrchr_linked ⊆2 prog) s0 (PRE0:wcsrchr_pre s0) t xs
+Theorem wcsrchr_correct:forall prog (EXT:prog_subset wcsrchr_linked prog) s0 (PRE0:wcsrchr_pre s0) t xs
   (ENTRY:startof t xs=(Addr 0x47c30,s0)),
   satisfies_all prog (wcsrchr_invs s0) wcsrchr_exit (xs::t).
 Proof.
@@ -200,7 +200,7 @@ Proof.
     repeat (destruct a as [a|a|];cbn in *;try reflexivity;try discriminate).
   - intros xs' t' START. apply wcsrchr_correct_local;[exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
-Theorem wcsrchr_returns:forall prog (EXT:wcsrchr_linked ⊆2 prog) s0 (PRE0:wcsrchr_pre s0) t s x s'
+Theorem wcsrchr_returns:forall prog (EXT:prog_subset wcsrchr_linked prog) s0 (PRE0:wcsrchr_pre s0) t s x s'
   (ENTRY:startof t (Addr 0x47c72,s)=(Addr 0x47c30,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x47c72,s)::t)) (UT:unterminated wcsrchr_exit t),
   exists value,wcsrchr_result s0 value /\ cdecl_returned (wcsrchr_reference s0) value x s' /\

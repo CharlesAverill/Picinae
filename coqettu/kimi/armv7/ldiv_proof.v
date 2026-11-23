@@ -14,7 +14,7 @@ Open Scope bool.
 Definition ldiv_entry_addr : addr := 0x5a60a.
 
 Theorem ldiv_correct :
-  forall prog (EXT : ldiv_program ⊆2 prog) ps t xs
+  forall prog (EXT : prog_subset ldiv_program prog) ps t xs
     (ENTRY : startof t xs = (Addr ldiv_entry_addr, ps))
     (MDL : models arm7typctx ps)
     (NONZERO : ps R_R2 <> 0),

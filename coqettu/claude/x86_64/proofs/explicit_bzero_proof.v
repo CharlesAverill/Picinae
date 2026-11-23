@@ -44,6 +44,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.explicit_bzero_amd64 CoqEtTu.programs.memset_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -95,7 +96,7 @@ Qed.
 
 Theorem explicit_bzero_correct:
   forall prog s t s' x' m d n
-         (P1: explicit_bzero_amd64 ⊆2 prog) (P2: memset_amd64 ⊆2 prog)
+         (P1: prog_subset explicit_bzero_amd64 prog) (P2: prog_subset memset_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x1658bd, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (D: s R_RDI = d) (Nn: s R_RSI = n) (DF: s R_DF = 0)
@@ -125,13 +126,13 @@ Proof.
   assert (S2M: s2 V_MEM64 = m [Ⓠs0 R_RSP ⊖ 16 := 0x1658cb]) by (unfold s2; reg; first [sreflexivity | (rewrite MEM'; sreflexivity)]).
   assert (S2R: s2 R_RSP = s0 R_RSP ⊖ 16) by (unfold s2; reg; reflexivity).
   eapply (call_leaf_ni ebz_program memset_amd64 _ _ (memset_invs s2 (s2 V_MEM64) d 0 n) memset_exit).
-  - apply subset_updateall2.
+  - apply prog_subset_updateall2.
   - intros a s t' EXIT NOCODE. unfold memset_invs.
     repeat first
     [ reflexivity | discriminate EXIT | discriminate NOCODE
     | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
   - intros t' [x'' s''] START'. apply memset_correct;
-      [ apply pf2sub_refl | exact START' | exact MDL2 | reflexivity
+      [ apply prog_subset_refl | exact START' | exact MDL2 | reflexivity
       | (unfold s2; reg; first [reflexivity | exact D']) | (unfold s2; reg; reflexivity)
       | (unfold s2; reg; first [reflexivity | exact Nn']) | (unfold s2; reg; first [reflexivity | exact DF']) ].
   - intros a s t' NC. unfold ebz_invs, ebz_exit.

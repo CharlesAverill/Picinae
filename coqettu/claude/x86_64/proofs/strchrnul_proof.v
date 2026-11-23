@@ -71,6 +71,7 @@
  *)
 
 Require Import Picinae_amd64.
+Require Import CoqEtTu.lib.x64_prog_subset.
 Require Import CoqEtTu.programs.strchrnul_amd64 CoqEtTu.programs.strlen_amd64.
 Import X64Notations.
 From Stdlib Require Import NArith ZArith Lia List.
@@ -192,7 +193,7 @@ Definition strchrnul_invs (s0:store) (m p c:N) (t:trace) :=
 
 Theorem strchrnul_correct:
   forall prog s t s' x' m p c
-         (STRCHRNUL: strchrnul_amd64 ⊆2 prog) (STRLEN: strlen_amd64 ⊆2 prog)
+         (STRCHRNUL: prog_subset strchrnul_amd64 prog) (STRLEN: prog_subset strlen_amd64 prog)
          (ENTRY: startof t (x',s') = (Addr 0x124140, s))
          (MDL: models x64typctx s)
          (MEM: s V_MEM64 = m) (P: s R_RDI = p) (C: s R_RSI = c)
@@ -202,8 +203,8 @@ Proof.
   intros prog s0 t s' x' m p c STRCHRNUL STRLEN ENTRY MDL MEM P C STK.
   assert (PB: p < 2^64) by (rewrite <- P; apply (MDL R_RDI 64); reflexivity).
   eapply satisfies_all_pmono with (p1:=strchrnul_program).
-    unfold strchrnul_program. rewrite <- (updateall2_subset _ _ STRLEN).
-    apply updateall2_mono. exact STRCHRNUL.
+    unfold strchrnul_program. rewrite <- (updateall2_prog_subset _ _ STRLEN).
+    apply updateall2_prog_mono. exact STRCHRNUL.
     intros a s1 t1 EXIT NOCODE. unfold strchrnul_invs.
     unfold strchrnul_program, updateall2, updateall in NOCODE.
     repeat first
@@ -245,13 +246,13 @@ Proof.
     apply (models_after_steps strchrnul_program _ _ _ _ s2 nil _ s1 t MDL1 strchrnul_program_welltyped).
     intro MDL2.
     eapply (call_leaf_ni strchrnul_program strlen_amd64 _ _ (strlen_invs s2 (s2 V_MEM64) p) strlen_exit).
-    + apply subset_updateall2.
+    + apply prog_subset_updateall2.
     + intros a s t' EXIT NOCODE. unfold strlen_invs.
       repeat first
       [ reflexivity | discriminate EXIT | discriminate NOCODE
       | match goal with |- context [match ?n with _ => _ end] => destruct n end ].
     + intros t' [x' s'] START. apply strlen_correct; first
-        [ assumption | apply pf2sub_refl | reflexivity
+        [ assumption | apply prog_subset_refl | reflexivity
         | (unfold s2; rewrite !update_frame by discriminate; exact RDI) ].
     + intros a s t' NC. unfold strchrnul_invs, strchrnul_exit.
       repeat first
@@ -302,7 +303,7 @@ Proof.
     + exists (k + 1). split. f_equal. lia. split. apply cfree_succ; assumption. fin.
 Qed.
 
-Lemma strchrnul_in_program: strchrnul_amd64 ⊆2 strchrnul_program.
+Lemma strchrnul_in_program: prog_subset strchrnul_amd64 strchrnul_program.
 Proof.
   intros s a insn SC. unfold strchrnul_program, updateall2, updateall.
   destruct (strlen_amd64 s a) eqn:SL; [|exact SC].
@@ -322,5 +323,5 @@ Corollary strchrnul_correct_self:
   satisfies_all strchrnul_program (strchrnul_invs s m p c) strchrnul_exit ((x',s')::t).
 Proof.
   intros. apply strchrnul_correct; try assumption.
-  apply strchrnul_in_program. apply subset_updateall2.
+  apply strchrnul_in_program. apply prog_subset_updateall2.
 Qed.

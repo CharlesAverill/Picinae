@@ -69,7 +69,7 @@ Proof.
         -- apply wide_prefix_advance;[exact PREFIX|rewrite getmem_mod_l;assumption].
 Qed.
 
-Theorem wcslen_correct : forall prog (EXT:wcslen_i386 ⊆2 prog) s0 t xs
+Theorem wcslen_correct : forall prog (EXT:prog_subset wcslen_i386 prog) s0 t xs
   (ENTRY:startof t xs=(Addr 0x47c10,s0)),
   satisfies_all prog (wcslen_invs s0) wcslen_exit (xs::t).
 Proof.
@@ -81,7 +81,7 @@ Proof.
   - intros xs' t' START. apply wcslen_correct_local. rewrite START. exact ENTRY.
 Qed.
 
-Theorem wcslen_returns : forall prog (EXT:wcslen_i386 ⊆2 prog) s0 t s x s'
+Theorem wcslen_returns : forall prog (EXT:prog_subset wcslen_i386 prog) s0 t s x s'
   (ENTRY:startof t (Addr 0x47c2e,s)=(Addr 0x47c10,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x47c2e,s)::t)) (UT:unterminated wcslen_exit t),
   exists result,wcslen_result s0 result /\ cdecl_returned s0 result x s'.

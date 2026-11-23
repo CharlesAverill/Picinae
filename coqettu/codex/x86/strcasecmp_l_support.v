@@ -8,14 +8,14 @@ Import X86Notations.
 Open Scope N.
 
 Definition strcasecmp_l_linked:program:=updateall2 strcasecmp_l_i386 strcasecmp_linked.
-Lemma strcasecmp_l_linked_caller:strcasecmp_l_i386 ⊆2 strcasecmp_l_linked.
+Lemma strcasecmp_l_linked_caller:prog_subset strcasecmp_l_i386 strcasecmp_l_linked.
 Proof.
   intros s a insn H. unfold strcasecmp_l_linked,strcasecmp_linked,updateall2,updateall,
     strcasecmp_l_i386,strcasecmp_i386,pc_thunk_bx_i386,tolower_i386 in *.
   destruct a as [|a];[discriminate|].
   repeat (destruct a as [a|a|];cbn in *;try reflexivity;try congruence).
 Qed.
-Lemma strcasecmp_l_linked_strcasecmp:strcasecmp_linked ⊆2 strcasecmp_l_linked.
+Lemma strcasecmp_l_linked_strcasecmp:prog_subset strcasecmp_linked strcasecmp_l_linked.
 Proof. intros s a insn H. unfold strcasecmp_l_linked,updateall2,updateall. rewrite H. reflexivity. Qed.
 Theorem strcasecmp_l_linked_welltyped:welltyped_prog x86typctx strcasecmp_l_linked.
 Proof.

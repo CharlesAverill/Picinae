@@ -139,7 +139,7 @@ Proof.
       split;[repeat split;first[reflexivity|assumption]|exact OUT].
 Qed.
 
-Theorem strcoll_correct:forall prog (EXT:strcoll_linked ⊆2 prog) s0 (PRE0:strcoll_pre s0) t xs
+Theorem strcoll_correct:forall prog (EXT:prog_subset strcoll_linked prog) s0 (PRE0:strcoll_pre s0) t xs
   (ENTRY:startof t xs=(Addr 0x55300,s0)),
   satisfies_all prog (strcoll_invs s0) strcoll_exit (xs::t).
 Proof.
@@ -151,7 +151,7 @@ Proof.
   - intros xs' t' START. apply strcoll_correct_local;[exact PRE0|]. rewrite START. exact ENTRY.
 Qed.
 
-Theorem strcoll_returns:forall prog (EXT:strcoll_linked ⊆2 prog) s0 (PRE0:strcoll_pre s0) t s x s'
+Theorem strcoll_returns:forall prog (EXT:prog_subset strcoll_linked prog) s0 (PRE0:strcoll_pre s0) t s x s'
   (ENTRY:startof t (Addr 0x55329,s)=(Addr 0x55300,s0))
   (XP:exec_prog prog ((x,s')::(Addr 0x55329,s)::t)) (UT:unterminated strcoll_exit t),
   exists value,strcoll_result s0 value /\ cdecl_returned (strcoll_reference s0) value x s' /\
