@@ -1,0 +1,4276 @@
+--- a/Ghidra/Processors/x86/data/languages/ia.sinc
++++ b/Ghidra/Processors/x86/data/languages/ia.sinc
+@@ -4059,13 +4059,44 @@
+ @endif
+ 
+ define pcodeop swap_bytes;
+-:MOVBE Reg16, m16       is vexMode=0 & opsize=0 & byte=0xf; byte=0x38; byte=0xf0; Reg16 ... & m16  { Reg16 = swap_bytes( m16 ); }
+-:MOVBE Reg32, m32       is vexMode=0 & opsize=1 & mandover=0 & byte=0xf; byte=0x38; byte=0xf0; Reg32 ... & m32  { Reg32 = swap_bytes( m32 ); }
+-:MOVBE m16, Reg16       is vexMode=0 & opsize=0 & byte=0xf; byte=0x38; byte=0xf1; Reg16 ... & m16  { m16 = swap_bytes( Reg16 ); }
+-:MOVBE m32, Reg32       is vexMode=0 & opsize=1 & mandover=0 & byte=0xf; byte=0x38; byte=0xf1; Reg32 ... & m32  { m32 = swap_bytes( Reg32 ); }
++:MOVBE Reg16, m16       is vexMode=0 & opsize=0 & byte=0xf; byte=0x38; byte=0xf0; Reg16 ... & m16
++{
++	# Picinae: explicit p-code (was CALLOTHER swap_bytes).
++	local t_v:2 = m16;
++	Reg16 = ((t_v & 0xff) << 8) | (t_v >> 8);
++}
++:MOVBE Reg32, m32       is vexMode=0 & opsize=1 & mandover=0 & byte=0xf; byte=0x38; byte=0xf0; Reg32 ... & check_Reg32_dest ... & m32
++{
++	# Picinae: explicit p-code (was CALLOTHER swap_bytes).
++	local t_v:4 = m32;
++	Reg32 = ((t_v & 0xff) << 24) | (((t_v >> 8) & 0xff) << 16) | (((t_v >> 16) & 0xff) << 8) | (t_v >> 24);
++	build check_Reg32_dest;
++}
++:MOVBE m16, Reg16       is vexMode=0 & opsize=0 & byte=0xf; byte=0x38; byte=0xf1; Reg16 ... & m16
++{
++	# Picinae: explicit p-code (was CALLOTHER swap_bytes).
++	local t_v:2 = Reg16;
++	m16 = ((t_v & 0xff) << 8) | (t_v >> 8);
++}
++:MOVBE m32, Reg32       is vexMode=0 & opsize=1 & mandover=0 & byte=0xf; byte=0x38; byte=0xf1; Reg32 ... & m32
++{
++	# Picinae: explicit p-code (was CALLOTHER swap_bytes).
++	local t_v:4 = Reg32;
++	m32 = ((t_v & 0xff) << 24) | (((t_v >> 8) & 0xff) << 16) | (((t_v >> 16) & 0xff) << 8) | (t_v >> 24);
++}
+ @ifdef IA64
+-:MOVBE Reg64, m64       is $(LONGMODE_ON) & vexMode=0 & opsize=2 & mandover=0 & byte=0xf; byte=0x38; byte=0xf0; Reg64 ... & m64  { Reg64 = swap_bytes( m64 ); }
+-:MOVBE m64, Reg64       is $(LONGMODE_ON) & vexMode=0 & opsize=2 & mandover=0 & byte=0xf; byte=0x38; byte=0xf1; Reg64 ... & m64  { m64 = swap_bytes( Reg64 ); }
++:MOVBE Reg64, m64       is $(LONGMODE_ON) & vexMode=0 & opsize=2 & mandover=0 & byte=0xf; byte=0x38; byte=0xf0; Reg64 ... & m64
++{
++	# Picinae: explicit p-code (was CALLOTHER swap_bytes).
++	local t_v:8 = m64;
++	Reg64 = ((t_v & 0xff) << 56) | (((t_v >> 8) & 0xff) << 48) | (((t_v >> 16) & 0xff) << 40) | (((t_v >> 24) & 0xff) << 32) | (((t_v >> 32) & 0xff) << 24) | (((t_v >> 40) & 0xff) << 16) | (((t_v >> 48) & 0xff) << 8) | (t_v >> 56);
++}
++:MOVBE m64, Reg64       is $(LONGMODE_ON) & vexMode=0 & opsize=2 & mandover=0 & byte=0xf; byte=0x38; byte=0xf1; Reg64 ... & m64
++{
++	# Picinae: explicit p-code (was CALLOTHER swap_bytes).
++	local t_v:8 = Reg64;
++	m64 = ((t_v & 0xff) << 56) | (((t_v >> 8) & 0xff) << 48) | (((t_v >> 16) & 0xff) << 40) | (((t_v >> 24) & 0xff) << 32) | (((t_v >> 32) & 0xff) << 24) | (((t_v >> 40) & 0xff) << 16) | (((t_v >> 48) & 0xff) << 8) | (t_v >> 56);
++}
+ @endif
+ 
+ 
+@@ -8793,13 +8824,51 @@
+ }
+ 
+ define pcodeop pshufhw;
+-:PSHUFHW        XmmReg1, XmmReg2_m128, imm8     is vexMode=0 & $(PRE_F3) & byte=0x0F; byte=0x70; XmmReg2_m128 & XmmReg1 ...; imm8 { XmmReg1 = pshufhw(XmmReg1, XmmReg2_m128, imm8:8); }
++:PSHUFHW        XmmReg1, XmmReg2_m128, imm8     is vexMode=0 & $(PRE_F3) & byte=0x0F; byte=0x70; XmmReg2_m128 & XmmReg1 ...; imm8 & Order0 & Order1 & Order2 & Order3
++{
++	# Picinae: explicit p-code (was CALLOTHER pshufhw).
++	local t_s:16 = XmmReg2_m128;
++	local t_c0_0:2 = t_s[64,16];
++	local t_c0_1:2 = t_s[80,16];
++	local t_c0_2:2 = t_s[96,16];
++	local t_c0_3:2 = t_s[112,16];
++	shuffle_4(XmmReg1[64,16],Order0,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(XmmReg1[80,16],Order1,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(XmmReg1[96,16],Order2,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(XmmReg1[112,16],Order3,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	XmmReg1[0,64] = t_s[0,64];
++}
+ 
+ define pcodeop pshuflw;
+-:PSHUFLW        XmmReg1, XmmReg2_m128, imm8     is vexMode=0 & $(PRE_F2) & byte=0x0F; byte=0x70; XmmReg2_m128 & XmmReg1 ...; imm8 { XmmReg1 = pshuflw(XmmReg1, XmmReg2_m128, imm8:8); }
++:PSHUFLW        XmmReg1, XmmReg2_m128, imm8     is vexMode=0 & $(PRE_F2) & byte=0x0F; byte=0x70; XmmReg2_m128 & XmmReg1 ...; imm8 & Order0 & Order1 & Order2 & Order3
++{
++	# Picinae: explicit p-code (was CALLOTHER pshuflw).
++	local t_s:16 = XmmReg2_m128;
++	local t_c0_0:2 = t_s[0,16] & 0xffff;
++	local t_c0_1:2 = t_s[16,16];
++	local t_c0_2:2 = t_s[32,16];
++	local t_c0_3:2 = t_s[48,16];
++	shuffle_4(XmmReg1[0,16],Order0,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(XmmReg1[16,16],Order1,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(XmmReg1[32,16],Order2,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(XmmReg1[48,16],Order3,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	XmmReg1[64,64] = t_s[64,64];
++}
+ 
+ define pcodeop pshufw;
+-:PSHUFW         mmxreg1, mmxreg2_m64, imm8       is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x70; mmxreg2_m64 & mmxreg1 ...; imm8 { mmxreg1 = pshufw(mmxreg1, mmxreg2_m64, imm8:8); }
++:PSHUFW         mmxreg1, mmxreg2_m64, imm8       is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x70; mmxreg2_m64 & mmxreg1 ...; imm8 & Order0 & Order1 & Order2 & Order3
++{
++	# Picinae: explicit p-code (was CALLOTHER pshufw).
++	local t_s:8 = mmxreg2_m64;
++	local t_c0_0:2 = t_s[0,16] & 0xffff;
++	local t_c0_1:2 = t_s[16,16];
++	local t_c0_2:2 = t_s[32,16];
++	local t_c0_3:2 = t_s[48,16];
++	shuffle_4(mmxreg1[0,16],Order0,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(mmxreg1[16,16],Order1,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(mmxreg1[32,16],Order2,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(mmxreg1[48,16],Order3,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++}
+ 
+ define pcodeop psignb;
+ :PSIGNB         mmxreg, m64      is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x38; byte=0x08; mmxreg ... & m64                          { mmxreg=psignb(mmxreg,m64); }
+@@ -8838,19 +8907,84 @@
+ }
+ 
+ define pcodeop psllw;
+-:PSLLW          mmxreg, m64      is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xF1; mmxreg ... & m64 ... { mmxreg = psllw(mmxreg, m64); }
+-:PSLLW          mmxreg1, mmxreg2 is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xF1; mmxmod = 3 & mmxreg1 & mmxreg2 { mmxreg1 = psllw(mmxreg1, mmxreg2); }
+-:PSLLW          mmxreg2, imm8    is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x71; mod = 0b11 & reg_opcode=6 & mmxreg2; imm8 { mmxreg2 = psllw(mmxreg2, imm8:8); }
+-
+-:PSLLD          mmxreg, m64      is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xF2; mmxreg ... & m64 ... {
+-  local m:8 = m64;
+-  mmxreg[0,32] = mmxreg[0,32] << m[0,32];
+-  mmxreg[32,32] = mmxreg[32,32] << m[32,32];
+-}
+-
+-:PSLLD          mmxreg1, mmxreg2 is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xF2; mmxmod = 3 & mmxreg1 & mmxreg2 {
+-  mmxreg1[0,32] = mmxreg1[0,32] << mmxreg2[0,32];
+-  mmxreg1[32,32] = mmxreg1[32,32] << mmxreg2[32,32];
++:PSLLW          mmxreg, m64      is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xF1; mmxreg ... & m64 ...
++{
++	# Picinae: explicit p-code (was CALLOTHER psllw).
++	local t_src:8 = mmxreg;
++	local t_cnt:8 = m64;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	mmxreg[0,16] = (t_v0 << t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	mmxreg[16,16] = (t_v1 << t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	mmxreg[32,16] = (t_v2 << t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	mmxreg[48,16] = (t_v3 << t_sh) & t_keep;
++}
++:PSLLW          mmxreg1, mmxreg2 is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xF1; mmxmod = 3 & mmxreg1 & mmxreg2
++{
++	# Picinae: explicit p-code (was CALLOTHER psllw).
++	local t_src:8 = mmxreg1;
++	local t_cnt:8 = mmxreg2;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	mmxreg1[0,16] = (t_v0 << t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	mmxreg1[16,16] = (t_v1 << t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	mmxreg1[32,16] = (t_v2 << t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	mmxreg1[48,16] = (t_v3 << t_sh) & t_keep;
++}
++:PSLLW          mmxreg2, imm8    is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x71; mod = 0b11 & reg_opcode=6 & mmxreg2; imm8
++{
++	# Picinae: explicit p-code (was CALLOTHER psllw).
++	local t_src:8 = mmxreg2;
++	local t_cnt:8 = imm8;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	mmxreg2[0,16] = (t_v0 << t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	mmxreg2[16,16] = (t_v1 << t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	mmxreg2[32,16] = (t_v2 << t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	mmxreg2[48,16] = (t_v3 << t_sh) & t_keep;
++}
++
++:PSLLD          mmxreg, m64      is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xF2; mmxreg ... & m64 ...
++{
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:8 = mmxreg;
++	local t_cnt:8 = m64;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	mmxreg[0,32] = (t_v0 << t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	mmxreg[32,32] = (t_v1 << t_sh) & t_keep;
++}
++
++:PSLLD          mmxreg1, mmxreg2 is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xF2; mmxmod = 3 & mmxreg1 & mmxreg2
++{
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:8 = mmxreg1;
++	local t_cnt:8 = mmxreg2;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	mmxreg1[0,32] = (t_v0 << t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	mmxreg1[32,32] = (t_v1 << t_sh) & t_keep;
+ }
+ 
+ :PSLLD          mmxreg2, imm8    is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x72; mod = 0b11 & reg_opcode=6 & mmxreg2; imm8 {
+@@ -8858,27 +8992,142 @@
+   mmxreg2[32,32] = mmxreg2[32,32] << imm8;
+ }
+ 
+-:PSLLQ          mmxreg, m64      is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xF3; mmxreg ... & m64 ... { mmxreg = mmxreg << m64; }
+-:PSLLQ          mmxreg1, mmxreg2 is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xF3; mmxmod = 3 & mmxreg1 & mmxreg2 { mmxreg1 = mmxreg1 << mmxreg2; }
+-:PSLLQ          mmxreg2, imm8    is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x73; mod = 0b11 & reg_opcode=6 & mmxreg2; imm8 { mmxreg2 = mmxreg2 << imm8:8; }
+-
+-:PSLLW          XmmReg, m128      is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xF1; XmmReg ... & m128 ... { XmmReg = psllw(XmmReg, m128); }
+-:PSLLW          XmmReg1, XmmReg2  is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xF1; xmmmod = 3 & XmmReg1 & XmmReg2 { XmmReg1 = psllw(XmmReg1, XmmReg2); }
+-:PSLLW          XmmReg2, imm8     is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0x71; mod = 0b11 & reg_opcode=6 & XmmReg2; imm8 { XmmReg2 = psllw(XmmReg2, imm8:8); }
+-
+-:PSLLD          XmmReg, m128      is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xF2; XmmReg ... & m128 ... {
+-  local m:16 = m128;
+-  XmmReg[0,32] = XmmReg[0,32] << m[0,32];
+-  XmmReg[32,32] = XmmReg[32,32] << m[32,32];
+-  XmmReg[64,32] = XmmReg[64,32] << m[64,32];
+-  XmmReg[96,32] = XmmReg[96,32] << m[96,32];
++:PSLLQ          mmxreg, m64      is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xF3; mmxreg ... & m64 ...
++{
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:8 = mmxreg;
++	local t_cnt:8 = m64;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	mmxreg = (t_src << t_sh) & t_keep;
++}
++:PSLLQ          mmxreg1, mmxreg2 is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xF3; mmxmod = 3 & mmxreg1 & mmxreg2
++{
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:8 = mmxreg1;
++	local t_cnt:8 = mmxreg2;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	mmxreg1 = (t_src << t_sh) & t_keep;
+ }
++:PSLLQ          mmxreg2, imm8    is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x73; mod = 0b11 & reg_opcode=6 & mmxreg2; imm8 { mmxreg2 = mmxreg2 << imm8:8; }
+ 
+-:PSLLD          XmmReg1, XmmReg2  is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xF2; xmmmod = 3 & XmmReg1 & XmmReg2 {
+-  XmmReg1[0,32] = XmmReg1[0,32] << XmmReg2[0,32];
+-  XmmReg1[32,32] = XmmReg1[32,32] << XmmReg2[32,32];
+-  XmmReg1[64,32] = XmmReg1[64,32] << XmmReg2[64,32];
+-  XmmReg1[96,32] = XmmReg1[96,32] << XmmReg2[96,32];
++:PSLLW          XmmReg, m128      is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xF1; XmmReg ... & m128 ...
++{
++	# Picinae: explicit p-code (was CALLOTHER psllw).
++	local t_src:16 = XmmReg;
++	local t_cs:16 = m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	XmmReg[0,16] = (t_v0 << t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	XmmReg[16,16] = (t_v1 << t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	XmmReg[32,16] = (t_v2 << t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	XmmReg[48,16] = (t_v3 << t_sh) & t_keep;
++	local t_v4:2 = t_src[64,16];
++	XmmReg[64,16] = (t_v4 << t_sh) & t_keep;
++	local t_v5:2 = t_src[80,16];
++	XmmReg[80,16] = (t_v5 << t_sh) & t_keep;
++	local t_v6:2 = t_src[96,16];
++	XmmReg[96,16] = (t_v6 << t_sh) & t_keep;
++	local t_v7:2 = t_src[112,16];
++	XmmReg[112,16] = (t_v7 << t_sh) & t_keep;
++}
++:PSLLW          XmmReg1, XmmReg2  is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xF1; xmmmod = 3 & XmmReg1 & XmmReg2
++{
++	# Picinae: explicit p-code (was CALLOTHER psllw).
++	local t_src:16 = XmmReg1;
++	local t_cs:16 = XmmReg2;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	XmmReg1[0,16] = (t_v0 << t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	XmmReg1[16,16] = (t_v1 << t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	XmmReg1[32,16] = (t_v2 << t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	XmmReg1[48,16] = (t_v3 << t_sh) & t_keep;
++	local t_v4:2 = t_src[64,16];
++	XmmReg1[64,16] = (t_v4 << t_sh) & t_keep;
++	local t_v5:2 = t_src[80,16];
++	XmmReg1[80,16] = (t_v5 << t_sh) & t_keep;
++	local t_v6:2 = t_src[96,16];
++	XmmReg1[96,16] = (t_v6 << t_sh) & t_keep;
++	local t_v7:2 = t_src[112,16];
++	XmmReg1[112,16] = (t_v7 << t_sh) & t_keep;
++}
++:PSLLW          XmmReg2, imm8     is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0x71; mod = 0b11 & reg_opcode=6 & XmmReg2; imm8
++{
++	# Picinae: explicit p-code (was CALLOTHER psllw).
++	local t_src:16 = XmmReg2;
++	local t_cnt:8 = imm8;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	XmmReg2[0,16] = (t_v0 << t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	XmmReg2[16,16] = (t_v1 << t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	XmmReg2[32,16] = (t_v2 << t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	XmmReg2[48,16] = (t_v3 << t_sh) & t_keep;
++	local t_v4:2 = t_src[64,16];
++	XmmReg2[64,16] = (t_v4 << t_sh) & t_keep;
++	local t_v5:2 = t_src[80,16];
++	XmmReg2[80,16] = (t_v5 << t_sh) & t_keep;
++	local t_v6:2 = t_src[96,16];
++	XmmReg2[96,16] = (t_v6 << t_sh) & t_keep;
++	local t_v7:2 = t_src[112,16];
++	XmmReg2[112,16] = (t_v7 << t_sh) & t_keep;
++}
++
++:PSLLD          XmmReg, m128      is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xF2; XmmReg ... & m128 ...
++{
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:16 = XmmReg;
++	local t_cs:16 = m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	XmmReg[0,32] = (t_v0 << t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	XmmReg[32,32] = (t_v1 << t_sh) & t_keep;
++	local t_v2:4 = t_src[64,32];
++	XmmReg[64,32] = (t_v2 << t_sh) & t_keep;
++	local t_v3:4 = t_src[96,32];
++	XmmReg[96,32] = (t_v3 << t_sh) & t_keep;
++}
++
++:PSLLD          XmmReg1, XmmReg2  is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xF2; xmmmod = 3 & XmmReg1 & XmmReg2
++{
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:16 = XmmReg1;
++	local t_cs:16 = XmmReg2;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	XmmReg1[0,32] = (t_v0 << t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	XmmReg1[32,32] = (t_v1 << t_sh) & t_keep;
++	local t_v2:4 = t_src[64,32];
++	XmmReg1[64,32] = (t_v2 << t_sh) & t_keep;
++	local t_v3:4 = t_src[96,32];
++	XmmReg1[96,32] = (t_v3 << t_sh) & t_keep;
+ }
+ 
+ :PSLLD          XmmReg2, imm8     is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0x72; mod = 0b11 & reg_opcode=6 & XmmReg2; imm8 {
+@@ -8888,15 +9137,34 @@
+   XmmReg2[96,32] = XmmReg2[96,32] << imm8;
+ }
+                     
+-:PSLLQ          XmmReg, m128      is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xF3; XmmReg ... & m128 ... {
+-  local m:16 = m128;
+-  XmmReg[0,64] = XmmReg[0,64] << m[0,64];
+-  XmmReg[64,64] = XmmReg[64,64] << m[64,64];
+-}
+-
+-:PSLLQ          XmmReg1, XmmReg2  is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xF3; xmmmod = 3 & XmmReg1 & XmmReg2 {
+-  XmmReg1[0,64] = XmmReg1[0,64] << XmmReg2[0,64];
+-  XmmReg1[64,64] = XmmReg1[64,64] << XmmReg2[64,64];
++:PSLLQ          XmmReg, m128      is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xF3; XmmReg ... & m128 ...
++{
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:16 = XmmReg;
++	local t_cs:16 = m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	local t_v0:8 = t_src[0,64] & 0xffffffffffffffff;
++	XmmReg[0,64] = (t_v0 << t_sh) & t_keep;
++	local t_v1:8 = t_src[64,64];
++	XmmReg[64,64] = (t_v1 << t_sh) & t_keep;
++}
++
++:PSLLQ          XmmReg1, XmmReg2  is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xF3; xmmmod = 3 & XmmReg1 & XmmReg2
++{
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:16 = XmmReg1;
++	local t_cs:16 = XmmReg2;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	local t_v0:8 = t_src[0,64] & 0xffffffffffffffff;
++	XmmReg1[0,64] = (t_v0 << t_sh) & t_keep;
++	local t_v1:8 = t_src[64,64];
++	XmmReg1[64,64] = (t_v1 << t_sh) & t_keep;
+ }
+ 
+ :PSLLQ          XmmReg2, imm8     is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0x73; mod = 0b11 & reg_opcode=6 & XmmReg2; imm8 {
+@@ -8905,22 +9173,89 @@
+ }
+ 
+ define pcodeop psraw;
+-:PSRAW          mmxreg, m64      is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xE1; mmxreg ... & m64 ... { mmxreg = psraw(mmxreg, m64); }
+-:PSRAW          mmxreg1, mmxreg2 is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xE1; mmxmod = 3 & mmxreg1 & mmxreg2 { mmxreg1 = psraw(mmxreg1, mmxreg2); }
+-:PSRAW          mmxreg2, imm8    is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x71; mod = 0b11 & reg_opcode=4 & mmxreg2; imm8 { mmxreg2 = psraw(mmxreg2, imm8:8); }
++:PSRAW          mmxreg, m64      is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xE1; mmxreg ... & m64 ...
++{
++	# Picinae: explicit p-code (was CALLOTHER psraw).
++	local t_src:8 = mmxreg;
++	local t_cnt:8 = m64;
++	local t_big:8 = zext(t_cnt > 15);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 15) & t_bm);
++	local t_sh:2 = t_cl:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	mmxreg[0,16] = t_v0 s>> t_sh;
++	local t_v1:2 = t_src[16,16];
++	mmxreg[16,16] = t_v1 s>> t_sh;
++	local t_v2:2 = t_src[32,16];
++	mmxreg[32,16] = t_v2 s>> t_sh;
++	local t_v3:2 = t_src[48,16];
++	mmxreg[48,16] = t_v3 s>> t_sh;
++}
++:PSRAW          mmxreg1, mmxreg2 is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xE1; mmxmod = 3 & mmxreg1 & mmxreg2
++{
++	# Picinae: explicit p-code (was CALLOTHER psraw).
++	local t_src:8 = mmxreg1;
++	local t_cnt:8 = mmxreg2;
++	local t_big:8 = zext(t_cnt > 15);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 15) & t_bm);
++	local t_sh:2 = t_cl:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	mmxreg1[0,16] = t_v0 s>> t_sh;
++	local t_v1:2 = t_src[16,16];
++	mmxreg1[16,16] = t_v1 s>> t_sh;
++	local t_v2:2 = t_src[32,16];
++	mmxreg1[32,16] = t_v2 s>> t_sh;
++	local t_v3:2 = t_src[48,16];
++	mmxreg1[48,16] = t_v3 s>> t_sh;
++}
++:PSRAW          mmxreg2, imm8    is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x71; mod = 0b11 & reg_opcode=4 & mmxreg2; imm8
++{
++	# Picinae: explicit p-code (was CALLOTHER psraw).
++	local t_src:8 = mmxreg2;
++	local t_cnt:8 = imm8;
++	local t_big:8 = zext(t_cnt > 15);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 15) & t_bm);
++	local t_sh:2 = t_cl:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	mmxreg2[0,16] = t_v0 s>> t_sh;
++	local t_v1:2 = t_src[16,16];
++	mmxreg2[16,16] = t_v1 s>> t_sh;
++	local t_v2:2 = t_src[32,16];
++	mmxreg2[32,16] = t_v2 s>> t_sh;
++	local t_v3:2 = t_src[48,16];
++	mmxreg2[48,16] = t_v3 s>> t_sh;
++}
+                     
+ :PSRAD          mmxreg, m64      is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xE2; mmxreg ... & m64
+ {
+-# a count greater than 31 just clears all the bits
+-    mmxreg[0,32] = mmxreg[0,32] s>> m64;
+-    mmxreg[32,32] = mmxreg[32,32] s>> m64;
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:8 = mmxreg;
++	local t_cnt:8 = m64;
++	local t_big:8 = zext(t_cnt > 31);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 31) & t_bm);
++	local t_sh:4 = t_cl:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	mmxreg[0,32] = t_v0 s>> t_sh;
++	local t_v1:4 = t_src[32,32];
++	mmxreg[32,32] = t_v1 s>> t_sh;
+ }
+ 
+ :PSRAD          mmxreg1, mmxreg2 is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xE2; mmxmod = 3 & mmxreg1 & mmxreg2
+ {
+-# a count greater than 31 just clears all the bits
+-    mmxreg1[0,32] = mmxreg1[0,32] s>> mmxreg2;
+-    mmxreg1[32,32] = mmxreg1[32,32] s>> mmxreg2;
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:8 = mmxreg1;
++	local t_cnt:8 = mmxreg2;
++	local t_big:8 = zext(t_cnt > 31);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 31) & t_bm);
++	local t_sh:4 = t_cl:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	mmxreg1[0,32] = t_v0 s>> t_sh;
++	local t_v1:4 = t_src[32,32];
++	mmxreg1[32,32] = t_v1 s>> t_sh;
+ }
+ 
+ :PSRAD          mmxreg2, imm8    is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x72; mod = 0b11 & reg_opcode=4 & mmxreg2; imm8
+@@ -8930,26 +9265,125 @@
+     mmxreg2[32,32] = mmxreg2[32,32] s>> imm8;
+ }
+ 
+-:PSRAW          XmmReg, m128      is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xE1; XmmReg ... & m128 ... { XmmReg = psraw(XmmReg, m128); }
+-:PSRAW          XmmReg1, XmmReg2  is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xE1; xmmmod = 3 & XmmReg1 & XmmReg2 { XmmReg1 = psraw(XmmReg1, XmmReg2); }
+-:PSRAW          XmmReg2, imm8     is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0x71; mod = 0b11 & reg_opcode=4 & XmmReg2; imm8 { XmmReg2 = psraw(XmmReg2, imm8:8); }
++:PSRAW          XmmReg, m128      is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xE1; XmmReg ... & m128 ...
++{
++	# Picinae: explicit p-code (was CALLOTHER psraw).
++	local t_src:16 = XmmReg;
++	local t_cs:16 = m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_big:8 = zext(t_cnt > 15);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 15) & t_bm);
++	local t_sh:2 = t_cl:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	XmmReg[0,16] = t_v0 s>> t_sh;
++	local t_v1:2 = t_src[16,16];
++	XmmReg[16,16] = t_v1 s>> t_sh;
++	local t_v2:2 = t_src[32,16];
++	XmmReg[32,16] = t_v2 s>> t_sh;
++	local t_v3:2 = t_src[48,16];
++	XmmReg[48,16] = t_v3 s>> t_sh;
++	local t_v4:2 = t_src[64,16];
++	XmmReg[64,16] = t_v4 s>> t_sh;
++	local t_v5:2 = t_src[80,16];
++	XmmReg[80,16] = t_v5 s>> t_sh;
++	local t_v6:2 = t_src[96,16];
++	XmmReg[96,16] = t_v6 s>> t_sh;
++	local t_v7:2 = t_src[112,16];
++	XmmReg[112,16] = t_v7 s>> t_sh;
++}
++:PSRAW          XmmReg1, XmmReg2  is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xE1; xmmmod = 3 & XmmReg1 & XmmReg2
++{
++	# Picinae: explicit p-code (was CALLOTHER psraw).
++	local t_src:16 = XmmReg1;
++	local t_cs:16 = XmmReg2;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_big:8 = zext(t_cnt > 15);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 15) & t_bm);
++	local t_sh:2 = t_cl:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	XmmReg1[0,16] = t_v0 s>> t_sh;
++	local t_v1:2 = t_src[16,16];
++	XmmReg1[16,16] = t_v1 s>> t_sh;
++	local t_v2:2 = t_src[32,16];
++	XmmReg1[32,16] = t_v2 s>> t_sh;
++	local t_v3:2 = t_src[48,16];
++	XmmReg1[48,16] = t_v3 s>> t_sh;
++	local t_v4:2 = t_src[64,16];
++	XmmReg1[64,16] = t_v4 s>> t_sh;
++	local t_v5:2 = t_src[80,16];
++	XmmReg1[80,16] = t_v5 s>> t_sh;
++	local t_v6:2 = t_src[96,16];
++	XmmReg1[96,16] = t_v6 s>> t_sh;
++	local t_v7:2 = t_src[112,16];
++	XmmReg1[112,16] = t_v7 s>> t_sh;
++}
++:PSRAW          XmmReg2, imm8     is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0x71; mod = 0b11 & reg_opcode=4 & XmmReg2; imm8
++{
++	# Picinae: explicit p-code (was CALLOTHER psraw).
++	local t_src:16 = XmmReg2;
++	local t_cnt:8 = imm8;
++	local t_big:8 = zext(t_cnt > 15);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 15) & t_bm);
++	local t_sh:2 = t_cl:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	XmmReg2[0,16] = t_v0 s>> t_sh;
++	local t_v1:2 = t_src[16,16];
++	XmmReg2[16,16] = t_v1 s>> t_sh;
++	local t_v2:2 = t_src[32,16];
++	XmmReg2[32,16] = t_v2 s>> t_sh;
++	local t_v3:2 = t_src[48,16];
++	XmmReg2[48,16] = t_v3 s>> t_sh;
++	local t_v4:2 = t_src[64,16];
++	XmmReg2[64,16] = t_v4 s>> t_sh;
++	local t_v5:2 = t_src[80,16];
++	XmmReg2[80,16] = t_v5 s>> t_sh;
++	local t_v6:2 = t_src[96,16];
++	XmmReg2[96,16] = t_v6 s>> t_sh;
++	local t_v7:2 = t_src[112,16];
++	XmmReg2[112,16] = t_v7 s>> t_sh;
++}
+                     
+ :PSRAD          XmmReg, m128      is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xE2; m128 & XmmReg ...
+ {
+-# a count greater than 31 just clears all the bits
+-    XmmReg[0,32] = XmmReg[0,32] s>> m128;
+-    XmmReg[32,32] = XmmReg[32,32] s>> m128;
+-    XmmReg[64,32] = XmmReg[64,32] s>> m128;
+-    XmmReg[96,32] = XmmReg[96,32] s>> m128;
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:16 = XmmReg;
++	local t_cs:16 = m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_big:8 = zext(t_cnt > 31);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 31) & t_bm);
++	local t_sh:4 = t_cl:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	XmmReg[0,32] = t_v0 s>> t_sh;
++	local t_v1:4 = t_src[32,32];
++	XmmReg[32,32] = t_v1 s>> t_sh;
++	local t_v2:4 = t_src[64,32];
++	XmmReg[64,32] = t_v2 s>> t_sh;
++	local t_v3:4 = t_src[96,32];
++	XmmReg[96,32] = t_v3 s>> t_sh;
+ }
+ 
+ :PSRAD          XmmReg1, XmmReg2  is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xE2; xmmmod = 3 & XmmReg1 & XmmReg2
+ {
+-# a count greater than 31 just clears all the bits
+-    XmmReg1[0,32] = XmmReg1[0,32] s>> XmmReg2;
+-    XmmReg1[32,32] = XmmReg1[32,32] s>> XmmReg2;
+-    XmmReg1[64,32] = XmmReg1[64,32] s>> XmmReg2;
+-    XmmReg1[96,32] = XmmReg1[96,32] s>> XmmReg2;
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:16 = XmmReg1;
++	local t_cs:16 = XmmReg2;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_big:8 = zext(t_cnt > 31);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 31) & t_bm);
++	local t_sh:4 = t_cl:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	XmmReg1[0,32] = t_v0 s>> t_sh;
++	local t_v1:4 = t_src[32,32];
++	XmmReg1[32,32] = t_v1 s>> t_sh;
++	local t_v2:4 = t_src[64,32];
++	XmmReg1[64,32] = t_v2 s>> t_sh;
++	local t_v3:4 = t_src[96,32];
++	XmmReg1[96,32] = t_v3 s>> t_sh;
+ }
+ 
+ :PSRAD          XmmReg2, imm8     is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0x72; mod = 0b11 & reg_opcode=4 & XmmReg2; imm8
+@@ -8969,18 +9403,38 @@
+ 
+ :PSRLW          mmxreg, m64      is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xD1; mmxreg ... & m64 ...
+ {
+-    mmxreg[0,16]  = mmxreg[0,16]  >> m64;
+-    mmxreg[16,16] = mmxreg[16,16] >> m64;
+-    mmxreg[32,16] = mmxreg[32,16] >> m64;
+-    mmxreg[48,16] = mmxreg[48,16] >> m64;
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:8 = mmxreg;
++	local t_cnt:8 = m64;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	mmxreg[0,16] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	mmxreg[16,16] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	mmxreg[32,16] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	mmxreg[48,16] = (t_v3 >> t_sh) & t_keep;
+ }
+ 
+ :PSRLW          mmxreg1, mmxreg2 is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xD1; mmxmod = 3 & mmxreg1 & mmxreg2
+ {
+-    mmxreg1[0,16]  = mmxreg1[0,16]  >> mmxreg2;
+-    mmxreg1[16,16] = mmxreg1[16,16] >> mmxreg2;
+-    mmxreg1[32,16] = mmxreg1[32,16] >> mmxreg2;
+-    mmxreg1[48,16] = mmxreg1[48,16] >> mmxreg2;
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:8 = mmxreg1;
++	local t_cnt:8 = mmxreg2;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	mmxreg1[0,16] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	mmxreg1[16,16] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	mmxreg1[32,16] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	mmxreg1[48,16] = (t_v3 >> t_sh) & t_keep;
+ }
+ 
+ :PSRLW          mmxreg2, imm8    is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x71; mod = 0b11 & reg_opcode=2 & mmxreg2; imm8
+@@ -8993,14 +9447,30 @@
+                     
+ :PSRLD          mmxreg, m64      is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xD2; mmxreg ... & m64 ...
+ {
+-    mmxreg[0,32]  = mmxreg[0,32]  >> m64;
+-    mmxreg[32,32] = mmxreg[32,32] >> m64;
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:8 = mmxreg;
++	local t_cnt:8 = m64;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	mmxreg[0,32] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	mmxreg[32,32] = (t_v1 >> t_sh) & t_keep;
+ }
+ 
+ :PSRLD          mmxreg1, mmxreg2 is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xD2; mmxmod = 3 & mmxreg1 & mmxreg2
+ {
+-    mmxreg1[0,32]  = mmxreg1[0,32]  >> mmxreg2;
+-    mmxreg1[32,32] = mmxreg1[32,32] >> mmxreg2;
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:8 = mmxreg1;
++	local t_cnt:8 = mmxreg2;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	mmxreg1[0,32] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	mmxreg1[32,32] = (t_v1 >> t_sh) & t_keep;
+ }
+ 
+ :PSRLD          mmxreg2, imm8    is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x72; mod = 0b11 & reg_opcode=2 & mmxreg2; imm8
+@@ -9011,12 +9481,24 @@
+ 
+ :PSRLQ          mmxreg, m64      is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xD3; mmxreg ... & m64 ...
+ {
+-    mmxreg = mmxreg >> m64;
+- }
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:8 = mmxreg;
++	local t_cnt:8 = m64;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	mmxreg = (t_src >> t_sh) & t_keep;
++}
+ 
+ :PSRLQ          mmxreg1, mmxreg2 is vexMode=0 &  mandover=0 & byte=0x0F; byte=0xD3; mmxmod = 3 & mmxreg1 & mmxreg2
+ {
+-    mmxreg1 = mmxreg1 >> mmxreg2;
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:8 = mmxreg1;
++	local t_cnt:8 = mmxreg2;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	mmxreg1 = (t_src >> t_sh) & t_keep;
+ }
+ 
+ :PSRLQ          mmxreg2, imm8    is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x73; mod = 0b11 & reg_opcode=2 & mmxreg2; imm8
+@@ -9026,29 +9508,56 @@
+                    
+ :PSRLW          XmmReg, m128      is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xD1; XmmReg ... & m128 ...
+ {
+-    XmmReg[0,16]   = XmmReg[0,16]   >> m128[0,64];
+-    XmmReg[16,16]  = XmmReg[16,16]  >> m128[0,64];
+-    XmmReg[32,16]  = XmmReg[32,16]  >> m128[0,64];
+-    XmmReg[48,16]  = XmmReg[48,16]  >> m128[0,64];
+-    XmmReg[64,16]  = XmmReg[64,16]  >> m128[0,64];
+-    XmmReg[80,16]  = XmmReg[80,16]  >> m128[0,64];
+-    XmmReg[96,16]  = XmmReg[96,16]  >> m128[0,64];
+-    XmmReg[112,16] = XmmReg[112,16] >> m128[0,64];
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:16 = XmmReg;
++	local t_cs:16 = m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	XmmReg[0,16] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	XmmReg[16,16] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	XmmReg[32,16] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	XmmReg[48,16] = (t_v3 >> t_sh) & t_keep;
++	local t_v4:2 = t_src[64,16];
++	XmmReg[64,16] = (t_v4 >> t_sh) & t_keep;
++	local t_v5:2 = t_src[80,16];
++	XmmReg[80,16] = (t_v5 >> t_sh) & t_keep;
++	local t_v6:2 = t_src[96,16];
++	XmmReg[96,16] = (t_v6 >> t_sh) & t_keep;
++	local t_v7:2 = t_src[112,16];
++	XmmReg[112,16] = (t_v7 >> t_sh) & t_keep;
+ }
+ 
+ :PSRLW          XmmReg1, XmmReg2  is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xD1; xmmmod = 3 & XmmReg1 & XmmReg2
+ {
+-    #save this off in case XmmReg1 and XmmReg2 are the same register
+-    local count:8 = XmmReg2[0,64];
+-    
+-    XmmReg1[0,16]   = XmmReg1[0,16]   >> count;
+-    XmmReg1[16,16]  = XmmReg1[16,16]  >> count;
+-    XmmReg1[32,16]  = XmmReg1[32,16]  >> count;
+-    XmmReg1[48,16]  = XmmReg1[48,16]  >> count;
+-    XmmReg1[64,16]  = XmmReg1[64,16]  >> count;
+-    XmmReg1[80,16]  = XmmReg1[80,16]  >> count;
+-    XmmReg1[96,16]  = XmmReg1[96,16]  >> count;
+-    XmmReg1[112,16] = XmmReg1[112,16] >> count;
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:16 = XmmReg1;
++	local t_cs:16 = XmmReg2;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	XmmReg1[0,16] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	XmmReg1[16,16] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	XmmReg1[32,16] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	XmmReg1[48,16] = (t_v3 >> t_sh) & t_keep;
++	local t_v4:2 = t_src[64,16];
++	XmmReg1[64,16] = (t_v4 >> t_sh) & t_keep;
++	local t_v5:2 = t_src[80,16];
++	XmmReg1[80,16] = (t_v5 >> t_sh) & t_keep;
++	local t_v6:2 = t_src[96,16];
++	XmmReg1[96,16] = (t_v6 >> t_sh) & t_keep;
++	local t_v7:2 = t_src[112,16];
++	XmmReg1[112,16] = (t_v7 >> t_sh) & t_keep;
+ }
+ 
+ :PSRLW          XmmReg2, imm8     is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0x71; mod = 0b11 & reg_opcode=2 & XmmReg2; imm8
+@@ -9065,21 +9574,40 @@
+ 
+ :PSRLD          XmmReg, m128      is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xD2; XmmReg ... & m128 ...
+ {
+-    XmmReg[0,32]  = XmmReg[0,32]  >> m128[0,64];
+-    XmmReg[32,32] = XmmReg[32,32] >> m128[0,64];
+-    XmmReg[64,32] = XmmReg[64,32] >> m128[0,64];
+-    XmmReg[96,32] = XmmReg[96,32] >> m128[0,64];
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:16 = XmmReg;
++	local t_cs:16 = m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	XmmReg[0,32] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	XmmReg[32,32] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:4 = t_src[64,32];
++	XmmReg[64,32] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:4 = t_src[96,32];
++	XmmReg[96,32] = (t_v3 >> t_sh) & t_keep;
+ }
+ 
+ :PSRLD          XmmReg1, XmmReg2  is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xD2; xmmmod = 3 & XmmReg1 & XmmReg2
+ {
+-    #save this off in case XmmReg1 and XmmReg2 are the same register
+-    local count = XmmReg2[0,64];
+-    
+-    XmmReg1[0,32]  = XmmReg1[0,32]  >> count;
+-    XmmReg1[32,32] = XmmReg1[32,32] >> count;
+-    XmmReg1[64,32] = XmmReg1[64,32] >> count;
+-    XmmReg1[96,32] = XmmReg1[96,32] >> count;
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:16 = XmmReg1;
++	local t_cs:16 = XmmReg2;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	XmmReg1[0,32] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	XmmReg1[32,32] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:4 = t_src[64,32];
++	XmmReg1[64,32] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:4 = t_src[96,32];
++	XmmReg1[96,32] = (t_v3 >> t_sh) & t_keep;
+ }
+ 
+ :PSRLD          XmmReg2, imm8     is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0x72; mod = 0b11 & reg_opcode=2 & XmmReg2; imm8
+@@ -9092,17 +9620,32 @@
+                     
+ :PSRLQ          XmmReg, m128      is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xD3; XmmReg ... & m128 ...
+ {
+-    XmmReg[0,64]  = XmmReg[0,64]  >> m128[0,64];
+-    XmmReg[64,64] = XmmReg[64,64] >> m128[0,64];
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:16 = XmmReg;
++	local t_cs:16 = m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	local t_v0:8 = t_src[0,64] & 0xffffffffffffffff;
++	XmmReg[0,64] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:8 = t_src[64,64];
++	XmmReg[64,64] = (t_v1 >> t_sh) & t_keep;
+ }
+ 
+ :PSRLQ          XmmReg1, XmmReg2  is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0xD3; xmmmod = 3 & XmmReg1 & XmmReg2
+ {
+-    #save this off in case XmmReg1 and XmmReg2 are the same register
+-    local count = XmmReg2[0,64];
+-    
+-    XmmReg1[0,64]  = XmmReg1[0,64]  >> count;
+-    XmmReg1[64,64] = XmmReg1[64,64] >> count;
++	# Picinae: explicit p-code (was p-code whose shift count was not bits 63:0 of the count operand clamped to the lane width).
++	local t_src:16 = XmmReg1;
++	local t_cs:16 = XmmReg2;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	local t_v0:8 = t_src[0,64] & 0xffffffffffffffff;
++	XmmReg1[0,64] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:8 = t_src[64,64];
++	XmmReg1[64,64] = (t_v1 >> t_sh) & t_keep;
+ }
+ 
+ :PSRLQ          XmmReg2, imm8     is vexMode=0 &  $(PRE_66) & byte=0x0F; byte=0x73; mod = 0b11 & reg_opcode=2 & XmmReg2; imm8
+@@ -10231,7 +10774,11 @@
+ :PACKUSDW XmmReg1, XmmReg2 is vexMode=0 & $(PRE_66) & byte=0x0F; byte=0x38; byte=0x2B; xmmmod=3 & XmmReg1 & XmmReg2 { XmmReg1 = packusdw(XmmReg1, XmmReg2); }
+ 
+ define pcodeop movntdqa;
+-:MOVNTDQA XmmReg, m128     is vexMode=0 & $(PRE_66) & byte=0x0F; byte=0x38; byte=0x2A; XmmReg ... & m128 { XmmReg = movntdqa(XmmReg, m128); }
++:MOVNTDQA XmmReg, m128     is vexMode=0 & $(PRE_66) & byte=0x0F; byte=0x38; byte=0x2A; XmmReg ... & m128
++{
++	# Picinae: explicit p-code (was CALLOTHER movntdqa).
++	XmmReg = m128;
++}
+ 
+ ####
+ ####  SSE4.2 instructions
+--- a/Ghidra/Processors/x86/data/languages/avx.sinc
++++ b/Ghidra/Processors/x86/data/languages/avx.sinc
+@@ -1251,8 +1251,9 @@
+ define pcodeop vmovntdqa_avx ;
+ :VMOVNTDQA XmmReg1, m128 is $(VEX_NONE) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F38) & $(VEX_WIG); byte=0x2A; (XmmReg1 & ZmmReg1) ... & m128
+ {
+-	local tmp:16 = vmovntdqa_avx( m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vmovntdqa_avx).
++	local t_tmp:16 = m128;
++	ZmmReg1 = zext(t_tmp);
+ }
+ 
+ # MOVNTDQ 4-94 PAGE 1214 LINE 63187
+@@ -1272,26 +1273,30 @@
+ define pcodeop vmovntpd_avx ;
+ :VMOVNTPD m128, XmmReg1 is $(VEX_NONE) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG); byte=0x2B; XmmReg1 ... & m128
+ {
+-	m128 = vmovntpd_avx( XmmReg1 );
++	# Picinae: explicit p-code (was CALLOTHER vmovntpd_avx).
++	m128 = XmmReg1;
+ }
+ 
+ # MOVNTPD 4-98 PAGE 1218 LINE 63359
+ :VMOVNTPD m256, YmmReg1 is $(VEX_NONE) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG); byte=0x2B; YmmReg1 ... & m256
+ {
+-	m256 = vmovntpd_avx( YmmReg1 );
++	# Picinae: explicit p-code (was CALLOTHER vmovntpd_avx).
++	m256 = YmmReg1;
+ }
+ 
+ # MOVNTPS 4-100 PAGE 1220 LINE 63441
+ define pcodeop vmovntps_avx ;
+ :VMOVNTPS m128, XmmReg1 is $(VEX_NONE) & $(VEX_L128) & $(VEX_PRE_NONE) & $(VEX_0F) & $(VEX_WIG); byte=0x2B; XmmReg1 ... & m128
+ {
+-	m128 = vmovntps_avx( XmmReg1 );
++	# Picinae: explicit p-code (was CALLOTHER vmovntps_avx).
++	m128 = XmmReg1;
+ }
+ 
+ # MOVNTPS 4-100 PAGE 1220 LINE 63443
+ :VMOVNTPS m256, YmmReg1 is $(VEX_NONE) & $(VEX_L256) & $(VEX_PRE_NONE) & $(VEX_0F) & $(VEX_WIG); byte=0x2B; YmmReg1 ... & m256
+ {
+-	m256 = vmovntps_avx( YmmReg1 );
++	# Picinae: explicit p-code (was CALLOTHER vmovntps_avx).
++	m256 = YmmReg1;
+ }
+ 
+ # MOVQ 4-103 PAGE 1223 LINE 63579
+@@ -1640,8 +1645,12 @@
+ define pcodeop vpandn_avx ;
+ :VPANDN XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0xDF; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpandn_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpandn_avx).
++	local t_a:16 = vexVVVV_XmmReg;
++	local t_b:16 = XmmReg2_m128;
++	local t_na:16 = ~t_a;
++	local t_r:16 = t_na & t_b;
++	ZmmReg1 = zext(t_r);
+ }
+ 
+ # PAVGB/PAVGW 4-230 PAGE 1350 LINE 70085
+@@ -1688,16 +1697,68 @@
+ define pcodeop vpcmpeqw_avx ;
+ :VPCMPEQW XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x75; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpcmpeqw_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpcmpeqw_avx).
++	local t_a:16 = vexVVVV_XmmReg;
++	local t_b:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_x0:2 = t_a[0,16] & 0xffff;
++	local t_y0:2 = t_b[0,16] & 0xffff;
++	local t_e0:2 = zext(t_x0 == t_y0);
++	XmmReg1[0,16] = 0 - t_e0;
++	local t_x1:2 = t_a[16,16];
++	local t_y1:2 = t_b[16,16];
++	local t_e1:2 = zext(t_x1 == t_y1);
++	XmmReg1[16,16] = 0 - t_e1;
++	local t_x2:2 = t_a[32,16];
++	local t_y2:2 = t_b[32,16];
++	local t_e2:2 = zext(t_x2 == t_y2);
++	XmmReg1[32,16] = 0 - t_e2;
++	local t_x3:2 = t_a[48,16];
++	local t_y3:2 = t_b[48,16];
++	local t_e3:2 = zext(t_x3 == t_y3);
++	XmmReg1[48,16] = 0 - t_e3;
++	local t_x4:2 = t_a[64,16];
++	local t_y4:2 = t_b[64,16];
++	local t_e4:2 = zext(t_x4 == t_y4);
++	XmmReg1[64,16] = 0 - t_e4;
++	local t_x5:2 = t_a[80,16];
++	local t_y5:2 = t_b[80,16];
++	local t_e5:2 = zext(t_x5 == t_y5);
++	XmmReg1[80,16] = 0 - t_e5;
++	local t_x6:2 = t_a[96,16];
++	local t_y6:2 = t_b[96,16];
++	local t_e6:2 = zext(t_x6 == t_y6);
++	XmmReg1[96,16] = 0 - t_e6;
++	local t_x7:2 = t_a[112,16];
++	local t_y7:2 = t_b[112,16];
++	local t_e7:2 = zext(t_x7 == t_y7);
++	XmmReg1[112,16] = 0 - t_e7;
+ }
+ 
+ # PCMPEQB/PCMPEQW/PCMPEQD 4-244 PAGE 1364 LINE 70827
+ define pcodeop vpcmpeqd_avx ;
+ :VPCMPEQD XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x76; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpcmpeqd_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpcmpeqd_avx).
++	local t_a:16 = vexVVVV_XmmReg;
++	local t_b:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_x0:4 = t_a[0,32] & 0xffffffff;
++	local t_y0:4 = t_b[0,32] & 0xffffffff;
++	local t_e0:4 = zext(t_x0 == t_y0);
++	XmmReg1[0,32] = 0 - t_e0;
++	local t_x1:4 = t_a[32,32];
++	local t_y1:4 = t_b[32,32];
++	local t_e1:4 = zext(t_x1 == t_y1);
++	XmmReg1[32,32] = 0 - t_e1;
++	local t_x2:4 = t_a[64,32];
++	local t_y2:4 = t_b[64,32];
++	local t_e2:4 = zext(t_x2 == t_y2);
++	XmmReg1[64,32] = 0 - t_e2;
++	local t_x3:4 = t_a[96,32];
++	local t_y3:4 = t_b[96,32];
++	local t_e3:4 = zext(t_x3 == t_y3);
++	XmmReg1[96,32] = 0 - t_e3;
+ }
+ 
+ # PCMPESTRI 4-253 PAGE 1373 LINE 71311
+@@ -1930,72 +1991,558 @@
+ define pcodeop vpmaxsb_avx ;
+ :VPMAXSB XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F38) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x3C; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpmaxsb_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpmaxsb_avx).
++	local t_a:16 = vexVVVV_XmmReg;
++	local t_b:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_x0:1 = t_a[0,8] & 0xff;
++	local t_y0:1 = t_b[0,8] & 0xff;
++	local t_c0:2 = zext(t_x0 s< t_y0);
++	local t_m0:2 = 0 - t_c0;
++	local t_k0:1 = t_m0:1;
++	XmmReg1[0,8] = t_x0 ^ ((t_x0 ^ t_y0) & t_k0);
++	local t_x1:1 = t_a[8,8];
++	local t_y1:1 = t_b[8,8];
++	local t_c1:2 = zext(t_x1 s< t_y1);
++	local t_m1:2 = 0 - t_c1;
++	local t_k1:1 = t_m1:1;
++	XmmReg1[8,8] = t_x1 ^ ((t_x1 ^ t_y1) & t_k1);
++	local t_x2:1 = t_a[16,8];
++	local t_y2:1 = t_b[16,8];
++	local t_c2:2 = zext(t_x2 s< t_y2);
++	local t_m2:2 = 0 - t_c2;
++	local t_k2:1 = t_m2:1;
++	XmmReg1[16,8] = t_x2 ^ ((t_x2 ^ t_y2) & t_k2);
++	local t_x3:1 = t_a[24,8];
++	local t_y3:1 = t_b[24,8];
++	local t_c3:2 = zext(t_x3 s< t_y3);
++	local t_m3:2 = 0 - t_c3;
++	local t_k3:1 = t_m3:1;
++	XmmReg1[24,8] = t_x3 ^ ((t_x3 ^ t_y3) & t_k3);
++	local t_x4:1 = t_a[32,8];
++	local t_y4:1 = t_b[32,8];
++	local t_c4:2 = zext(t_x4 s< t_y4);
++	local t_m4:2 = 0 - t_c4;
++	local t_k4:1 = t_m4:1;
++	XmmReg1[32,8] = t_x4 ^ ((t_x4 ^ t_y4) & t_k4);
++	local t_x5:1 = t_a[40,8];
++	local t_y5:1 = t_b[40,8];
++	local t_c5:2 = zext(t_x5 s< t_y5);
++	local t_m5:2 = 0 - t_c5;
++	local t_k5:1 = t_m5:1;
++	XmmReg1[40,8] = t_x5 ^ ((t_x5 ^ t_y5) & t_k5);
++	local t_x6:1 = t_a[48,8];
++	local t_y6:1 = t_b[48,8];
++	local t_c6:2 = zext(t_x6 s< t_y6);
++	local t_m6:2 = 0 - t_c6;
++	local t_k6:1 = t_m6:1;
++	XmmReg1[48,8] = t_x6 ^ ((t_x6 ^ t_y6) & t_k6);
++	local t_x7:1 = t_a[56,8];
++	local t_y7:1 = t_b[56,8];
++	local t_c7:2 = zext(t_x7 s< t_y7);
++	local t_m7:2 = 0 - t_c7;
++	local t_k7:1 = t_m7:1;
++	XmmReg1[56,8] = t_x7 ^ ((t_x7 ^ t_y7) & t_k7);
++	local t_x8:1 = t_a[64,8];
++	local t_y8:1 = t_b[64,8];
++	local t_c8:2 = zext(t_x8 s< t_y8);
++	local t_m8:2 = 0 - t_c8;
++	local t_k8:1 = t_m8:1;
++	XmmReg1[64,8] = t_x8 ^ ((t_x8 ^ t_y8) & t_k8);
++	local t_x9:1 = t_a[72,8];
++	local t_y9:1 = t_b[72,8];
++	local t_c9:2 = zext(t_x9 s< t_y9);
++	local t_m9:2 = 0 - t_c9;
++	local t_k9:1 = t_m9:1;
++	XmmReg1[72,8] = t_x9 ^ ((t_x9 ^ t_y9) & t_k9);
++	local t_x10:1 = t_a[80,8];
++	local t_y10:1 = t_b[80,8];
++	local t_c10:2 = zext(t_x10 s< t_y10);
++	local t_m10:2 = 0 - t_c10;
++	local t_k10:1 = t_m10:1;
++	XmmReg1[80,8] = t_x10 ^ ((t_x10 ^ t_y10) & t_k10);
++	local t_x11:1 = t_a[88,8];
++	local t_y11:1 = t_b[88,8];
++	local t_c11:2 = zext(t_x11 s< t_y11);
++	local t_m11:2 = 0 - t_c11;
++	local t_k11:1 = t_m11:1;
++	XmmReg1[88,8] = t_x11 ^ ((t_x11 ^ t_y11) & t_k11);
++	local t_x12:1 = t_a[96,8];
++	local t_y12:1 = t_b[96,8];
++	local t_c12:2 = zext(t_x12 s< t_y12);
++	local t_m12:2 = 0 - t_c12;
++	local t_k12:1 = t_m12:1;
++	XmmReg1[96,8] = t_x12 ^ ((t_x12 ^ t_y12) & t_k12);
++	local t_x13:1 = t_a[104,8];
++	local t_y13:1 = t_b[104,8];
++	local t_c13:2 = zext(t_x13 s< t_y13);
++	local t_m13:2 = 0 - t_c13;
++	local t_k13:1 = t_m13:1;
++	XmmReg1[104,8] = t_x13 ^ ((t_x13 ^ t_y13) & t_k13);
++	local t_x14:1 = t_a[112,8];
++	local t_y14:1 = t_b[112,8];
++	local t_c14:2 = zext(t_x14 s< t_y14);
++	local t_m14:2 = 0 - t_c14;
++	local t_k14:1 = t_m14:1;
++	XmmReg1[112,8] = t_x14 ^ ((t_x14 ^ t_y14) & t_k14);
++	local t_x15:1 = t_a[120,8];
++	local t_y15:1 = t_b[120,8];
++	local t_c15:2 = zext(t_x15 s< t_y15);
++	local t_m15:2 = 0 - t_c15;
++	local t_k15:1 = t_m15:1;
++	XmmReg1[120,8] = t_x15 ^ ((t_x15 ^ t_y15) & t_k15);
+ }
+ 
+ # PMAXSB/PMAXSW/PMAXSD/PMAXSQ 4-304 PAGE 1424 LINE 73885
+ define pcodeop vpmaxsw_avx ;
+ :VPMAXSW XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0xEE; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpmaxsw_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpmaxsw_avx).
++	local t_a:16 = vexVVVV_XmmReg;
++	local t_b:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_x0:2 = t_a[0,16] & 0xffff;
++	local t_y0:2 = t_b[0,16] & 0xffff;
++	local t_c0:2 = zext(t_x0 s< t_y0);
++	local t_m0:2 = 0 - t_c0;
++	XmmReg1[0,16] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:2 = t_a[16,16];
++	local t_y1:2 = t_b[16,16];
++	local t_c1:2 = zext(t_x1 s< t_y1);
++	local t_m1:2 = 0 - t_c1;
++	XmmReg1[16,16] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:2 = t_a[32,16];
++	local t_y2:2 = t_b[32,16];
++	local t_c2:2 = zext(t_x2 s< t_y2);
++	local t_m2:2 = 0 - t_c2;
++	XmmReg1[32,16] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:2 = t_a[48,16];
++	local t_y3:2 = t_b[48,16];
++	local t_c3:2 = zext(t_x3 s< t_y3);
++	local t_m3:2 = 0 - t_c3;
++	XmmReg1[48,16] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
++	local t_x4:2 = t_a[64,16];
++	local t_y4:2 = t_b[64,16];
++	local t_c4:2 = zext(t_x4 s< t_y4);
++	local t_m4:2 = 0 - t_c4;
++	XmmReg1[64,16] = t_x4 ^ ((t_x4 ^ t_y4) & t_m4);
++	local t_x5:2 = t_a[80,16];
++	local t_y5:2 = t_b[80,16];
++	local t_c5:2 = zext(t_x5 s< t_y5);
++	local t_m5:2 = 0 - t_c5;
++	XmmReg1[80,16] = t_x5 ^ ((t_x5 ^ t_y5) & t_m5);
++	local t_x6:2 = t_a[96,16];
++	local t_y6:2 = t_b[96,16];
++	local t_c6:2 = zext(t_x6 s< t_y6);
++	local t_m6:2 = 0 - t_c6;
++	XmmReg1[96,16] = t_x6 ^ ((t_x6 ^ t_y6) & t_m6);
++	local t_x7:2 = t_a[112,16];
++	local t_y7:2 = t_b[112,16];
++	local t_c7:2 = zext(t_x7 s< t_y7);
++	local t_m7:2 = 0 - t_c7;
++	XmmReg1[112,16] = t_x7 ^ ((t_x7 ^ t_y7) & t_m7);
+ }
+ 
+ # PMAXSB/PMAXSW/PMAXSD/PMAXSQ 4-304 PAGE 1424 LINE 73888
+ define pcodeop vpmaxsd_avx ;
+ :VPMAXSD XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F38) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x3D; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpmaxsd_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpmaxsd_avx).
++	local t_a:16 = vexVVVV_XmmReg;
++	local t_b:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_x0:4 = t_a[0,32] & 0xffffffff;
++	local t_y0:4 = t_b[0,32] & 0xffffffff;
++	local t_c0:4 = zext(t_x0 s< t_y0);
++	local t_m0:4 = 0 - t_c0;
++	XmmReg1[0,32] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:4 = t_a[32,32];
++	local t_y1:4 = t_b[32,32];
++	local t_c1:4 = zext(t_x1 s< t_y1);
++	local t_m1:4 = 0 - t_c1;
++	XmmReg1[32,32] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:4 = t_a[64,32];
++	local t_y2:4 = t_b[64,32];
++	local t_c2:4 = zext(t_x2 s< t_y2);
++	local t_m2:4 = 0 - t_c2;
++	XmmReg1[64,32] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:4 = t_a[96,32];
++	local t_y3:4 = t_b[96,32];
++	local t_c3:4 = zext(t_x3 s< t_y3);
++	local t_m3:4 = 0 - t_c3;
++	XmmReg1[96,32] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
+ }
+ 
+ # PMAXUB/PMAXUW 4-311 PAGE 1431 LINE 74283
+ define pcodeop vpmaxub_avx ;
+ :VPMAXUB XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & vexVVVV_XmmReg; byte=0xDE; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpmaxub_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpmaxub_avx).
++	local t_a:16 = vexVVVV_XmmReg;
++	local t_b:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_x0:1 = t_a[0,8] & 0xff;
++	local t_y0:1 = t_b[0,8] & 0xff;
++	local t_c0:2 = zext(t_x0 < t_y0);
++	local t_m0:2 = 0 - t_c0;
++	local t_k0:1 = t_m0:1;
++	XmmReg1[0,8] = t_x0 ^ ((t_x0 ^ t_y0) & t_k0);
++	local t_x1:1 = t_a[8,8];
++	local t_y1:1 = t_b[8,8];
++	local t_c1:2 = zext(t_x1 < t_y1);
++	local t_m1:2 = 0 - t_c1;
++	local t_k1:1 = t_m1:1;
++	XmmReg1[8,8] = t_x1 ^ ((t_x1 ^ t_y1) & t_k1);
++	local t_x2:1 = t_a[16,8];
++	local t_y2:1 = t_b[16,8];
++	local t_c2:2 = zext(t_x2 < t_y2);
++	local t_m2:2 = 0 - t_c2;
++	local t_k2:1 = t_m2:1;
++	XmmReg1[16,8] = t_x2 ^ ((t_x2 ^ t_y2) & t_k2);
++	local t_x3:1 = t_a[24,8];
++	local t_y3:1 = t_b[24,8];
++	local t_c3:2 = zext(t_x3 < t_y3);
++	local t_m3:2 = 0 - t_c3;
++	local t_k3:1 = t_m3:1;
++	XmmReg1[24,8] = t_x3 ^ ((t_x3 ^ t_y3) & t_k3);
++	local t_x4:1 = t_a[32,8];
++	local t_y4:1 = t_b[32,8];
++	local t_c4:2 = zext(t_x4 < t_y4);
++	local t_m4:2 = 0 - t_c4;
++	local t_k4:1 = t_m4:1;
++	XmmReg1[32,8] = t_x4 ^ ((t_x4 ^ t_y4) & t_k4);
++	local t_x5:1 = t_a[40,8];
++	local t_y5:1 = t_b[40,8];
++	local t_c5:2 = zext(t_x5 < t_y5);
++	local t_m5:2 = 0 - t_c5;
++	local t_k5:1 = t_m5:1;
++	XmmReg1[40,8] = t_x5 ^ ((t_x5 ^ t_y5) & t_k5);
++	local t_x6:1 = t_a[48,8];
++	local t_y6:1 = t_b[48,8];
++	local t_c6:2 = zext(t_x6 < t_y6);
++	local t_m6:2 = 0 - t_c6;
++	local t_k6:1 = t_m6:1;
++	XmmReg1[48,8] = t_x6 ^ ((t_x6 ^ t_y6) & t_k6);
++	local t_x7:1 = t_a[56,8];
++	local t_y7:1 = t_b[56,8];
++	local t_c7:2 = zext(t_x7 < t_y7);
++	local t_m7:2 = 0 - t_c7;
++	local t_k7:1 = t_m7:1;
++	XmmReg1[56,8] = t_x7 ^ ((t_x7 ^ t_y7) & t_k7);
++	local t_x8:1 = t_a[64,8];
++	local t_y8:1 = t_b[64,8];
++	local t_c8:2 = zext(t_x8 < t_y8);
++	local t_m8:2 = 0 - t_c8;
++	local t_k8:1 = t_m8:1;
++	XmmReg1[64,8] = t_x8 ^ ((t_x8 ^ t_y8) & t_k8);
++	local t_x9:1 = t_a[72,8];
++	local t_y9:1 = t_b[72,8];
++	local t_c9:2 = zext(t_x9 < t_y9);
++	local t_m9:2 = 0 - t_c9;
++	local t_k9:1 = t_m9:1;
++	XmmReg1[72,8] = t_x9 ^ ((t_x9 ^ t_y9) & t_k9);
++	local t_x10:1 = t_a[80,8];
++	local t_y10:1 = t_b[80,8];
++	local t_c10:2 = zext(t_x10 < t_y10);
++	local t_m10:2 = 0 - t_c10;
++	local t_k10:1 = t_m10:1;
++	XmmReg1[80,8] = t_x10 ^ ((t_x10 ^ t_y10) & t_k10);
++	local t_x11:1 = t_a[88,8];
++	local t_y11:1 = t_b[88,8];
++	local t_c11:2 = zext(t_x11 < t_y11);
++	local t_m11:2 = 0 - t_c11;
++	local t_k11:1 = t_m11:1;
++	XmmReg1[88,8] = t_x11 ^ ((t_x11 ^ t_y11) & t_k11);
++	local t_x12:1 = t_a[96,8];
++	local t_y12:1 = t_b[96,8];
++	local t_c12:2 = zext(t_x12 < t_y12);
++	local t_m12:2 = 0 - t_c12;
++	local t_k12:1 = t_m12:1;
++	XmmReg1[96,8] = t_x12 ^ ((t_x12 ^ t_y12) & t_k12);
++	local t_x13:1 = t_a[104,8];
++	local t_y13:1 = t_b[104,8];
++	local t_c13:2 = zext(t_x13 < t_y13);
++	local t_m13:2 = 0 - t_c13;
++	local t_k13:1 = t_m13:1;
++	XmmReg1[104,8] = t_x13 ^ ((t_x13 ^ t_y13) & t_k13);
++	local t_x14:1 = t_a[112,8];
++	local t_y14:1 = t_b[112,8];
++	local t_c14:2 = zext(t_x14 < t_y14);
++	local t_m14:2 = 0 - t_c14;
++	local t_k14:1 = t_m14:1;
++	XmmReg1[112,8] = t_x14 ^ ((t_x14 ^ t_y14) & t_k14);
++	local t_x15:1 = t_a[120,8];
++	local t_y15:1 = t_b[120,8];
++	local t_c15:2 = zext(t_x15 < t_y15);
++	local t_m15:2 = 0 - t_c15;
++	local t_k15:1 = t_m15:1;
++	XmmReg1[120,8] = t_x15 ^ ((t_x15 ^ t_y15) & t_k15);
+ }
+ 
+ # PMAXUB/PMAXUW 4-311 PAGE 1431 LINE 74286
+ define pcodeop vpmaxuw_avx ;
+ :VPMAXUW XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F38) & vexVVVV_XmmReg; byte=0x3E; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpmaxuw_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpmaxuw_avx).
++	local t_a:16 = vexVVVV_XmmReg;
++	local t_b:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_x0:2 = t_a[0,16] & 0xffff;
++	local t_y0:2 = t_b[0,16] & 0xffff;
++	local t_c0:2 = zext(t_x0 < t_y0);
++	local t_m0:2 = 0 - t_c0;
++	XmmReg1[0,16] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:2 = t_a[16,16];
++	local t_y1:2 = t_b[16,16];
++	local t_c1:2 = zext(t_x1 < t_y1);
++	local t_m1:2 = 0 - t_c1;
++	XmmReg1[16,16] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:2 = t_a[32,16];
++	local t_y2:2 = t_b[32,16];
++	local t_c2:2 = zext(t_x2 < t_y2);
++	local t_m2:2 = 0 - t_c2;
++	XmmReg1[32,16] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:2 = t_a[48,16];
++	local t_y3:2 = t_b[48,16];
++	local t_c3:2 = zext(t_x3 < t_y3);
++	local t_m3:2 = 0 - t_c3;
++	XmmReg1[48,16] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
++	local t_x4:2 = t_a[64,16];
++	local t_y4:2 = t_b[64,16];
++	local t_c4:2 = zext(t_x4 < t_y4);
++	local t_m4:2 = 0 - t_c4;
++	XmmReg1[64,16] = t_x4 ^ ((t_x4 ^ t_y4) & t_m4);
++	local t_x5:2 = t_a[80,16];
++	local t_y5:2 = t_b[80,16];
++	local t_c5:2 = zext(t_x5 < t_y5);
++	local t_m5:2 = 0 - t_c5;
++	XmmReg1[80,16] = t_x5 ^ ((t_x5 ^ t_y5) & t_m5);
++	local t_x6:2 = t_a[96,16];
++	local t_y6:2 = t_b[96,16];
++	local t_c6:2 = zext(t_x6 < t_y6);
++	local t_m6:2 = 0 - t_c6;
++	XmmReg1[96,16] = t_x6 ^ ((t_x6 ^ t_y6) & t_m6);
++	local t_x7:2 = t_a[112,16];
++	local t_y7:2 = t_b[112,16];
++	local t_c7:2 = zext(t_x7 < t_y7);
++	local t_m7:2 = 0 - t_c7;
++	XmmReg1[112,16] = t_x7 ^ ((t_x7 ^ t_y7) & t_m7);
+ }
+ 
+ # PMAXUD/PMAXUQ 4-316 PAGE 1436 LINE 74534
+ define pcodeop vpmaxud_avx ;
+ :VPMAXUD XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F38) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x3F; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpmaxud_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpmaxud_avx).
++	local t_a:16 = vexVVVV_XmmReg;
++	local t_b:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_x0:4 = t_a[0,32] & 0xffffffff;
++	local t_y0:4 = t_b[0,32] & 0xffffffff;
++	local t_c0:4 = zext(t_x0 < t_y0);
++	local t_m0:4 = 0 - t_c0;
++	XmmReg1[0,32] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:4 = t_a[32,32];
++	local t_y1:4 = t_b[32,32];
++	local t_c1:4 = zext(t_x1 < t_y1);
++	local t_m1:4 = 0 - t_c1;
++	XmmReg1[32,32] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:4 = t_a[64,32];
++	local t_y2:4 = t_b[64,32];
++	local t_c2:4 = zext(t_x2 < t_y2);
++	local t_m2:4 = 0 - t_c2;
++	XmmReg1[64,32] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:4 = t_a[96,32];
++	local t_y3:4 = t_b[96,32];
++	local t_c3:4 = zext(t_x3 < t_y3);
++	local t_m3:4 = 0 - t_c3;
++	XmmReg1[96,32] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
+ }
+ 
+ # PMINSB/PMINSW 4-320 PAGE 1440 LINE 74736
+ define pcodeop vpminsb_avx ;
+ :VPMINSB XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F38) & vexVVVV_XmmReg; byte=0x38; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpminsb_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpminsb_avx).
++	local t_a:16 = vexVVVV_XmmReg;
++	local t_b:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_x0:1 = t_a[0,8] & 0xff;
++	local t_y0:1 = t_b[0,8] & 0xff;
++	local t_c0:2 = zext(t_y0 s< t_x0);
++	local t_m0:2 = 0 - t_c0;
++	local t_k0:1 = t_m0:1;
++	XmmReg1[0,8] = t_x0 ^ ((t_x0 ^ t_y0) & t_k0);
++	local t_x1:1 = t_a[8,8];
++	local t_y1:1 = t_b[8,8];
++	local t_c1:2 = zext(t_y1 s< t_x1);
++	local t_m1:2 = 0 - t_c1;
++	local t_k1:1 = t_m1:1;
++	XmmReg1[8,8] = t_x1 ^ ((t_x1 ^ t_y1) & t_k1);
++	local t_x2:1 = t_a[16,8];
++	local t_y2:1 = t_b[16,8];
++	local t_c2:2 = zext(t_y2 s< t_x2);
++	local t_m2:2 = 0 - t_c2;
++	local t_k2:1 = t_m2:1;
++	XmmReg1[16,8] = t_x2 ^ ((t_x2 ^ t_y2) & t_k2);
++	local t_x3:1 = t_a[24,8];
++	local t_y3:1 = t_b[24,8];
++	local t_c3:2 = zext(t_y3 s< t_x3);
++	local t_m3:2 = 0 - t_c3;
++	local t_k3:1 = t_m3:1;
++	XmmReg1[24,8] = t_x3 ^ ((t_x3 ^ t_y3) & t_k3);
++	local t_x4:1 = t_a[32,8];
++	local t_y4:1 = t_b[32,8];
++	local t_c4:2 = zext(t_y4 s< t_x4);
++	local t_m4:2 = 0 - t_c4;
++	local t_k4:1 = t_m4:1;
++	XmmReg1[32,8] = t_x4 ^ ((t_x4 ^ t_y4) & t_k4);
++	local t_x5:1 = t_a[40,8];
++	local t_y5:1 = t_b[40,8];
++	local t_c5:2 = zext(t_y5 s< t_x5);
++	local t_m5:2 = 0 - t_c5;
++	local t_k5:1 = t_m5:1;
++	XmmReg1[40,8] = t_x5 ^ ((t_x5 ^ t_y5) & t_k5);
++	local t_x6:1 = t_a[48,8];
++	local t_y6:1 = t_b[48,8];
++	local t_c6:2 = zext(t_y6 s< t_x6);
++	local t_m6:2 = 0 - t_c6;
++	local t_k6:1 = t_m6:1;
++	XmmReg1[48,8] = t_x6 ^ ((t_x6 ^ t_y6) & t_k6);
++	local t_x7:1 = t_a[56,8];
++	local t_y7:1 = t_b[56,8];
++	local t_c7:2 = zext(t_y7 s< t_x7);
++	local t_m7:2 = 0 - t_c7;
++	local t_k7:1 = t_m7:1;
++	XmmReg1[56,8] = t_x7 ^ ((t_x7 ^ t_y7) & t_k7);
++	local t_x8:1 = t_a[64,8];
++	local t_y8:1 = t_b[64,8];
++	local t_c8:2 = zext(t_y8 s< t_x8);
++	local t_m8:2 = 0 - t_c8;
++	local t_k8:1 = t_m8:1;
++	XmmReg1[64,8] = t_x8 ^ ((t_x8 ^ t_y8) & t_k8);
++	local t_x9:1 = t_a[72,8];
++	local t_y9:1 = t_b[72,8];
++	local t_c9:2 = zext(t_y9 s< t_x9);
++	local t_m9:2 = 0 - t_c9;
++	local t_k9:1 = t_m9:1;
++	XmmReg1[72,8] = t_x9 ^ ((t_x9 ^ t_y9) & t_k9);
++	local t_x10:1 = t_a[80,8];
++	local t_y10:1 = t_b[80,8];
++	local t_c10:2 = zext(t_y10 s< t_x10);
++	local t_m10:2 = 0 - t_c10;
++	local t_k10:1 = t_m10:1;
++	XmmReg1[80,8] = t_x10 ^ ((t_x10 ^ t_y10) & t_k10);
++	local t_x11:1 = t_a[88,8];
++	local t_y11:1 = t_b[88,8];
++	local t_c11:2 = zext(t_y11 s< t_x11);
++	local t_m11:2 = 0 - t_c11;
++	local t_k11:1 = t_m11:1;
++	XmmReg1[88,8] = t_x11 ^ ((t_x11 ^ t_y11) & t_k11);
++	local t_x12:1 = t_a[96,8];
++	local t_y12:1 = t_b[96,8];
++	local t_c12:2 = zext(t_y12 s< t_x12);
++	local t_m12:2 = 0 - t_c12;
++	local t_k12:1 = t_m12:1;
++	XmmReg1[96,8] = t_x12 ^ ((t_x12 ^ t_y12) & t_k12);
++	local t_x13:1 = t_a[104,8];
++	local t_y13:1 = t_b[104,8];
++	local t_c13:2 = zext(t_y13 s< t_x13);
++	local t_m13:2 = 0 - t_c13;
++	local t_k13:1 = t_m13:1;
++	XmmReg1[104,8] = t_x13 ^ ((t_x13 ^ t_y13) & t_k13);
++	local t_x14:1 = t_a[112,8];
++	local t_y14:1 = t_b[112,8];
++	local t_c14:2 = zext(t_y14 s< t_x14);
++	local t_m14:2 = 0 - t_c14;
++	local t_k14:1 = t_m14:1;
++	XmmReg1[112,8] = t_x14 ^ ((t_x14 ^ t_y14) & t_k14);
++	local t_x15:1 = t_a[120,8];
++	local t_y15:1 = t_b[120,8];
++	local t_c15:2 = zext(t_y15 s< t_x15);
++	local t_m15:2 = 0 - t_c15;
++	local t_k15:1 = t_m15:1;
++	XmmReg1[120,8] = t_x15 ^ ((t_x15 ^ t_y15) & t_k15);
+ }
+ 
+ # PMINSB/PMINSW 4-320 PAGE 1440 LINE 74739
+ define pcodeop vpminsw_avx ;
+ :VPMINSW XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & vexVVVV_XmmReg; byte=0xEA; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpminsw_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpminsw_avx).
++	local t_a:16 = vexVVVV_XmmReg;
++	local t_b:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_x0:2 = t_a[0,16] & 0xffff;
++	local t_y0:2 = t_b[0,16] & 0xffff;
++	local t_c0:2 = zext(t_y0 s< t_x0);
++	local t_m0:2 = 0 - t_c0;
++	XmmReg1[0,16] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:2 = t_a[16,16];
++	local t_y1:2 = t_b[16,16];
++	local t_c1:2 = zext(t_y1 s< t_x1);
++	local t_m1:2 = 0 - t_c1;
++	XmmReg1[16,16] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:2 = t_a[32,16];
++	local t_y2:2 = t_b[32,16];
++	local t_c2:2 = zext(t_y2 s< t_x2);
++	local t_m2:2 = 0 - t_c2;
++	XmmReg1[32,16] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:2 = t_a[48,16];
++	local t_y3:2 = t_b[48,16];
++	local t_c3:2 = zext(t_y3 s< t_x3);
++	local t_m3:2 = 0 - t_c3;
++	XmmReg1[48,16] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
++	local t_x4:2 = t_a[64,16];
++	local t_y4:2 = t_b[64,16];
++	local t_c4:2 = zext(t_y4 s< t_x4);
++	local t_m4:2 = 0 - t_c4;
++	XmmReg1[64,16] = t_x4 ^ ((t_x4 ^ t_y4) & t_m4);
++	local t_x5:2 = t_a[80,16];
++	local t_y5:2 = t_b[80,16];
++	local t_c5:2 = zext(t_y5 s< t_x5);
++	local t_m5:2 = 0 - t_c5;
++	XmmReg1[80,16] = t_x5 ^ ((t_x5 ^ t_y5) & t_m5);
++	local t_x6:2 = t_a[96,16];
++	local t_y6:2 = t_b[96,16];
++	local t_c6:2 = zext(t_y6 s< t_x6);
++	local t_m6:2 = 0 - t_c6;
++	XmmReg1[96,16] = t_x6 ^ ((t_x6 ^ t_y6) & t_m6);
++	local t_x7:2 = t_a[112,16];
++	local t_y7:2 = t_b[112,16];
++	local t_c7:2 = zext(t_y7 s< t_x7);
++	local t_m7:2 = 0 - t_c7;
++	XmmReg1[112,16] = t_x7 ^ ((t_x7 ^ t_y7) & t_m7);
+ }
+ 
+ # PMINSD/PMINSQ 4-325 PAGE 1445 LINE 74989
+ define pcodeop vpminsd_avx ;
+ :VPMINSD XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F38) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x39; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpminsd_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpminsd_avx).
++	local t_a:16 = vexVVVV_XmmReg;
++	local t_b:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_x0:4 = t_a[0,32] & 0xffffffff;
++	local t_y0:4 = t_b[0,32] & 0xffffffff;
++	local t_c0:4 = zext(t_y0 s< t_x0);
++	local t_m0:4 = 0 - t_c0;
++	XmmReg1[0,32] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:4 = t_a[32,32];
++	local t_y1:4 = t_b[32,32];
++	local t_c1:4 = zext(t_y1 s< t_x1);
++	local t_m1:4 = 0 - t_c1;
++	XmmReg1[32,32] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:4 = t_a[64,32];
++	local t_y2:4 = t_b[64,32];
++	local t_c2:4 = zext(t_y2 s< t_x2);
++	local t_m2:4 = 0 - t_c2;
++	XmmReg1[64,32] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:4 = t_a[96,32];
++	local t_y3:4 = t_b[96,32];
++	local t_c3:4 = zext(t_y3 s< t_x3);
++	local t_m3:4 = 0 - t_c3;
++	XmmReg1[96,32] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
+ }
+ 
+ # PMINUB/PMINUW 4-329 PAGE 1449 LINE 75195
+@@ -2010,16 +2557,80 @@
+ define pcodeop vpminuw_avx ;
+ :VPMINUW XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F38) & vexVVVV_XmmReg; byte=0x3A; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpminuw_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpminuw_avx).
++	local t_a:16 = vexVVVV_XmmReg;
++	local t_b:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_x0:2 = t_a[0,16] & 0xffff;
++	local t_y0:2 = t_b[0,16] & 0xffff;
++	local t_c0:2 = zext(t_y0 < t_x0);
++	local t_m0:2 = 0 - t_c0;
++	XmmReg1[0,16] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:2 = t_a[16,16];
++	local t_y1:2 = t_b[16,16];
++	local t_c1:2 = zext(t_y1 < t_x1);
++	local t_m1:2 = 0 - t_c1;
++	XmmReg1[16,16] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:2 = t_a[32,16];
++	local t_y2:2 = t_b[32,16];
++	local t_c2:2 = zext(t_y2 < t_x2);
++	local t_m2:2 = 0 - t_c2;
++	XmmReg1[32,16] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:2 = t_a[48,16];
++	local t_y3:2 = t_b[48,16];
++	local t_c3:2 = zext(t_y3 < t_x3);
++	local t_m3:2 = 0 - t_c3;
++	XmmReg1[48,16] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
++	local t_x4:2 = t_a[64,16];
++	local t_y4:2 = t_b[64,16];
++	local t_c4:2 = zext(t_y4 < t_x4);
++	local t_m4:2 = 0 - t_c4;
++	XmmReg1[64,16] = t_x4 ^ ((t_x4 ^ t_y4) & t_m4);
++	local t_x5:2 = t_a[80,16];
++	local t_y5:2 = t_b[80,16];
++	local t_c5:2 = zext(t_y5 < t_x5);
++	local t_m5:2 = 0 - t_c5;
++	XmmReg1[80,16] = t_x5 ^ ((t_x5 ^ t_y5) & t_m5);
++	local t_x6:2 = t_a[96,16];
++	local t_y6:2 = t_b[96,16];
++	local t_c6:2 = zext(t_y6 < t_x6);
++	local t_m6:2 = 0 - t_c6;
++	XmmReg1[96,16] = t_x6 ^ ((t_x6 ^ t_y6) & t_m6);
++	local t_x7:2 = t_a[112,16];
++	local t_y7:2 = t_b[112,16];
++	local t_c7:2 = zext(t_y7 < t_x7);
++	local t_m7:2 = 0 - t_c7;
++	XmmReg1[112,16] = t_x7 ^ ((t_x7 ^ t_y7) & t_m7);
+ }
+ 
+ # PMINUD/PMINUQ 4-334 PAGE 1454 LINE 75445
+ define pcodeop vpminud_avx ;
+ :VPMINUD XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F38) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x3B; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpminud_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpminud_avx).
++	local t_a:16 = vexVVVV_XmmReg;
++	local t_b:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_x0:4 = t_a[0,32] & 0xffffffff;
++	local t_y0:4 = t_b[0,32] & 0xffffffff;
++	local t_c0:4 = zext(t_y0 < t_x0);
++	local t_m0:4 = 0 - t_c0;
++	XmmReg1[0,32] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:4 = t_a[32,32];
++	local t_y1:4 = t_b[32,32];
++	local t_c1:4 = zext(t_y1 < t_x1);
++	local t_m1:4 = 0 - t_c1;
++	XmmReg1[32,32] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:4 = t_a[64,32];
++	local t_y2:4 = t_b[64,32];
++	local t_c2:4 = zext(t_y2 < t_x2);
++	local t_m2:4 = 0 - t_c2;
++	XmmReg1[64,32] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:4 = t_a[96,32];
++	local t_y3:4 = t_b[96,32];
++	local t_c3:4 = zext(t_y3 < t_x3);
++	local t_m3:4 = 0 - t_c3;
++	XmmReg1[96,32] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
+ }
+ 
+ # PMOVSX 4-340 PAGE 1460 LINE 75770
+@@ -2200,26 +2811,55 @@
+ 
+ # PSHUFD 4-416 PAGE 1536 LINE 79651
+ define pcodeop vpshufd_avx ;
+-:VPSHUFD XmmReg1, XmmReg2_m128, imm8 is $(VEX_NONE) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG); byte=0x70; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128; imm8
++:VPSHUFD XmmReg1, XmmReg2_m128, imm8 is $(VEX_NONE) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG); byte=0x70; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128; imm8 & Order0 & Order1 & Order2 & Order3
+ {
+-	local tmp:16 = vpshufd_avx( XmmReg2_m128, imm8:1 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpshufd_avx).
++	local t_s:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_c0_0:4 = t_s[0,32] & 0xffffffff;
++	local t_c0_1:4 = t_s[32,32];
++	local t_c0_2:4 = t_s[64,32];
++	local t_c0_3:4 = t_s[96,32];
++	shuffle_4(XmmReg1[0,32],Order0,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(XmmReg1[32,32],Order1,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(XmmReg1[64,32],Order2,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(XmmReg1[96,32],Order3,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
+ }
+ 
+ # PSHUFHW 4-420 PAGE 1540 LINE 79857
+ define pcodeop vpshufhw_avx ;
+-:VPSHUFHW XmmReg1, XmmReg2_m128, imm8 is $(VEX_NONE) & $(VEX_L128) & $(VEX_PRE_F3) & $(VEX_0F) & $(VEX_WIG); byte=0x70; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128; imm8
++:VPSHUFHW XmmReg1, XmmReg2_m128, imm8 is $(VEX_NONE) & $(VEX_L128) & $(VEX_PRE_F3) & $(VEX_0F) & $(VEX_WIG); byte=0x70; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128; imm8 & Order0 & Order1 & Order2 & Order3
+ {
+-	local tmp:16 = vpshufhw_avx( XmmReg2_m128, imm8:1 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpshufhw_avx).
++	local t_s:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_c0_0:2 = t_s[64,16];
++	local t_c0_1:2 = t_s[80,16];
++	local t_c0_2:2 = t_s[96,16];
++	local t_c0_3:2 = t_s[112,16];
++	shuffle_4(XmmReg1[64,16],Order0,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(XmmReg1[80,16],Order1,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(XmmReg1[96,16],Order2,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(XmmReg1[112,16],Order3,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	XmmReg1[0,64] = t_s[0,64];
+ }
+ 
+ # PSHUFLW 4-423 PAGE 1543 LINE 80032
+ define pcodeop vpshuflw_avx ;
+-:VPSHUFLW XmmReg1, XmmReg2_m128, imm8 is $(VEX_NONE) & $(VEX_L128) & $(VEX_PRE_F2) & $(VEX_0F) & $(VEX_WIG); byte=0x70; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128; imm8
++:VPSHUFLW XmmReg1, XmmReg2_m128, imm8 is $(VEX_NONE) & $(VEX_L128) & $(VEX_PRE_F2) & $(VEX_0F) & $(VEX_WIG); byte=0x70; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128; imm8 & Order0 & Order1 & Order2 & Order3
+ {
+-	local tmp:16 = vpshuflw_avx( XmmReg2_m128, imm8:1 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpshuflw_avx).
++	local t_s:16 = XmmReg2_m128;
++	ZmmReg1 = 0;
++	local t_c0_0:2 = t_s[0,16] & 0xffff;
++	local t_c0_1:2 = t_s[16,16];
++	local t_c0_2:2 = t_s[32,16];
++	local t_c0_3:2 = t_s[48,16];
++	shuffle_4(XmmReg1[0,16],Order0,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(XmmReg1[16,16],Order1,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(XmmReg1[32,16],Order2,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(XmmReg1[48,16],Order3,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	XmmReg1[64,64] = t_s[64,64];
+ }
+ 
+ # PSIGNB/PSIGNW/PSIGND 4-427 PAGE 1547 LINE 80269
+@@ -2248,128 +2888,398 @@
+ 
+ # PSLLDQ 4-431 PAGE 1551 LINE 80485
+ define pcodeop vpslldq_avx ;
+-:VPSLLDQ vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x73; reg_opcode=7 & (mod=0x3 & XmmReg2); imm8
++:VPSLLDQ vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg & vexVVVV_ZmmReg; byte=0x73; reg_opcode=7 & (mod=0x3 & XmmReg2); imm8
+ {
+-	vexVVVV_XmmReg = vpslldq_avx( XmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpslldq_avx).
++	local t_src:16 = XmmReg2;
++	local t_cnt:8 = imm8;
++	local t_sh:16 = zext(t_cnt) * 8;
++	vexVVVV_ZmmReg = 0;
++	vexVVVV_XmmReg = t_src << t_sh;
+ }
+ 
+ # PSLLW/PSLLD/PSLLQ 4-433 PAGE 1553 LINE 80620
+ define pcodeop vpsllw_avx ;
+ :VPSLLW XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0xF1; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpsllw_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpsllw_avx).
++	local t_src:16 = vexVVVV_XmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	XmmReg1[0,16] = (t_v0 << t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	XmmReg1[16,16] = (t_v1 << t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	XmmReg1[32,16] = (t_v2 << t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	XmmReg1[48,16] = (t_v3 << t_sh) & t_keep;
++	local t_v4:2 = t_src[64,16];
++	XmmReg1[64,16] = (t_v4 << t_sh) & t_keep;
++	local t_v5:2 = t_src[80,16];
++	XmmReg1[80,16] = (t_v5 << t_sh) & t_keep;
++	local t_v6:2 = t_src[96,16];
++	XmmReg1[96,16] = (t_v6 << t_sh) & t_keep;
++	local t_v7:2 = t_src[112,16];
++	XmmReg1[112,16] = (t_v7 << t_sh) & t_keep;
+ }
+ 
+ # PSLLW/PSLLD/PSLLQ 4-433 PAGE 1553 LINE 80623
+-:VPSLLW vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x71; reg_opcode=6 & (mod=0x3 & XmmReg2); imm8
++:VPSLLW vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg & vexVVVV_ZmmReg; byte=0x71; reg_opcode=6 & (mod=0x3 & XmmReg2); imm8
+ {
+-	vexVVVV_XmmReg = vpsllw_avx( XmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsllw_avx).
++	local t_src:16 = XmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	vexVVVV_XmmReg[0,16] = (t_v0 << t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	vexVVVV_XmmReg[16,16] = (t_v1 << t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	vexVVVV_XmmReg[32,16] = (t_v2 << t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	vexVVVV_XmmReg[48,16] = (t_v3 << t_sh) & t_keep;
++	local t_v4:2 = t_src[64,16];
++	vexVVVV_XmmReg[64,16] = (t_v4 << t_sh) & t_keep;
++	local t_v5:2 = t_src[80,16];
++	vexVVVV_XmmReg[80,16] = (t_v5 << t_sh) & t_keep;
++	local t_v6:2 = t_src[96,16];
++	vexVVVV_XmmReg[96,16] = (t_v6 << t_sh) & t_keep;
++	local t_v7:2 = t_src[112,16];
++	vexVVVV_XmmReg[112,16] = (t_v7 << t_sh) & t_keep;
+ }
+ 
+ # PSLLW/PSLLD/PSLLQ 4-433 PAGE 1553 LINE 80626
+ define pcodeop vpslld_avx ;
+ :VPSLLD XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0xF2; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpslld_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpslld_avx).
++	local t_src:16 = vexVVVV_XmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	XmmReg1[0,32] = (t_v0 << t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	XmmReg1[32,32] = (t_v1 << t_sh) & t_keep;
++	local t_v2:4 = t_src[64,32];
++	XmmReg1[64,32] = (t_v2 << t_sh) & t_keep;
++	local t_v3:4 = t_src[96,32];
++	XmmReg1[96,32] = (t_v3 << t_sh) & t_keep;
+ }
+ 
+ # PSLLW/PSLLD/PSLLQ 4-433 PAGE 1553 LINE 80629
+-:VPSLLD vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x72; reg_opcode=6 & (mod=0x3 & XmmReg2); imm8
++:VPSLLD vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg & vexVVVV_ZmmReg; byte=0x72; reg_opcode=6 & (mod=0x3 & XmmReg2); imm8
+ {
+-	vexVVVV_XmmReg = vpslld_avx( XmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpslld_avx).
++	local t_src:16 = XmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	vexVVVV_XmmReg[0,32] = (t_v0 << t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	vexVVVV_XmmReg[32,32] = (t_v1 << t_sh) & t_keep;
++	local t_v2:4 = t_src[64,32];
++	vexVVVV_XmmReg[64,32] = (t_v2 << t_sh) & t_keep;
++	local t_v3:4 = t_src[96,32];
++	vexVVVV_XmmReg[96,32] = (t_v3 << t_sh) & t_keep;
+ }
+ 
+ # PSLLW/PSLLD/PSLLQ 4-433 PAGE 1553 LINE 80632
+ define pcodeop vpsllq_avx ;
+ :VPSLLQ XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0xF3; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpsllq_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpsllq_avx).
++	local t_src:16 = vexVVVV_XmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	local t_v0:8 = t_src[0,64] & 0xffffffffffffffff;
++	XmmReg1[0,64] = (t_v0 << t_sh) & t_keep;
++	local t_v1:8 = t_src[64,64];
++	XmmReg1[64,64] = (t_v1 << t_sh) & t_keep;
+ }
+ 
+ # PSLLW/PSLLD/PSLLQ 4-433 PAGE 1553 LINE 80635
+-:VPSLLQ vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x73; reg_opcode=6 & (mod=0x3 & XmmReg2); imm8
++:VPSLLQ vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg & vexVVVV_ZmmReg; byte=0x73; reg_opcode=6 & (mod=0x3 & XmmReg2); imm8
+ {
+-	vexVVVV_XmmReg = vpsllq_avx( XmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsllq_avx).
++	local t_src:16 = XmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	local t_v0:8 = t_src[0,64] & 0xffffffffffffffff;
++	vexVVVV_XmmReg[0,64] = (t_v0 << t_sh) & t_keep;
++	local t_v1:8 = t_src[64,64];
++	vexVVVV_XmmReg[64,64] = (t_v1 << t_sh) & t_keep;
+ }
+ 
+ # PSRAW/PSRAD/PSRAQ 4-445 PAGE 1565 LINE 81305
+ define pcodeop vpsraw_avx ;
+ :VPSRAW XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0xE1; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpsraw_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpsraw_avx).
++	local t_src:16 = vexVVVV_XmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_big:8 = zext(t_cnt > 15);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 15) & t_bm);
++	local t_sh:2 = t_cl:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	XmmReg1[0,16] = t_v0 s>> t_sh;
++	local t_v1:2 = t_src[16,16];
++	XmmReg1[16,16] = t_v1 s>> t_sh;
++	local t_v2:2 = t_src[32,16];
++	XmmReg1[32,16] = t_v2 s>> t_sh;
++	local t_v3:2 = t_src[48,16];
++	XmmReg1[48,16] = t_v3 s>> t_sh;
++	local t_v4:2 = t_src[64,16];
++	XmmReg1[64,16] = t_v4 s>> t_sh;
++	local t_v5:2 = t_src[80,16];
++	XmmReg1[80,16] = t_v5 s>> t_sh;
++	local t_v6:2 = t_src[96,16];
++	XmmReg1[96,16] = t_v6 s>> t_sh;
++	local t_v7:2 = t_src[112,16];
++	XmmReg1[112,16] = t_v7 s>> t_sh;
+ }
+ 
+ # PSRAW/PSRAD/PSRAQ 4-445 PAGE 1565 LINE 81308
+-:VPSRAW vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x71; reg_opcode=4 & (mod=0x3 & XmmReg2); imm8
++:VPSRAW vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg & vexVVVV_ZmmReg; byte=0x71; reg_opcode=4 & (mod=0x3 & XmmReg2); imm8
+ {
+-	vexVVVV_XmmReg = vpsraw_avx( XmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsraw_avx).
++	local t_src:16 = XmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_big:8 = zext(t_cnt > 15);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 15) & t_bm);
++	local t_sh:2 = t_cl:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	vexVVVV_XmmReg[0,16] = t_v0 s>> t_sh;
++	local t_v1:2 = t_src[16,16];
++	vexVVVV_XmmReg[16,16] = t_v1 s>> t_sh;
++	local t_v2:2 = t_src[32,16];
++	vexVVVV_XmmReg[32,16] = t_v2 s>> t_sh;
++	local t_v3:2 = t_src[48,16];
++	vexVVVV_XmmReg[48,16] = t_v3 s>> t_sh;
++	local t_v4:2 = t_src[64,16];
++	vexVVVV_XmmReg[64,16] = t_v4 s>> t_sh;
++	local t_v5:2 = t_src[80,16];
++	vexVVVV_XmmReg[80,16] = t_v5 s>> t_sh;
++	local t_v6:2 = t_src[96,16];
++	vexVVVV_XmmReg[96,16] = t_v6 s>> t_sh;
++	local t_v7:2 = t_src[112,16];
++	vexVVVV_XmmReg[112,16] = t_v7 s>> t_sh;
+ }
+ 
+ # PSRAW/PSRAD/PSRAQ 4-445 PAGE 1565 LINE 81311
+ define pcodeop vpsrad_avx ;
+ :VPSRAD XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0xE2; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpsrad_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpsrad_avx).
++	local t_src:16 = vexVVVV_XmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_big:8 = zext(t_cnt > 31);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 31) & t_bm);
++	local t_sh:4 = t_cl:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	XmmReg1[0,32] = t_v0 s>> t_sh;
++	local t_v1:4 = t_src[32,32];
++	XmmReg1[32,32] = t_v1 s>> t_sh;
++	local t_v2:4 = t_src[64,32];
++	XmmReg1[64,32] = t_v2 s>> t_sh;
++	local t_v3:4 = t_src[96,32];
++	XmmReg1[96,32] = t_v3 s>> t_sh;
+ }
+ 
+ # PSRAW/PSRAD/PSRAQ 4-445 PAGE 1565 LINE 81314
+-:VPSRAD vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x72; reg_opcode=4 & (mod=0x3 & XmmReg2); imm8
++:VPSRAD vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg & vexVVVV_ZmmReg; byte=0x72; reg_opcode=4 & (mod=0x3 & XmmReg2); imm8
+ {
+-	vexVVVV_XmmReg = vpsrad_avx( XmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsrad_avx).
++	local t_src:16 = XmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_big:8 = zext(t_cnt > 31);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 31) & t_bm);
++	local t_sh:4 = t_cl:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	vexVVVV_XmmReg[0,32] = t_v0 s>> t_sh;
++	local t_v1:4 = t_src[32,32];
++	vexVVVV_XmmReg[32,32] = t_v1 s>> t_sh;
++	local t_v2:4 = t_src[64,32];
++	vexVVVV_XmmReg[64,32] = t_v2 s>> t_sh;
++	local t_v3:4 = t_src[96,32];
++	vexVVVV_XmmReg[96,32] = t_v3 s>> t_sh;
+ }
+ 
+ # PSRLDQ 4-455 PAGE 1575 LINE 81873
+ define pcodeop vpsrldq_avx ;
+-:VPSRLDQ vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x73; reg_opcode=3 & (mod=0x3 & XmmReg2); imm8
++:VPSRLDQ vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg & vexVVVV_ZmmReg; byte=0x73; reg_opcode=3 & (mod=0x3 & XmmReg2); imm8
+ {
+-	vexVVVV_XmmReg = vpsrldq_avx( XmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsrldq_avx).
++	local t_src:16 = XmmReg2;
++	local t_cnt:8 = imm8;
++	local t_sh:16 = zext(t_cnt) * 8;
++	vexVVVV_ZmmReg = 0;
++	vexVVVV_XmmReg = t_src >> t_sh;
+ }
+ 
+ # PSRLW/PSRLD/PSRLQ 4-457 PAGE 1577 LINE 82012
+ define pcodeop vpsrlw_avx ;
+ :VPSRLW XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0xD1; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpsrlw_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpsrlw_avx).
++	local t_src:16 = vexVVVV_XmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	XmmReg1[0,16] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	XmmReg1[16,16] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	XmmReg1[32,16] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	XmmReg1[48,16] = (t_v3 >> t_sh) & t_keep;
++	local t_v4:2 = t_src[64,16];
++	XmmReg1[64,16] = (t_v4 >> t_sh) & t_keep;
++	local t_v5:2 = t_src[80,16];
++	XmmReg1[80,16] = (t_v5 >> t_sh) & t_keep;
++	local t_v6:2 = t_src[96,16];
++	XmmReg1[96,16] = (t_v6 >> t_sh) & t_keep;
++	local t_v7:2 = t_src[112,16];
++	XmmReg1[112,16] = (t_v7 >> t_sh) & t_keep;
+ }
+ 
+ # PSRLW/PSRLD/PSRLQ 4-457 PAGE 1577 LINE 82015
+-:VPSRLW vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x71; reg_opcode=2 & (mod=0x3 & XmmReg2); imm8
++:VPSRLW vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg & vexVVVV_ZmmReg; byte=0x71; reg_opcode=2 & (mod=0x3 & XmmReg2); imm8
+ {
+-	vexVVVV_XmmReg = vpsrlw_avx( XmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsrlw_avx).
++	local t_src:16 = XmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	vexVVVV_XmmReg[0,16] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	vexVVVV_XmmReg[16,16] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	vexVVVV_XmmReg[32,16] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	vexVVVV_XmmReg[48,16] = (t_v3 >> t_sh) & t_keep;
++	local t_v4:2 = t_src[64,16];
++	vexVVVV_XmmReg[64,16] = (t_v4 >> t_sh) & t_keep;
++	local t_v5:2 = t_src[80,16];
++	vexVVVV_XmmReg[80,16] = (t_v5 >> t_sh) & t_keep;
++	local t_v6:2 = t_src[96,16];
++	vexVVVV_XmmReg[96,16] = (t_v6 >> t_sh) & t_keep;
++	local t_v7:2 = t_src[112,16];
++	vexVVVV_XmmReg[112,16] = (t_v7 >> t_sh) & t_keep;
+ }
+ 
+ # PSRLW/PSRLD/PSRLQ 4-457 PAGE 1577 LINE 82018
+ define pcodeop vpsrld_avx ;
+ :VPSRLD XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0xD2; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpsrld_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpsrld_avx).
++	local t_src:16 = vexVVVV_XmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	XmmReg1[0,32] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	XmmReg1[32,32] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:4 = t_src[64,32];
++	XmmReg1[64,32] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:4 = t_src[96,32];
++	XmmReg1[96,32] = (t_v3 >> t_sh) & t_keep;
+ }
+ 
+ # PSRLW/PSRLD/PSRLQ 4-457 PAGE 1577 LINE 82021
+-:VPSRLD vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x72; reg_opcode=2 & (mod=0x3 & XmmReg2); imm8
++:VPSRLD vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg & vexVVVV_ZmmReg; byte=0x72; reg_opcode=2 & (mod=0x3 & XmmReg2); imm8
+ {
+-	vexVVVV_XmmReg = vpsrld_avx( XmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsrld_avx).
++	local t_src:16 = XmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	vexVVVV_XmmReg[0,32] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	vexVVVV_XmmReg[32,32] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:4 = t_src[64,32];
++	vexVVVV_XmmReg[64,32] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:4 = t_src[96,32];
++	vexVVVV_XmmReg[96,32] = (t_v3 >> t_sh) & t_keep;
+ }
+ 
+ # PSRLW/PSRLD/PSRLQ 4-457 PAGE 1577 LINE 82024
+ define pcodeop vpsrlq_avx ;
+ :VPSRLQ XmmReg1, vexVVVV_XmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0xD3; (XmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:16 = vpsrlq_avx( vexVVVV_XmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpsrlq_avx).
++	local t_src:16 = vexVVVV_XmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	local t_v0:8 = t_src[0,64] & 0xffffffffffffffff;
++	XmmReg1[0,64] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:8 = t_src[64,64];
++	XmmReg1[64,64] = (t_v1 >> t_sh) & t_keep;
+ }
+ 
+ # PSRLW/PSRLD/PSRLQ 4-457 PAGE 1577 LINE 82027
+-:VPSRLQ vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg; byte=0x73; reg_opcode=2 & (mod=0x3 & XmmReg2); imm8
++:VPSRLQ vexVVVV_XmmReg, XmmReg2, imm8 is $(VEX_NDD) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_XmmReg & vexVVVV_ZmmReg; byte=0x73; reg_opcode=2 & (mod=0x3 & XmmReg2); imm8
+ {
+-	vexVVVV_XmmReg = vpsrlq_avx( XmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsrlq_avx).
++	local t_src:16 = XmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	local t_v0:8 = t_src[0,64] & 0xffffffffffffffff;
++	vexVVVV_XmmReg[0,64] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:8 = t_src[64,64];
++	vexVVVV_XmmReg[64,64] = (t_v1 >> t_sh) & t_keep;
+ }
+ 
+ # PSUBB/PSUBW/PSUBD 4-469 PAGE 1589 LINE 82689
+--- a/Ghidra/Processors/x86/data/languages/avx2.sinc
++++ b/Ghidra/Processors/x86/data/languages/avx2.sinc
+@@ -6,8 +6,9 @@
+ define pcodeop vmovntdqa_avx2 ;
+ :VMOVNTDQA YmmReg1, m256 is $(VEX_NONE) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F38) & $(VEX_WIG); byte=0x2A; (YmmReg1 & ZmmReg1) ... & m256
+ {
+-	local tmp:32 = vmovntdqa_avx2( m256 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vmovntdqa_avx2).
++	local t_tmp:32 = m256;
++	ZmmReg1 = zext(t_tmp);
+ }
+ 
+ # MPSADBW 4-136 PAGE 1256 LINE 65140
+@@ -158,8 +159,12 @@
+ define pcodeop vpandn_avx2 ;
+ :VPANDN YmmReg1, vexVVVV_YmmReg, YmmReg2_m256 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0xDF; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256
+ {
+-	local tmp:32 = vpandn_avx2( vexVVVV_YmmReg, YmmReg2_m256 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpandn_avx2).
++	local t_a:32 = vexVVVV_YmmReg;
++	local t_b:32 = YmmReg2_m256;
++	local t_na:32 = ~t_a;
++	local t_r:32 = t_na & t_b;
++	ZmmReg1 = zext(t_r);
+ }
+ 
+ # PAVGB/PAVGW 4-230 PAGE 1350 LINE 70091
+@@ -206,16 +211,116 @@
+ define pcodeop vpcmpeqw_avx2 ;
+ :VPCMPEQW YmmReg1, vexVVVV_YmmReg, YmmReg2_m256 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x75; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256
+ {
+-	local tmp:32 = vpcmpeqw_avx2( vexVVVV_YmmReg, YmmReg2_m256 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpcmpeqw_avx2).
++	local t_a:32 = vexVVVV_YmmReg;
++	local t_b:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_x0:2 = t_a[0,16] & 0xffff;
++	local t_y0:2 = t_b[0,16] & 0xffff;
++	local t_e0:2 = zext(t_x0 == t_y0);
++	YmmReg1[0,16] = 0 - t_e0;
++	local t_x1:2 = t_a[16,16];
++	local t_y1:2 = t_b[16,16];
++	local t_e1:2 = zext(t_x1 == t_y1);
++	YmmReg1[16,16] = 0 - t_e1;
++	local t_x2:2 = t_a[32,16];
++	local t_y2:2 = t_b[32,16];
++	local t_e2:2 = zext(t_x2 == t_y2);
++	YmmReg1[32,16] = 0 - t_e2;
++	local t_x3:2 = t_a[48,16];
++	local t_y3:2 = t_b[48,16];
++	local t_e3:2 = zext(t_x3 == t_y3);
++	YmmReg1[48,16] = 0 - t_e3;
++	local t_x4:2 = t_a[64,16];
++	local t_y4:2 = t_b[64,16];
++	local t_e4:2 = zext(t_x4 == t_y4);
++	YmmReg1[64,16] = 0 - t_e4;
++	local t_x5:2 = t_a[80,16];
++	local t_y5:2 = t_b[80,16];
++	local t_e5:2 = zext(t_x5 == t_y5);
++	YmmReg1[80,16] = 0 - t_e5;
++	local t_x6:2 = t_a[96,16];
++	local t_y6:2 = t_b[96,16];
++	local t_e6:2 = zext(t_x6 == t_y6);
++	YmmReg1[96,16] = 0 - t_e6;
++	local t_x7:2 = t_a[112,16];
++	local t_y7:2 = t_b[112,16];
++	local t_e7:2 = zext(t_x7 == t_y7);
++	YmmReg1[112,16] = 0 - t_e7;
++	local t_x8:2 = t_a[128,16];
++	local t_y8:2 = t_b[128,16];
++	local t_e8:2 = zext(t_x8 == t_y8);
++	YmmReg1[128,16] = 0 - t_e8;
++	local t_x9:2 = t_a[144,16];
++	local t_y9:2 = t_b[144,16];
++	local t_e9:2 = zext(t_x9 == t_y9);
++	YmmReg1[144,16] = 0 - t_e9;
++	local t_x10:2 = t_a[160,16];
++	local t_y10:2 = t_b[160,16];
++	local t_e10:2 = zext(t_x10 == t_y10);
++	YmmReg1[160,16] = 0 - t_e10;
++	local t_x11:2 = t_a[176,16];
++	local t_y11:2 = t_b[176,16];
++	local t_e11:2 = zext(t_x11 == t_y11);
++	YmmReg1[176,16] = 0 - t_e11;
++	local t_x12:2 = t_a[192,16];
++	local t_y12:2 = t_b[192,16];
++	local t_e12:2 = zext(t_x12 == t_y12);
++	YmmReg1[192,16] = 0 - t_e12;
++	local t_x13:2 = t_a[208,16];
++	local t_y13:2 = t_b[208,16];
++	local t_e13:2 = zext(t_x13 == t_y13);
++	YmmReg1[208,16] = 0 - t_e13;
++	local t_x14:2 = t_a[224,16];
++	local t_y14:2 = t_b[224,16];
++	local t_e14:2 = zext(t_x14 == t_y14);
++	YmmReg1[224,16] = 0 - t_e14;
++	local t_x15:2 = t_a[240,16];
++	local t_y15:2 = t_b[240,16];
++	local t_e15:2 = zext(t_x15 == t_y15);
++	YmmReg1[240,16] = 0 - t_e15;
+ }
+ 
+ # PCMPEQB/PCMPEQW/PCMPEQD 4-244 PAGE 1364 LINE 70837
+ define pcodeop vpcmpeqd_avx2 ;
+ :VPCMPEQD YmmReg1, vexVVVV_YmmReg, YmmReg2_m256 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x76; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256
+ {
+-	local tmp:32 = vpcmpeqd_avx2( vexVVVV_YmmReg, YmmReg2_m256 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpcmpeqd_avx2).
++	local t_a:32 = vexVVVV_YmmReg;
++	local t_b:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_x0:4 = t_a[0,32] & 0xffffffff;
++	local t_y0:4 = t_b[0,32] & 0xffffffff;
++	local t_e0:4 = zext(t_x0 == t_y0);
++	YmmReg1[0,32] = 0 - t_e0;
++	local t_x1:4 = t_a[32,32];
++	local t_y1:4 = t_b[32,32];
++	local t_e1:4 = zext(t_x1 == t_y1);
++	YmmReg1[32,32] = 0 - t_e1;
++	local t_x2:4 = t_a[64,32];
++	local t_y2:4 = t_b[64,32];
++	local t_e2:4 = zext(t_x2 == t_y2);
++	YmmReg1[64,32] = 0 - t_e2;
++	local t_x3:4 = t_a[96,32];
++	local t_y3:4 = t_b[96,32];
++	local t_e3:4 = zext(t_x3 == t_y3);
++	YmmReg1[96,32] = 0 - t_e3;
++	local t_x4:4 = t_a[128,32];
++	local t_y4:4 = t_b[128,32];
++	local t_e4:4 = zext(t_x4 == t_y4);
++	YmmReg1[128,32] = 0 - t_e4;
++	local t_x5:4 = t_a[160,32];
++	local t_y5:4 = t_b[160,32];
++	local t_e5:4 = zext(t_x5 == t_y5);
++	YmmReg1[160,32] = 0 - t_e5;
++	local t_x6:4 = t_a[192,32];
++	local t_y6:4 = t_b[192,32];
++	local t_e6:4 = zext(t_x6 == t_y6);
++	YmmReg1[192,32] = 0 - t_e6;
++	local t_x7:4 = t_a[224,32];
++	local t_y7:4 = t_b[224,32];
++	local t_e7:4 = zext(t_x7 == t_y7);
++	YmmReg1[224,32] = 0 - t_e7;
+ }
+ 
+ # PCMPGTB/PCMPGTW/PCMPGTD 4-257 PAGE 1377 LINE 71508
+@@ -318,72 +423,1026 @@
+ define pcodeop vpmaxsb_avx2 ;
+ :VPMAXSB YmmReg1, vexVVVV_YmmReg, YmmReg2_m256 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F38) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x3C; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256
+ {
+-	local tmp:32 = vpmaxsb_avx2( vexVVVV_YmmReg, YmmReg2_m256 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpmaxsb_avx2).
++	local t_a:32 = vexVVVV_YmmReg;
++	local t_b:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_x0:1 = t_a[0,8] & 0xff;
++	local t_y0:1 = t_b[0,8] & 0xff;
++	local t_c0:2 = zext(t_x0 s< t_y0);
++	local t_m0:2 = 0 - t_c0;
++	local t_k0:1 = t_m0:1;
++	YmmReg1[0,8] = t_x0 ^ ((t_x0 ^ t_y0) & t_k0);
++	local t_x1:1 = t_a[8,8];
++	local t_y1:1 = t_b[8,8];
++	local t_c1:2 = zext(t_x1 s< t_y1);
++	local t_m1:2 = 0 - t_c1;
++	local t_k1:1 = t_m1:1;
++	YmmReg1[8,8] = t_x1 ^ ((t_x1 ^ t_y1) & t_k1);
++	local t_x2:1 = t_a[16,8];
++	local t_y2:1 = t_b[16,8];
++	local t_c2:2 = zext(t_x2 s< t_y2);
++	local t_m2:2 = 0 - t_c2;
++	local t_k2:1 = t_m2:1;
++	YmmReg1[16,8] = t_x2 ^ ((t_x2 ^ t_y2) & t_k2);
++	local t_x3:1 = t_a[24,8];
++	local t_y3:1 = t_b[24,8];
++	local t_c3:2 = zext(t_x3 s< t_y3);
++	local t_m3:2 = 0 - t_c3;
++	local t_k3:1 = t_m3:1;
++	YmmReg1[24,8] = t_x3 ^ ((t_x3 ^ t_y3) & t_k3);
++	local t_x4:1 = t_a[32,8];
++	local t_y4:1 = t_b[32,8];
++	local t_c4:2 = zext(t_x4 s< t_y4);
++	local t_m4:2 = 0 - t_c4;
++	local t_k4:1 = t_m4:1;
++	YmmReg1[32,8] = t_x4 ^ ((t_x4 ^ t_y4) & t_k4);
++	local t_x5:1 = t_a[40,8];
++	local t_y5:1 = t_b[40,8];
++	local t_c5:2 = zext(t_x5 s< t_y5);
++	local t_m5:2 = 0 - t_c5;
++	local t_k5:1 = t_m5:1;
++	YmmReg1[40,8] = t_x5 ^ ((t_x5 ^ t_y5) & t_k5);
++	local t_x6:1 = t_a[48,8];
++	local t_y6:1 = t_b[48,8];
++	local t_c6:2 = zext(t_x6 s< t_y6);
++	local t_m6:2 = 0 - t_c6;
++	local t_k6:1 = t_m6:1;
++	YmmReg1[48,8] = t_x6 ^ ((t_x6 ^ t_y6) & t_k6);
++	local t_x7:1 = t_a[56,8];
++	local t_y7:1 = t_b[56,8];
++	local t_c7:2 = zext(t_x7 s< t_y7);
++	local t_m7:2 = 0 - t_c7;
++	local t_k7:1 = t_m7:1;
++	YmmReg1[56,8] = t_x7 ^ ((t_x7 ^ t_y7) & t_k7);
++	local t_x8:1 = t_a[64,8];
++	local t_y8:1 = t_b[64,8];
++	local t_c8:2 = zext(t_x8 s< t_y8);
++	local t_m8:2 = 0 - t_c8;
++	local t_k8:1 = t_m8:1;
++	YmmReg1[64,8] = t_x8 ^ ((t_x8 ^ t_y8) & t_k8);
++	local t_x9:1 = t_a[72,8];
++	local t_y9:1 = t_b[72,8];
++	local t_c9:2 = zext(t_x9 s< t_y9);
++	local t_m9:2 = 0 - t_c9;
++	local t_k9:1 = t_m9:1;
++	YmmReg1[72,8] = t_x9 ^ ((t_x9 ^ t_y9) & t_k9);
++	local t_x10:1 = t_a[80,8];
++	local t_y10:1 = t_b[80,8];
++	local t_c10:2 = zext(t_x10 s< t_y10);
++	local t_m10:2 = 0 - t_c10;
++	local t_k10:1 = t_m10:1;
++	YmmReg1[80,8] = t_x10 ^ ((t_x10 ^ t_y10) & t_k10);
++	local t_x11:1 = t_a[88,8];
++	local t_y11:1 = t_b[88,8];
++	local t_c11:2 = zext(t_x11 s< t_y11);
++	local t_m11:2 = 0 - t_c11;
++	local t_k11:1 = t_m11:1;
++	YmmReg1[88,8] = t_x11 ^ ((t_x11 ^ t_y11) & t_k11);
++	local t_x12:1 = t_a[96,8];
++	local t_y12:1 = t_b[96,8];
++	local t_c12:2 = zext(t_x12 s< t_y12);
++	local t_m12:2 = 0 - t_c12;
++	local t_k12:1 = t_m12:1;
++	YmmReg1[96,8] = t_x12 ^ ((t_x12 ^ t_y12) & t_k12);
++	local t_x13:1 = t_a[104,8];
++	local t_y13:1 = t_b[104,8];
++	local t_c13:2 = zext(t_x13 s< t_y13);
++	local t_m13:2 = 0 - t_c13;
++	local t_k13:1 = t_m13:1;
++	YmmReg1[104,8] = t_x13 ^ ((t_x13 ^ t_y13) & t_k13);
++	local t_x14:1 = t_a[112,8];
++	local t_y14:1 = t_b[112,8];
++	local t_c14:2 = zext(t_x14 s< t_y14);
++	local t_m14:2 = 0 - t_c14;
++	local t_k14:1 = t_m14:1;
++	YmmReg1[112,8] = t_x14 ^ ((t_x14 ^ t_y14) & t_k14);
++	local t_x15:1 = t_a[120,8];
++	local t_y15:1 = t_b[120,8];
++	local t_c15:2 = zext(t_x15 s< t_y15);
++	local t_m15:2 = 0 - t_c15;
++	local t_k15:1 = t_m15:1;
++	YmmReg1[120,8] = t_x15 ^ ((t_x15 ^ t_y15) & t_k15);
++	local t_x16:1 = t_a[128,8];
++	local t_y16:1 = t_b[128,8];
++	local t_c16:2 = zext(t_x16 s< t_y16);
++	local t_m16:2 = 0 - t_c16;
++	local t_k16:1 = t_m16:1;
++	YmmReg1[128,8] = t_x16 ^ ((t_x16 ^ t_y16) & t_k16);
++	local t_x17:1 = t_a[136,8];
++	local t_y17:1 = t_b[136,8];
++	local t_c17:2 = zext(t_x17 s< t_y17);
++	local t_m17:2 = 0 - t_c17;
++	local t_k17:1 = t_m17:1;
++	YmmReg1[136,8] = t_x17 ^ ((t_x17 ^ t_y17) & t_k17);
++	local t_x18:1 = t_a[144,8];
++	local t_y18:1 = t_b[144,8];
++	local t_c18:2 = zext(t_x18 s< t_y18);
++	local t_m18:2 = 0 - t_c18;
++	local t_k18:1 = t_m18:1;
++	YmmReg1[144,8] = t_x18 ^ ((t_x18 ^ t_y18) & t_k18);
++	local t_x19:1 = t_a[152,8];
++	local t_y19:1 = t_b[152,8];
++	local t_c19:2 = zext(t_x19 s< t_y19);
++	local t_m19:2 = 0 - t_c19;
++	local t_k19:1 = t_m19:1;
++	YmmReg1[152,8] = t_x19 ^ ((t_x19 ^ t_y19) & t_k19);
++	local t_x20:1 = t_a[160,8];
++	local t_y20:1 = t_b[160,8];
++	local t_c20:2 = zext(t_x20 s< t_y20);
++	local t_m20:2 = 0 - t_c20;
++	local t_k20:1 = t_m20:1;
++	YmmReg1[160,8] = t_x20 ^ ((t_x20 ^ t_y20) & t_k20);
++	local t_x21:1 = t_a[168,8];
++	local t_y21:1 = t_b[168,8];
++	local t_c21:2 = zext(t_x21 s< t_y21);
++	local t_m21:2 = 0 - t_c21;
++	local t_k21:1 = t_m21:1;
++	YmmReg1[168,8] = t_x21 ^ ((t_x21 ^ t_y21) & t_k21);
++	local t_x22:1 = t_a[176,8];
++	local t_y22:1 = t_b[176,8];
++	local t_c22:2 = zext(t_x22 s< t_y22);
++	local t_m22:2 = 0 - t_c22;
++	local t_k22:1 = t_m22:1;
++	YmmReg1[176,8] = t_x22 ^ ((t_x22 ^ t_y22) & t_k22);
++	local t_x23:1 = t_a[184,8];
++	local t_y23:1 = t_b[184,8];
++	local t_c23:2 = zext(t_x23 s< t_y23);
++	local t_m23:2 = 0 - t_c23;
++	local t_k23:1 = t_m23:1;
++	YmmReg1[184,8] = t_x23 ^ ((t_x23 ^ t_y23) & t_k23);
++	local t_x24:1 = t_a[192,8];
++	local t_y24:1 = t_b[192,8];
++	local t_c24:2 = zext(t_x24 s< t_y24);
++	local t_m24:2 = 0 - t_c24;
++	local t_k24:1 = t_m24:1;
++	YmmReg1[192,8] = t_x24 ^ ((t_x24 ^ t_y24) & t_k24);
++	local t_x25:1 = t_a[200,8];
++	local t_y25:1 = t_b[200,8];
++	local t_c25:2 = zext(t_x25 s< t_y25);
++	local t_m25:2 = 0 - t_c25;
++	local t_k25:1 = t_m25:1;
++	YmmReg1[200,8] = t_x25 ^ ((t_x25 ^ t_y25) & t_k25);
++	local t_x26:1 = t_a[208,8];
++	local t_y26:1 = t_b[208,8];
++	local t_c26:2 = zext(t_x26 s< t_y26);
++	local t_m26:2 = 0 - t_c26;
++	local t_k26:1 = t_m26:1;
++	YmmReg1[208,8] = t_x26 ^ ((t_x26 ^ t_y26) & t_k26);
++	local t_x27:1 = t_a[216,8];
++	local t_y27:1 = t_b[216,8];
++	local t_c27:2 = zext(t_x27 s< t_y27);
++	local t_m27:2 = 0 - t_c27;
++	local t_k27:1 = t_m27:1;
++	YmmReg1[216,8] = t_x27 ^ ((t_x27 ^ t_y27) & t_k27);
++	local t_x28:1 = t_a[224,8];
++	local t_y28:1 = t_b[224,8];
++	local t_c28:2 = zext(t_x28 s< t_y28);
++	local t_m28:2 = 0 - t_c28;
++	local t_k28:1 = t_m28:1;
++	YmmReg1[224,8] = t_x28 ^ ((t_x28 ^ t_y28) & t_k28);
++	local t_x29:1 = t_a[232,8];
++	local t_y29:1 = t_b[232,8];
++	local t_c29:2 = zext(t_x29 s< t_y29);
++	local t_m29:2 = 0 - t_c29;
++	local t_k29:1 = t_m29:1;
++	YmmReg1[232,8] = t_x29 ^ ((t_x29 ^ t_y29) & t_k29);
++	local t_x30:1 = t_a[240,8];
++	local t_y30:1 = t_b[240,8];
++	local t_c30:2 = zext(t_x30 s< t_y30);
++	local t_m30:2 = 0 - t_c30;
++	local t_k30:1 = t_m30:1;
++	YmmReg1[240,8] = t_x30 ^ ((t_x30 ^ t_y30) & t_k30);
++	local t_x31:1 = t_a[248,8];
++	local t_y31:1 = t_b[248,8];
++	local t_c31:2 = zext(t_x31 s< t_y31);
++	local t_m31:2 = 0 - t_c31;
++	local t_k31:1 = t_m31:1;
++	YmmReg1[248,8] = t_x31 ^ ((t_x31 ^ t_y31) & t_k31);
+ }
+ 
+ # PMAXSB/PMAXSW/PMAXSD/PMAXSQ 4-304 PAGE 1424 LINE 73894
+ define pcodeop vpmaxsw_avx2 ;
+ :VPMAXSW YmmReg1, vexVVVV_YmmReg, YmmReg2_m256 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0xEE; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256
+ {
+-	local tmp:32 = vpmaxsw_avx2( vexVVVV_YmmReg, YmmReg2_m256 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpmaxsw_avx2).
++	local t_a:32 = vexVVVV_YmmReg;
++	local t_b:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_x0:2 = t_a[0,16] & 0xffff;
++	local t_y0:2 = t_b[0,16] & 0xffff;
++	local t_c0:2 = zext(t_x0 s< t_y0);
++	local t_m0:2 = 0 - t_c0;
++	YmmReg1[0,16] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:2 = t_a[16,16];
++	local t_y1:2 = t_b[16,16];
++	local t_c1:2 = zext(t_x1 s< t_y1);
++	local t_m1:2 = 0 - t_c1;
++	YmmReg1[16,16] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:2 = t_a[32,16];
++	local t_y2:2 = t_b[32,16];
++	local t_c2:2 = zext(t_x2 s< t_y2);
++	local t_m2:2 = 0 - t_c2;
++	YmmReg1[32,16] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:2 = t_a[48,16];
++	local t_y3:2 = t_b[48,16];
++	local t_c3:2 = zext(t_x3 s< t_y3);
++	local t_m3:2 = 0 - t_c3;
++	YmmReg1[48,16] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
++	local t_x4:2 = t_a[64,16];
++	local t_y4:2 = t_b[64,16];
++	local t_c4:2 = zext(t_x4 s< t_y4);
++	local t_m4:2 = 0 - t_c4;
++	YmmReg1[64,16] = t_x4 ^ ((t_x4 ^ t_y4) & t_m4);
++	local t_x5:2 = t_a[80,16];
++	local t_y5:2 = t_b[80,16];
++	local t_c5:2 = zext(t_x5 s< t_y5);
++	local t_m5:2 = 0 - t_c5;
++	YmmReg1[80,16] = t_x5 ^ ((t_x5 ^ t_y5) & t_m5);
++	local t_x6:2 = t_a[96,16];
++	local t_y6:2 = t_b[96,16];
++	local t_c6:2 = zext(t_x6 s< t_y6);
++	local t_m6:2 = 0 - t_c6;
++	YmmReg1[96,16] = t_x6 ^ ((t_x6 ^ t_y6) & t_m6);
++	local t_x7:2 = t_a[112,16];
++	local t_y7:2 = t_b[112,16];
++	local t_c7:2 = zext(t_x7 s< t_y7);
++	local t_m7:2 = 0 - t_c7;
++	YmmReg1[112,16] = t_x7 ^ ((t_x7 ^ t_y7) & t_m7);
++	local t_x8:2 = t_a[128,16];
++	local t_y8:2 = t_b[128,16];
++	local t_c8:2 = zext(t_x8 s< t_y8);
++	local t_m8:2 = 0 - t_c8;
++	YmmReg1[128,16] = t_x8 ^ ((t_x8 ^ t_y8) & t_m8);
++	local t_x9:2 = t_a[144,16];
++	local t_y9:2 = t_b[144,16];
++	local t_c9:2 = zext(t_x9 s< t_y9);
++	local t_m9:2 = 0 - t_c9;
++	YmmReg1[144,16] = t_x9 ^ ((t_x9 ^ t_y9) & t_m9);
++	local t_x10:2 = t_a[160,16];
++	local t_y10:2 = t_b[160,16];
++	local t_c10:2 = zext(t_x10 s< t_y10);
++	local t_m10:2 = 0 - t_c10;
++	YmmReg1[160,16] = t_x10 ^ ((t_x10 ^ t_y10) & t_m10);
++	local t_x11:2 = t_a[176,16];
++	local t_y11:2 = t_b[176,16];
++	local t_c11:2 = zext(t_x11 s< t_y11);
++	local t_m11:2 = 0 - t_c11;
++	YmmReg1[176,16] = t_x11 ^ ((t_x11 ^ t_y11) & t_m11);
++	local t_x12:2 = t_a[192,16];
++	local t_y12:2 = t_b[192,16];
++	local t_c12:2 = zext(t_x12 s< t_y12);
++	local t_m12:2 = 0 - t_c12;
++	YmmReg1[192,16] = t_x12 ^ ((t_x12 ^ t_y12) & t_m12);
++	local t_x13:2 = t_a[208,16];
++	local t_y13:2 = t_b[208,16];
++	local t_c13:2 = zext(t_x13 s< t_y13);
++	local t_m13:2 = 0 - t_c13;
++	YmmReg1[208,16] = t_x13 ^ ((t_x13 ^ t_y13) & t_m13);
++	local t_x14:2 = t_a[224,16];
++	local t_y14:2 = t_b[224,16];
++	local t_c14:2 = zext(t_x14 s< t_y14);
++	local t_m14:2 = 0 - t_c14;
++	YmmReg1[224,16] = t_x14 ^ ((t_x14 ^ t_y14) & t_m14);
++	local t_x15:2 = t_a[240,16];
++	local t_y15:2 = t_b[240,16];
++	local t_c15:2 = zext(t_x15 s< t_y15);
++	local t_m15:2 = 0 - t_c15;
++	YmmReg1[240,16] = t_x15 ^ ((t_x15 ^ t_y15) & t_m15);
+ }
+ 
+ # PMAXSB/PMAXSW/PMAXSD/PMAXSQ 4-304 PAGE 1424 LINE 73897
+ define pcodeop vpmaxsd_avx2 ;
+ :VPMAXSD YmmReg1, vexVVVV_YmmReg, YmmReg2_m256 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F38) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x3D; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256
+ {
+-	local tmp:32 = vpmaxsd_avx2( vexVVVV_YmmReg, YmmReg2_m256 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpmaxsd_avx2).
++	local t_a:32 = vexVVVV_YmmReg;
++	local t_b:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_x0:4 = t_a[0,32] & 0xffffffff;
++	local t_y0:4 = t_b[0,32] & 0xffffffff;
++	local t_c0:4 = zext(t_x0 s< t_y0);
++	local t_m0:4 = 0 - t_c0;
++	YmmReg1[0,32] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:4 = t_a[32,32];
++	local t_y1:4 = t_b[32,32];
++	local t_c1:4 = zext(t_x1 s< t_y1);
++	local t_m1:4 = 0 - t_c1;
++	YmmReg1[32,32] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:4 = t_a[64,32];
++	local t_y2:4 = t_b[64,32];
++	local t_c2:4 = zext(t_x2 s< t_y2);
++	local t_m2:4 = 0 - t_c2;
++	YmmReg1[64,32] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:4 = t_a[96,32];
++	local t_y3:4 = t_b[96,32];
++	local t_c3:4 = zext(t_x3 s< t_y3);
++	local t_m3:4 = 0 - t_c3;
++	YmmReg1[96,32] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
++	local t_x4:4 = t_a[128,32];
++	local t_y4:4 = t_b[128,32];
++	local t_c4:4 = zext(t_x4 s< t_y4);
++	local t_m4:4 = 0 - t_c4;
++	YmmReg1[128,32] = t_x4 ^ ((t_x4 ^ t_y4) & t_m4);
++	local t_x5:4 = t_a[160,32];
++	local t_y5:4 = t_b[160,32];
++	local t_c5:4 = zext(t_x5 s< t_y5);
++	local t_m5:4 = 0 - t_c5;
++	YmmReg1[160,32] = t_x5 ^ ((t_x5 ^ t_y5) & t_m5);
++	local t_x6:4 = t_a[192,32];
++	local t_y6:4 = t_b[192,32];
++	local t_c6:4 = zext(t_x6 s< t_y6);
++	local t_m6:4 = 0 - t_c6;
++	YmmReg1[192,32] = t_x6 ^ ((t_x6 ^ t_y6) & t_m6);
++	local t_x7:4 = t_a[224,32];
++	local t_y7:4 = t_b[224,32];
++	local t_c7:4 = zext(t_x7 s< t_y7);
++	local t_m7:4 = 0 - t_c7;
++	YmmReg1[224,32] = t_x7 ^ ((t_x7 ^ t_y7) & t_m7);
+ }
+ 
+ # PMAXUB/PMAXUW 4-311 PAGE 1431 LINE 74289
+ define pcodeop vpmaxub_avx2 ;
+ :VPMAXUB YmmReg1, vexVVVV_YmmReg, YmmReg2_m256 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & vexVVVV_YmmReg; byte=0xDE; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256
+ {
+-	local tmp:32 = vpmaxub_avx2( vexVVVV_YmmReg, YmmReg2_m256 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpmaxub_avx2).
++	local t_a:32 = vexVVVV_YmmReg;
++	local t_b:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_x0:1 = t_a[0,8] & 0xff;
++	local t_y0:1 = t_b[0,8] & 0xff;
++	local t_c0:2 = zext(t_x0 < t_y0);
++	local t_m0:2 = 0 - t_c0;
++	local t_k0:1 = t_m0:1;
++	YmmReg1[0,8] = t_x0 ^ ((t_x0 ^ t_y0) & t_k0);
++	local t_x1:1 = t_a[8,8];
++	local t_y1:1 = t_b[8,8];
++	local t_c1:2 = zext(t_x1 < t_y1);
++	local t_m1:2 = 0 - t_c1;
++	local t_k1:1 = t_m1:1;
++	YmmReg1[8,8] = t_x1 ^ ((t_x1 ^ t_y1) & t_k1);
++	local t_x2:1 = t_a[16,8];
++	local t_y2:1 = t_b[16,8];
++	local t_c2:2 = zext(t_x2 < t_y2);
++	local t_m2:2 = 0 - t_c2;
++	local t_k2:1 = t_m2:1;
++	YmmReg1[16,8] = t_x2 ^ ((t_x2 ^ t_y2) & t_k2);
++	local t_x3:1 = t_a[24,8];
++	local t_y3:1 = t_b[24,8];
++	local t_c3:2 = zext(t_x3 < t_y3);
++	local t_m3:2 = 0 - t_c3;
++	local t_k3:1 = t_m3:1;
++	YmmReg1[24,8] = t_x3 ^ ((t_x3 ^ t_y3) & t_k3);
++	local t_x4:1 = t_a[32,8];
++	local t_y4:1 = t_b[32,8];
++	local t_c4:2 = zext(t_x4 < t_y4);
++	local t_m4:2 = 0 - t_c4;
++	local t_k4:1 = t_m4:1;
++	YmmReg1[32,8] = t_x4 ^ ((t_x4 ^ t_y4) & t_k4);
++	local t_x5:1 = t_a[40,8];
++	local t_y5:1 = t_b[40,8];
++	local t_c5:2 = zext(t_x5 < t_y5);
++	local t_m5:2 = 0 - t_c5;
++	local t_k5:1 = t_m5:1;
++	YmmReg1[40,8] = t_x5 ^ ((t_x5 ^ t_y5) & t_k5);
++	local t_x6:1 = t_a[48,8];
++	local t_y6:1 = t_b[48,8];
++	local t_c6:2 = zext(t_x6 < t_y6);
++	local t_m6:2 = 0 - t_c6;
++	local t_k6:1 = t_m6:1;
++	YmmReg1[48,8] = t_x6 ^ ((t_x6 ^ t_y6) & t_k6);
++	local t_x7:1 = t_a[56,8];
++	local t_y7:1 = t_b[56,8];
++	local t_c7:2 = zext(t_x7 < t_y7);
++	local t_m7:2 = 0 - t_c7;
++	local t_k7:1 = t_m7:1;
++	YmmReg1[56,8] = t_x7 ^ ((t_x7 ^ t_y7) & t_k7);
++	local t_x8:1 = t_a[64,8];
++	local t_y8:1 = t_b[64,8];
++	local t_c8:2 = zext(t_x8 < t_y8);
++	local t_m8:2 = 0 - t_c8;
++	local t_k8:1 = t_m8:1;
++	YmmReg1[64,8] = t_x8 ^ ((t_x8 ^ t_y8) & t_k8);
++	local t_x9:1 = t_a[72,8];
++	local t_y9:1 = t_b[72,8];
++	local t_c9:2 = zext(t_x9 < t_y9);
++	local t_m9:2 = 0 - t_c9;
++	local t_k9:1 = t_m9:1;
++	YmmReg1[72,8] = t_x9 ^ ((t_x9 ^ t_y9) & t_k9);
++	local t_x10:1 = t_a[80,8];
++	local t_y10:1 = t_b[80,8];
++	local t_c10:2 = zext(t_x10 < t_y10);
++	local t_m10:2 = 0 - t_c10;
++	local t_k10:1 = t_m10:1;
++	YmmReg1[80,8] = t_x10 ^ ((t_x10 ^ t_y10) & t_k10);
++	local t_x11:1 = t_a[88,8];
++	local t_y11:1 = t_b[88,8];
++	local t_c11:2 = zext(t_x11 < t_y11);
++	local t_m11:2 = 0 - t_c11;
++	local t_k11:1 = t_m11:1;
++	YmmReg1[88,8] = t_x11 ^ ((t_x11 ^ t_y11) & t_k11);
++	local t_x12:1 = t_a[96,8];
++	local t_y12:1 = t_b[96,8];
++	local t_c12:2 = zext(t_x12 < t_y12);
++	local t_m12:2 = 0 - t_c12;
++	local t_k12:1 = t_m12:1;
++	YmmReg1[96,8] = t_x12 ^ ((t_x12 ^ t_y12) & t_k12);
++	local t_x13:1 = t_a[104,8];
++	local t_y13:1 = t_b[104,8];
++	local t_c13:2 = zext(t_x13 < t_y13);
++	local t_m13:2 = 0 - t_c13;
++	local t_k13:1 = t_m13:1;
++	YmmReg1[104,8] = t_x13 ^ ((t_x13 ^ t_y13) & t_k13);
++	local t_x14:1 = t_a[112,8];
++	local t_y14:1 = t_b[112,8];
++	local t_c14:2 = zext(t_x14 < t_y14);
++	local t_m14:2 = 0 - t_c14;
++	local t_k14:1 = t_m14:1;
++	YmmReg1[112,8] = t_x14 ^ ((t_x14 ^ t_y14) & t_k14);
++	local t_x15:1 = t_a[120,8];
++	local t_y15:1 = t_b[120,8];
++	local t_c15:2 = zext(t_x15 < t_y15);
++	local t_m15:2 = 0 - t_c15;
++	local t_k15:1 = t_m15:1;
++	YmmReg1[120,8] = t_x15 ^ ((t_x15 ^ t_y15) & t_k15);
++	local t_x16:1 = t_a[128,8];
++	local t_y16:1 = t_b[128,8];
++	local t_c16:2 = zext(t_x16 < t_y16);
++	local t_m16:2 = 0 - t_c16;
++	local t_k16:1 = t_m16:1;
++	YmmReg1[128,8] = t_x16 ^ ((t_x16 ^ t_y16) & t_k16);
++	local t_x17:1 = t_a[136,8];
++	local t_y17:1 = t_b[136,8];
++	local t_c17:2 = zext(t_x17 < t_y17);
++	local t_m17:2 = 0 - t_c17;
++	local t_k17:1 = t_m17:1;
++	YmmReg1[136,8] = t_x17 ^ ((t_x17 ^ t_y17) & t_k17);
++	local t_x18:1 = t_a[144,8];
++	local t_y18:1 = t_b[144,8];
++	local t_c18:2 = zext(t_x18 < t_y18);
++	local t_m18:2 = 0 - t_c18;
++	local t_k18:1 = t_m18:1;
++	YmmReg1[144,8] = t_x18 ^ ((t_x18 ^ t_y18) & t_k18);
++	local t_x19:1 = t_a[152,8];
++	local t_y19:1 = t_b[152,8];
++	local t_c19:2 = zext(t_x19 < t_y19);
++	local t_m19:2 = 0 - t_c19;
++	local t_k19:1 = t_m19:1;
++	YmmReg1[152,8] = t_x19 ^ ((t_x19 ^ t_y19) & t_k19);
++	local t_x20:1 = t_a[160,8];
++	local t_y20:1 = t_b[160,8];
++	local t_c20:2 = zext(t_x20 < t_y20);
++	local t_m20:2 = 0 - t_c20;
++	local t_k20:1 = t_m20:1;
++	YmmReg1[160,8] = t_x20 ^ ((t_x20 ^ t_y20) & t_k20);
++	local t_x21:1 = t_a[168,8];
++	local t_y21:1 = t_b[168,8];
++	local t_c21:2 = zext(t_x21 < t_y21);
++	local t_m21:2 = 0 - t_c21;
++	local t_k21:1 = t_m21:1;
++	YmmReg1[168,8] = t_x21 ^ ((t_x21 ^ t_y21) & t_k21);
++	local t_x22:1 = t_a[176,8];
++	local t_y22:1 = t_b[176,8];
++	local t_c22:2 = zext(t_x22 < t_y22);
++	local t_m22:2 = 0 - t_c22;
++	local t_k22:1 = t_m22:1;
++	YmmReg1[176,8] = t_x22 ^ ((t_x22 ^ t_y22) & t_k22);
++	local t_x23:1 = t_a[184,8];
++	local t_y23:1 = t_b[184,8];
++	local t_c23:2 = zext(t_x23 < t_y23);
++	local t_m23:2 = 0 - t_c23;
++	local t_k23:1 = t_m23:1;
++	YmmReg1[184,8] = t_x23 ^ ((t_x23 ^ t_y23) & t_k23);
++	local t_x24:1 = t_a[192,8];
++	local t_y24:1 = t_b[192,8];
++	local t_c24:2 = zext(t_x24 < t_y24);
++	local t_m24:2 = 0 - t_c24;
++	local t_k24:1 = t_m24:1;
++	YmmReg1[192,8] = t_x24 ^ ((t_x24 ^ t_y24) & t_k24);
++	local t_x25:1 = t_a[200,8];
++	local t_y25:1 = t_b[200,8];
++	local t_c25:2 = zext(t_x25 < t_y25);
++	local t_m25:2 = 0 - t_c25;
++	local t_k25:1 = t_m25:1;
++	YmmReg1[200,8] = t_x25 ^ ((t_x25 ^ t_y25) & t_k25);
++	local t_x26:1 = t_a[208,8];
++	local t_y26:1 = t_b[208,8];
++	local t_c26:2 = zext(t_x26 < t_y26);
++	local t_m26:2 = 0 - t_c26;
++	local t_k26:1 = t_m26:1;
++	YmmReg1[208,8] = t_x26 ^ ((t_x26 ^ t_y26) & t_k26);
++	local t_x27:1 = t_a[216,8];
++	local t_y27:1 = t_b[216,8];
++	local t_c27:2 = zext(t_x27 < t_y27);
++	local t_m27:2 = 0 - t_c27;
++	local t_k27:1 = t_m27:1;
++	YmmReg1[216,8] = t_x27 ^ ((t_x27 ^ t_y27) & t_k27);
++	local t_x28:1 = t_a[224,8];
++	local t_y28:1 = t_b[224,8];
++	local t_c28:2 = zext(t_x28 < t_y28);
++	local t_m28:2 = 0 - t_c28;
++	local t_k28:1 = t_m28:1;
++	YmmReg1[224,8] = t_x28 ^ ((t_x28 ^ t_y28) & t_k28);
++	local t_x29:1 = t_a[232,8];
++	local t_y29:1 = t_b[232,8];
++	local t_c29:2 = zext(t_x29 < t_y29);
++	local t_m29:2 = 0 - t_c29;
++	local t_k29:1 = t_m29:1;
++	YmmReg1[232,8] = t_x29 ^ ((t_x29 ^ t_y29) & t_k29);
++	local t_x30:1 = t_a[240,8];
++	local t_y30:1 = t_b[240,8];
++	local t_c30:2 = zext(t_x30 < t_y30);
++	local t_m30:2 = 0 - t_c30;
++	local t_k30:1 = t_m30:1;
++	YmmReg1[240,8] = t_x30 ^ ((t_x30 ^ t_y30) & t_k30);
++	local t_x31:1 = t_a[248,8];
++	local t_y31:1 = t_b[248,8];
++	local t_c31:2 = zext(t_x31 < t_y31);
++	local t_m31:2 = 0 - t_c31;
++	local t_k31:1 = t_m31:1;
++	YmmReg1[248,8] = t_x31 ^ ((t_x31 ^ t_y31) & t_k31);
+ }
+ 
+ # PMAXUB/PMAXUW 4-311 PAGE 1431 LINE 74292
+ define pcodeop vpmaxuw_avx2 ;
+ :VPMAXUW YmmReg1, vexVVVV_YmmReg, YmmReg2_m256 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F38) & vexVVVV_YmmReg; byte=0x3E; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256
+ {
+-	local tmp:32 = vpmaxuw_avx2( vexVVVV_YmmReg, YmmReg2_m256 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpmaxuw_avx2).
++	local t_a:32 = vexVVVV_YmmReg;
++	local t_b:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_x0:2 = t_a[0,16] & 0xffff;
++	local t_y0:2 = t_b[0,16] & 0xffff;
++	local t_c0:2 = zext(t_x0 < t_y0);
++	local t_m0:2 = 0 - t_c0;
++	YmmReg1[0,16] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:2 = t_a[16,16];
++	local t_y1:2 = t_b[16,16];
++	local t_c1:2 = zext(t_x1 < t_y1);
++	local t_m1:2 = 0 - t_c1;
++	YmmReg1[16,16] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:2 = t_a[32,16];
++	local t_y2:2 = t_b[32,16];
++	local t_c2:2 = zext(t_x2 < t_y2);
++	local t_m2:2 = 0 - t_c2;
++	YmmReg1[32,16] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:2 = t_a[48,16];
++	local t_y3:2 = t_b[48,16];
++	local t_c3:2 = zext(t_x3 < t_y3);
++	local t_m3:2 = 0 - t_c3;
++	YmmReg1[48,16] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
++	local t_x4:2 = t_a[64,16];
++	local t_y4:2 = t_b[64,16];
++	local t_c4:2 = zext(t_x4 < t_y4);
++	local t_m4:2 = 0 - t_c4;
++	YmmReg1[64,16] = t_x4 ^ ((t_x4 ^ t_y4) & t_m4);
++	local t_x5:2 = t_a[80,16];
++	local t_y5:2 = t_b[80,16];
++	local t_c5:2 = zext(t_x5 < t_y5);
++	local t_m5:2 = 0 - t_c5;
++	YmmReg1[80,16] = t_x5 ^ ((t_x5 ^ t_y5) & t_m5);
++	local t_x6:2 = t_a[96,16];
++	local t_y6:2 = t_b[96,16];
++	local t_c6:2 = zext(t_x6 < t_y6);
++	local t_m6:2 = 0 - t_c6;
++	YmmReg1[96,16] = t_x6 ^ ((t_x6 ^ t_y6) & t_m6);
++	local t_x7:2 = t_a[112,16];
++	local t_y7:2 = t_b[112,16];
++	local t_c7:2 = zext(t_x7 < t_y7);
++	local t_m7:2 = 0 - t_c7;
++	YmmReg1[112,16] = t_x7 ^ ((t_x7 ^ t_y7) & t_m7);
++	local t_x8:2 = t_a[128,16];
++	local t_y8:2 = t_b[128,16];
++	local t_c8:2 = zext(t_x8 < t_y8);
++	local t_m8:2 = 0 - t_c8;
++	YmmReg1[128,16] = t_x8 ^ ((t_x8 ^ t_y8) & t_m8);
++	local t_x9:2 = t_a[144,16];
++	local t_y9:2 = t_b[144,16];
++	local t_c9:2 = zext(t_x9 < t_y9);
++	local t_m9:2 = 0 - t_c9;
++	YmmReg1[144,16] = t_x9 ^ ((t_x9 ^ t_y9) & t_m9);
++	local t_x10:2 = t_a[160,16];
++	local t_y10:2 = t_b[160,16];
++	local t_c10:2 = zext(t_x10 < t_y10);
++	local t_m10:2 = 0 - t_c10;
++	YmmReg1[160,16] = t_x10 ^ ((t_x10 ^ t_y10) & t_m10);
++	local t_x11:2 = t_a[176,16];
++	local t_y11:2 = t_b[176,16];
++	local t_c11:2 = zext(t_x11 < t_y11);
++	local t_m11:2 = 0 - t_c11;
++	YmmReg1[176,16] = t_x11 ^ ((t_x11 ^ t_y11) & t_m11);
++	local t_x12:2 = t_a[192,16];
++	local t_y12:2 = t_b[192,16];
++	local t_c12:2 = zext(t_x12 < t_y12);
++	local t_m12:2 = 0 - t_c12;
++	YmmReg1[192,16] = t_x12 ^ ((t_x12 ^ t_y12) & t_m12);
++	local t_x13:2 = t_a[208,16];
++	local t_y13:2 = t_b[208,16];
++	local t_c13:2 = zext(t_x13 < t_y13);
++	local t_m13:2 = 0 - t_c13;
++	YmmReg1[208,16] = t_x13 ^ ((t_x13 ^ t_y13) & t_m13);
++	local t_x14:2 = t_a[224,16];
++	local t_y14:2 = t_b[224,16];
++	local t_c14:2 = zext(t_x14 < t_y14);
++	local t_m14:2 = 0 - t_c14;
++	YmmReg1[224,16] = t_x14 ^ ((t_x14 ^ t_y14) & t_m14);
++	local t_x15:2 = t_a[240,16];
++	local t_y15:2 = t_b[240,16];
++	local t_c15:2 = zext(t_x15 < t_y15);
++	local t_m15:2 = 0 - t_c15;
++	YmmReg1[240,16] = t_x15 ^ ((t_x15 ^ t_y15) & t_m15);
+ }
+ 
+ # PMAXUD/PMAXUQ 4-316 PAGE 1436 LINE 74537
+ define pcodeop vpmaxud_avx2 ;
+ :VPMAXUD YmmReg1, vexVVVV_YmmReg, YmmReg2_m256 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F38) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x3F; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256
+ {
+-	local tmp:32 = vpmaxud_avx2( vexVVVV_YmmReg, YmmReg2_m256 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpmaxud_avx2).
++	local t_a:32 = vexVVVV_YmmReg;
++	local t_b:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_x0:4 = t_a[0,32] & 0xffffffff;
++	local t_y0:4 = t_b[0,32] & 0xffffffff;
++	local t_c0:4 = zext(t_x0 < t_y0);
++	local t_m0:4 = 0 - t_c0;
++	YmmReg1[0,32] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:4 = t_a[32,32];
++	local t_y1:4 = t_b[32,32];
++	local t_c1:4 = zext(t_x1 < t_y1);
++	local t_m1:4 = 0 - t_c1;
++	YmmReg1[32,32] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:4 = t_a[64,32];
++	local t_y2:4 = t_b[64,32];
++	local t_c2:4 = zext(t_x2 < t_y2);
++	local t_m2:4 = 0 - t_c2;
++	YmmReg1[64,32] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:4 = t_a[96,32];
++	local t_y3:4 = t_b[96,32];
++	local t_c3:4 = zext(t_x3 < t_y3);
++	local t_m3:4 = 0 - t_c3;
++	YmmReg1[96,32] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
++	local t_x4:4 = t_a[128,32];
++	local t_y4:4 = t_b[128,32];
++	local t_c4:4 = zext(t_x4 < t_y4);
++	local t_m4:4 = 0 - t_c4;
++	YmmReg1[128,32] = t_x4 ^ ((t_x4 ^ t_y4) & t_m4);
++	local t_x5:4 = t_a[160,32];
++	local t_y5:4 = t_b[160,32];
++	local t_c5:4 = zext(t_x5 < t_y5);
++	local t_m5:4 = 0 - t_c5;
++	YmmReg1[160,32] = t_x5 ^ ((t_x5 ^ t_y5) & t_m5);
++	local t_x6:4 = t_a[192,32];
++	local t_y6:4 = t_b[192,32];
++	local t_c6:4 = zext(t_x6 < t_y6);
++	local t_m6:4 = 0 - t_c6;
++	YmmReg1[192,32] = t_x6 ^ ((t_x6 ^ t_y6) & t_m6);
++	local t_x7:4 = t_a[224,32];
++	local t_y7:4 = t_b[224,32];
++	local t_c7:4 = zext(t_x7 < t_y7);
++	local t_m7:4 = 0 - t_c7;
++	YmmReg1[224,32] = t_x7 ^ ((t_x7 ^ t_y7) & t_m7);
+ }
+ 
+ # PMINSB/PMINSW 4-320 PAGE 1440 LINE 74742
+ define pcodeop vpminsb_avx2 ;
+ :VPMINSB YmmReg1, vexVVVV_YmmReg, YmmReg2_m256 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F38) & vexVVVV_YmmReg; byte=0x38; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256
+ {
+-	local tmp:32 = vpminsb_avx2( vexVVVV_YmmReg, YmmReg2_m256 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpminsb_avx2).
++	local t_a:32 = vexVVVV_YmmReg;
++	local t_b:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_x0:1 = t_a[0,8] & 0xff;
++	local t_y0:1 = t_b[0,8] & 0xff;
++	local t_c0:2 = zext(t_y0 s< t_x0);
++	local t_m0:2 = 0 - t_c0;
++	local t_k0:1 = t_m0:1;
++	YmmReg1[0,8] = t_x0 ^ ((t_x0 ^ t_y0) & t_k0);
++	local t_x1:1 = t_a[8,8];
++	local t_y1:1 = t_b[8,8];
++	local t_c1:2 = zext(t_y1 s< t_x1);
++	local t_m1:2 = 0 - t_c1;
++	local t_k1:1 = t_m1:1;
++	YmmReg1[8,8] = t_x1 ^ ((t_x1 ^ t_y1) & t_k1);
++	local t_x2:1 = t_a[16,8];
++	local t_y2:1 = t_b[16,8];
++	local t_c2:2 = zext(t_y2 s< t_x2);
++	local t_m2:2 = 0 - t_c2;
++	local t_k2:1 = t_m2:1;
++	YmmReg1[16,8] = t_x2 ^ ((t_x2 ^ t_y2) & t_k2);
++	local t_x3:1 = t_a[24,8];
++	local t_y3:1 = t_b[24,8];
++	local t_c3:2 = zext(t_y3 s< t_x3);
++	local t_m3:2 = 0 - t_c3;
++	local t_k3:1 = t_m3:1;
++	YmmReg1[24,8] = t_x3 ^ ((t_x3 ^ t_y3) & t_k3);
++	local t_x4:1 = t_a[32,8];
++	local t_y4:1 = t_b[32,8];
++	local t_c4:2 = zext(t_y4 s< t_x4);
++	local t_m4:2 = 0 - t_c4;
++	local t_k4:1 = t_m4:1;
++	YmmReg1[32,8] = t_x4 ^ ((t_x4 ^ t_y4) & t_k4);
++	local t_x5:1 = t_a[40,8];
++	local t_y5:1 = t_b[40,8];
++	local t_c5:2 = zext(t_y5 s< t_x5);
++	local t_m5:2 = 0 - t_c5;
++	local t_k5:1 = t_m5:1;
++	YmmReg1[40,8] = t_x5 ^ ((t_x5 ^ t_y5) & t_k5);
++	local t_x6:1 = t_a[48,8];
++	local t_y6:1 = t_b[48,8];
++	local t_c6:2 = zext(t_y6 s< t_x6);
++	local t_m6:2 = 0 - t_c6;
++	local t_k6:1 = t_m6:1;
++	YmmReg1[48,8] = t_x6 ^ ((t_x6 ^ t_y6) & t_k6);
++	local t_x7:1 = t_a[56,8];
++	local t_y7:1 = t_b[56,8];
++	local t_c7:2 = zext(t_y7 s< t_x7);
++	local t_m7:2 = 0 - t_c7;
++	local t_k7:1 = t_m7:1;
++	YmmReg1[56,8] = t_x7 ^ ((t_x7 ^ t_y7) & t_k7);
++	local t_x8:1 = t_a[64,8];
++	local t_y8:1 = t_b[64,8];
++	local t_c8:2 = zext(t_y8 s< t_x8);
++	local t_m8:2 = 0 - t_c8;
++	local t_k8:1 = t_m8:1;
++	YmmReg1[64,8] = t_x8 ^ ((t_x8 ^ t_y8) & t_k8);
++	local t_x9:1 = t_a[72,8];
++	local t_y9:1 = t_b[72,8];
++	local t_c9:2 = zext(t_y9 s< t_x9);
++	local t_m9:2 = 0 - t_c9;
++	local t_k9:1 = t_m9:1;
++	YmmReg1[72,8] = t_x9 ^ ((t_x9 ^ t_y9) & t_k9);
++	local t_x10:1 = t_a[80,8];
++	local t_y10:1 = t_b[80,8];
++	local t_c10:2 = zext(t_y10 s< t_x10);
++	local t_m10:2 = 0 - t_c10;
++	local t_k10:1 = t_m10:1;
++	YmmReg1[80,8] = t_x10 ^ ((t_x10 ^ t_y10) & t_k10);
++	local t_x11:1 = t_a[88,8];
++	local t_y11:1 = t_b[88,8];
++	local t_c11:2 = zext(t_y11 s< t_x11);
++	local t_m11:2 = 0 - t_c11;
++	local t_k11:1 = t_m11:1;
++	YmmReg1[88,8] = t_x11 ^ ((t_x11 ^ t_y11) & t_k11);
++	local t_x12:1 = t_a[96,8];
++	local t_y12:1 = t_b[96,8];
++	local t_c12:2 = zext(t_y12 s< t_x12);
++	local t_m12:2 = 0 - t_c12;
++	local t_k12:1 = t_m12:1;
++	YmmReg1[96,8] = t_x12 ^ ((t_x12 ^ t_y12) & t_k12);
++	local t_x13:1 = t_a[104,8];
++	local t_y13:1 = t_b[104,8];
++	local t_c13:2 = zext(t_y13 s< t_x13);
++	local t_m13:2 = 0 - t_c13;
++	local t_k13:1 = t_m13:1;
++	YmmReg1[104,8] = t_x13 ^ ((t_x13 ^ t_y13) & t_k13);
++	local t_x14:1 = t_a[112,8];
++	local t_y14:1 = t_b[112,8];
++	local t_c14:2 = zext(t_y14 s< t_x14);
++	local t_m14:2 = 0 - t_c14;
++	local t_k14:1 = t_m14:1;
++	YmmReg1[112,8] = t_x14 ^ ((t_x14 ^ t_y14) & t_k14);
++	local t_x15:1 = t_a[120,8];
++	local t_y15:1 = t_b[120,8];
++	local t_c15:2 = zext(t_y15 s< t_x15);
++	local t_m15:2 = 0 - t_c15;
++	local t_k15:1 = t_m15:1;
++	YmmReg1[120,8] = t_x15 ^ ((t_x15 ^ t_y15) & t_k15);
++	local t_x16:1 = t_a[128,8];
++	local t_y16:1 = t_b[128,8];
++	local t_c16:2 = zext(t_y16 s< t_x16);
++	local t_m16:2 = 0 - t_c16;
++	local t_k16:1 = t_m16:1;
++	YmmReg1[128,8] = t_x16 ^ ((t_x16 ^ t_y16) & t_k16);
++	local t_x17:1 = t_a[136,8];
++	local t_y17:1 = t_b[136,8];
++	local t_c17:2 = zext(t_y17 s< t_x17);
++	local t_m17:2 = 0 - t_c17;
++	local t_k17:1 = t_m17:1;
++	YmmReg1[136,8] = t_x17 ^ ((t_x17 ^ t_y17) & t_k17);
++	local t_x18:1 = t_a[144,8];
++	local t_y18:1 = t_b[144,8];
++	local t_c18:2 = zext(t_y18 s< t_x18);
++	local t_m18:2 = 0 - t_c18;
++	local t_k18:1 = t_m18:1;
++	YmmReg1[144,8] = t_x18 ^ ((t_x18 ^ t_y18) & t_k18);
++	local t_x19:1 = t_a[152,8];
++	local t_y19:1 = t_b[152,8];
++	local t_c19:2 = zext(t_y19 s< t_x19);
++	local t_m19:2 = 0 - t_c19;
++	local t_k19:1 = t_m19:1;
++	YmmReg1[152,8] = t_x19 ^ ((t_x19 ^ t_y19) & t_k19);
++	local t_x20:1 = t_a[160,8];
++	local t_y20:1 = t_b[160,8];
++	local t_c20:2 = zext(t_y20 s< t_x20);
++	local t_m20:2 = 0 - t_c20;
++	local t_k20:1 = t_m20:1;
++	YmmReg1[160,8] = t_x20 ^ ((t_x20 ^ t_y20) & t_k20);
++	local t_x21:1 = t_a[168,8];
++	local t_y21:1 = t_b[168,8];
++	local t_c21:2 = zext(t_y21 s< t_x21);
++	local t_m21:2 = 0 - t_c21;
++	local t_k21:1 = t_m21:1;
++	YmmReg1[168,8] = t_x21 ^ ((t_x21 ^ t_y21) & t_k21);
++	local t_x22:1 = t_a[176,8];
++	local t_y22:1 = t_b[176,8];
++	local t_c22:2 = zext(t_y22 s< t_x22);
++	local t_m22:2 = 0 - t_c22;
++	local t_k22:1 = t_m22:1;
++	YmmReg1[176,8] = t_x22 ^ ((t_x22 ^ t_y22) & t_k22);
++	local t_x23:1 = t_a[184,8];
++	local t_y23:1 = t_b[184,8];
++	local t_c23:2 = zext(t_y23 s< t_x23);
++	local t_m23:2 = 0 - t_c23;
++	local t_k23:1 = t_m23:1;
++	YmmReg1[184,8] = t_x23 ^ ((t_x23 ^ t_y23) & t_k23);
++	local t_x24:1 = t_a[192,8];
++	local t_y24:1 = t_b[192,8];
++	local t_c24:2 = zext(t_y24 s< t_x24);
++	local t_m24:2 = 0 - t_c24;
++	local t_k24:1 = t_m24:1;
++	YmmReg1[192,8] = t_x24 ^ ((t_x24 ^ t_y24) & t_k24);
++	local t_x25:1 = t_a[200,8];
++	local t_y25:1 = t_b[200,8];
++	local t_c25:2 = zext(t_y25 s< t_x25);
++	local t_m25:2 = 0 - t_c25;
++	local t_k25:1 = t_m25:1;
++	YmmReg1[200,8] = t_x25 ^ ((t_x25 ^ t_y25) & t_k25);
++	local t_x26:1 = t_a[208,8];
++	local t_y26:1 = t_b[208,8];
++	local t_c26:2 = zext(t_y26 s< t_x26);
++	local t_m26:2 = 0 - t_c26;
++	local t_k26:1 = t_m26:1;
++	YmmReg1[208,8] = t_x26 ^ ((t_x26 ^ t_y26) & t_k26);
++	local t_x27:1 = t_a[216,8];
++	local t_y27:1 = t_b[216,8];
++	local t_c27:2 = zext(t_y27 s< t_x27);
++	local t_m27:2 = 0 - t_c27;
++	local t_k27:1 = t_m27:1;
++	YmmReg1[216,8] = t_x27 ^ ((t_x27 ^ t_y27) & t_k27);
++	local t_x28:1 = t_a[224,8];
++	local t_y28:1 = t_b[224,8];
++	local t_c28:2 = zext(t_y28 s< t_x28);
++	local t_m28:2 = 0 - t_c28;
++	local t_k28:1 = t_m28:1;
++	YmmReg1[224,8] = t_x28 ^ ((t_x28 ^ t_y28) & t_k28);
++	local t_x29:1 = t_a[232,8];
++	local t_y29:1 = t_b[232,8];
++	local t_c29:2 = zext(t_y29 s< t_x29);
++	local t_m29:2 = 0 - t_c29;
++	local t_k29:1 = t_m29:1;
++	YmmReg1[232,8] = t_x29 ^ ((t_x29 ^ t_y29) & t_k29);
++	local t_x30:1 = t_a[240,8];
++	local t_y30:1 = t_b[240,8];
++	local t_c30:2 = zext(t_y30 s< t_x30);
++	local t_m30:2 = 0 - t_c30;
++	local t_k30:1 = t_m30:1;
++	YmmReg1[240,8] = t_x30 ^ ((t_x30 ^ t_y30) & t_k30);
++	local t_x31:1 = t_a[248,8];
++	local t_y31:1 = t_b[248,8];
++	local t_c31:2 = zext(t_y31 s< t_x31);
++	local t_m31:2 = 0 - t_c31;
++	local t_k31:1 = t_m31:1;
++	YmmReg1[248,8] = t_x31 ^ ((t_x31 ^ t_y31) & t_k31);
+ }
+ 
+ # PMINSB/PMINSW 4-320 PAGE 1440 LINE 74745
+ define pcodeop vpminsw_avx2 ;
+ :VPMINSW YmmReg1, vexVVVV_YmmReg, YmmReg2_m256 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & vexVVVV_YmmReg; byte=0xEA; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256
+ {
+-	local tmp:32 = vpminsw_avx2( vexVVVV_YmmReg, YmmReg2_m256 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpminsw_avx2).
++	local t_a:32 = vexVVVV_YmmReg;
++	local t_b:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_x0:2 = t_a[0,16] & 0xffff;
++	local t_y0:2 = t_b[0,16] & 0xffff;
++	local t_c0:2 = zext(t_y0 s< t_x0);
++	local t_m0:2 = 0 - t_c0;
++	YmmReg1[0,16] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:2 = t_a[16,16];
++	local t_y1:2 = t_b[16,16];
++	local t_c1:2 = zext(t_y1 s< t_x1);
++	local t_m1:2 = 0 - t_c1;
++	YmmReg1[16,16] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:2 = t_a[32,16];
++	local t_y2:2 = t_b[32,16];
++	local t_c2:2 = zext(t_y2 s< t_x2);
++	local t_m2:2 = 0 - t_c2;
++	YmmReg1[32,16] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:2 = t_a[48,16];
++	local t_y3:2 = t_b[48,16];
++	local t_c3:2 = zext(t_y3 s< t_x3);
++	local t_m3:2 = 0 - t_c3;
++	YmmReg1[48,16] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
++	local t_x4:2 = t_a[64,16];
++	local t_y4:2 = t_b[64,16];
++	local t_c4:2 = zext(t_y4 s< t_x4);
++	local t_m4:2 = 0 - t_c4;
++	YmmReg1[64,16] = t_x4 ^ ((t_x4 ^ t_y4) & t_m4);
++	local t_x5:2 = t_a[80,16];
++	local t_y5:2 = t_b[80,16];
++	local t_c5:2 = zext(t_y5 s< t_x5);
++	local t_m5:2 = 0 - t_c5;
++	YmmReg1[80,16] = t_x5 ^ ((t_x5 ^ t_y5) & t_m5);
++	local t_x6:2 = t_a[96,16];
++	local t_y6:2 = t_b[96,16];
++	local t_c6:2 = zext(t_y6 s< t_x6);
++	local t_m6:2 = 0 - t_c6;
++	YmmReg1[96,16] = t_x6 ^ ((t_x6 ^ t_y6) & t_m6);
++	local t_x7:2 = t_a[112,16];
++	local t_y7:2 = t_b[112,16];
++	local t_c7:2 = zext(t_y7 s< t_x7);
++	local t_m7:2 = 0 - t_c7;
++	YmmReg1[112,16] = t_x7 ^ ((t_x7 ^ t_y7) & t_m7);
++	local t_x8:2 = t_a[128,16];
++	local t_y8:2 = t_b[128,16];
++	local t_c8:2 = zext(t_y8 s< t_x8);
++	local t_m8:2 = 0 - t_c8;
++	YmmReg1[128,16] = t_x8 ^ ((t_x8 ^ t_y8) & t_m8);
++	local t_x9:2 = t_a[144,16];
++	local t_y9:2 = t_b[144,16];
++	local t_c9:2 = zext(t_y9 s< t_x9);
++	local t_m9:2 = 0 - t_c9;
++	YmmReg1[144,16] = t_x9 ^ ((t_x9 ^ t_y9) & t_m9);
++	local t_x10:2 = t_a[160,16];
++	local t_y10:2 = t_b[160,16];
++	local t_c10:2 = zext(t_y10 s< t_x10);
++	local t_m10:2 = 0 - t_c10;
++	YmmReg1[160,16] = t_x10 ^ ((t_x10 ^ t_y10) & t_m10);
++	local t_x11:2 = t_a[176,16];
++	local t_y11:2 = t_b[176,16];
++	local t_c11:2 = zext(t_y11 s< t_x11);
++	local t_m11:2 = 0 - t_c11;
++	YmmReg1[176,16] = t_x11 ^ ((t_x11 ^ t_y11) & t_m11);
++	local t_x12:2 = t_a[192,16];
++	local t_y12:2 = t_b[192,16];
++	local t_c12:2 = zext(t_y12 s< t_x12);
++	local t_m12:2 = 0 - t_c12;
++	YmmReg1[192,16] = t_x12 ^ ((t_x12 ^ t_y12) & t_m12);
++	local t_x13:2 = t_a[208,16];
++	local t_y13:2 = t_b[208,16];
++	local t_c13:2 = zext(t_y13 s< t_x13);
++	local t_m13:2 = 0 - t_c13;
++	YmmReg1[208,16] = t_x13 ^ ((t_x13 ^ t_y13) & t_m13);
++	local t_x14:2 = t_a[224,16];
++	local t_y14:2 = t_b[224,16];
++	local t_c14:2 = zext(t_y14 s< t_x14);
++	local t_m14:2 = 0 - t_c14;
++	YmmReg1[224,16] = t_x14 ^ ((t_x14 ^ t_y14) & t_m14);
++	local t_x15:2 = t_a[240,16];
++	local t_y15:2 = t_b[240,16];
++	local t_c15:2 = zext(t_y15 s< t_x15);
++	local t_m15:2 = 0 - t_c15;
++	YmmReg1[240,16] = t_x15 ^ ((t_x15 ^ t_y15) & t_m15);
+ }
+ 
+ # PMINSD/PMINSQ 4-325 PAGE 1445 LINE 74992
+ define pcodeop vpminsd_avx2 ;
+ :VPMINSD YmmReg1, vexVVVV_YmmReg, YmmReg2_m256 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F38) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x39; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256
+ {
+-	local tmp:32 = vpminsd_avx2( vexVVVV_YmmReg, YmmReg2_m256 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpminsd_avx2).
++	local t_a:32 = vexVVVV_YmmReg;
++	local t_b:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_x0:4 = t_a[0,32] & 0xffffffff;
++	local t_y0:4 = t_b[0,32] & 0xffffffff;
++	local t_c0:4 = zext(t_y0 s< t_x0);
++	local t_m0:4 = 0 - t_c0;
++	YmmReg1[0,32] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:4 = t_a[32,32];
++	local t_y1:4 = t_b[32,32];
++	local t_c1:4 = zext(t_y1 s< t_x1);
++	local t_m1:4 = 0 - t_c1;
++	YmmReg1[32,32] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:4 = t_a[64,32];
++	local t_y2:4 = t_b[64,32];
++	local t_c2:4 = zext(t_y2 s< t_x2);
++	local t_m2:4 = 0 - t_c2;
++	YmmReg1[64,32] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:4 = t_a[96,32];
++	local t_y3:4 = t_b[96,32];
++	local t_c3:4 = zext(t_y3 s< t_x3);
++	local t_m3:4 = 0 - t_c3;
++	YmmReg1[96,32] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
++	local t_x4:4 = t_a[128,32];
++	local t_y4:4 = t_b[128,32];
++	local t_c4:4 = zext(t_y4 s< t_x4);
++	local t_m4:4 = 0 - t_c4;
++	YmmReg1[128,32] = t_x4 ^ ((t_x4 ^ t_y4) & t_m4);
++	local t_x5:4 = t_a[160,32];
++	local t_y5:4 = t_b[160,32];
++	local t_c5:4 = zext(t_y5 s< t_x5);
++	local t_m5:4 = 0 - t_c5;
++	YmmReg1[160,32] = t_x5 ^ ((t_x5 ^ t_y5) & t_m5);
++	local t_x6:4 = t_a[192,32];
++	local t_y6:4 = t_b[192,32];
++	local t_c6:4 = zext(t_y6 s< t_x6);
++	local t_m6:4 = 0 - t_c6;
++	YmmReg1[192,32] = t_x6 ^ ((t_x6 ^ t_y6) & t_m6);
++	local t_x7:4 = t_a[224,32];
++	local t_y7:4 = t_b[224,32];
++	local t_c7:4 = zext(t_y7 s< t_x7);
++	local t_m7:4 = 0 - t_c7;
++	YmmReg1[224,32] = t_x7 ^ ((t_x7 ^ t_y7) & t_m7);
+ }
+ 
+ # PMINUB/PMINUW 4-329 PAGE 1449 LINE 75201
+@@ -398,16 +1457,140 @@
+ define pcodeop vpminuw_avx2 ;
+ :VPMINUW YmmReg1, vexVVVV_YmmReg, YmmReg2_m256 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F38) & vexVVVV_YmmReg; byte=0x3A; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256
+ {
+-	local tmp:32 = vpminuw_avx2( vexVVVV_YmmReg, YmmReg2_m256 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpminuw_avx2).
++	local t_a:32 = vexVVVV_YmmReg;
++	local t_b:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_x0:2 = t_a[0,16] & 0xffff;
++	local t_y0:2 = t_b[0,16] & 0xffff;
++	local t_c0:2 = zext(t_y0 < t_x0);
++	local t_m0:2 = 0 - t_c0;
++	YmmReg1[0,16] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:2 = t_a[16,16];
++	local t_y1:2 = t_b[16,16];
++	local t_c1:2 = zext(t_y1 < t_x1);
++	local t_m1:2 = 0 - t_c1;
++	YmmReg1[16,16] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:2 = t_a[32,16];
++	local t_y2:2 = t_b[32,16];
++	local t_c2:2 = zext(t_y2 < t_x2);
++	local t_m2:2 = 0 - t_c2;
++	YmmReg1[32,16] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:2 = t_a[48,16];
++	local t_y3:2 = t_b[48,16];
++	local t_c3:2 = zext(t_y3 < t_x3);
++	local t_m3:2 = 0 - t_c3;
++	YmmReg1[48,16] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
++	local t_x4:2 = t_a[64,16];
++	local t_y4:2 = t_b[64,16];
++	local t_c4:2 = zext(t_y4 < t_x4);
++	local t_m4:2 = 0 - t_c4;
++	YmmReg1[64,16] = t_x4 ^ ((t_x4 ^ t_y4) & t_m4);
++	local t_x5:2 = t_a[80,16];
++	local t_y5:2 = t_b[80,16];
++	local t_c5:2 = zext(t_y5 < t_x5);
++	local t_m5:2 = 0 - t_c5;
++	YmmReg1[80,16] = t_x5 ^ ((t_x5 ^ t_y5) & t_m5);
++	local t_x6:2 = t_a[96,16];
++	local t_y6:2 = t_b[96,16];
++	local t_c6:2 = zext(t_y6 < t_x6);
++	local t_m6:2 = 0 - t_c6;
++	YmmReg1[96,16] = t_x6 ^ ((t_x6 ^ t_y6) & t_m6);
++	local t_x7:2 = t_a[112,16];
++	local t_y7:2 = t_b[112,16];
++	local t_c7:2 = zext(t_y7 < t_x7);
++	local t_m7:2 = 0 - t_c7;
++	YmmReg1[112,16] = t_x7 ^ ((t_x7 ^ t_y7) & t_m7);
++	local t_x8:2 = t_a[128,16];
++	local t_y8:2 = t_b[128,16];
++	local t_c8:2 = zext(t_y8 < t_x8);
++	local t_m8:2 = 0 - t_c8;
++	YmmReg1[128,16] = t_x8 ^ ((t_x8 ^ t_y8) & t_m8);
++	local t_x9:2 = t_a[144,16];
++	local t_y9:2 = t_b[144,16];
++	local t_c9:2 = zext(t_y9 < t_x9);
++	local t_m9:2 = 0 - t_c9;
++	YmmReg1[144,16] = t_x9 ^ ((t_x9 ^ t_y9) & t_m9);
++	local t_x10:2 = t_a[160,16];
++	local t_y10:2 = t_b[160,16];
++	local t_c10:2 = zext(t_y10 < t_x10);
++	local t_m10:2 = 0 - t_c10;
++	YmmReg1[160,16] = t_x10 ^ ((t_x10 ^ t_y10) & t_m10);
++	local t_x11:2 = t_a[176,16];
++	local t_y11:2 = t_b[176,16];
++	local t_c11:2 = zext(t_y11 < t_x11);
++	local t_m11:2 = 0 - t_c11;
++	YmmReg1[176,16] = t_x11 ^ ((t_x11 ^ t_y11) & t_m11);
++	local t_x12:2 = t_a[192,16];
++	local t_y12:2 = t_b[192,16];
++	local t_c12:2 = zext(t_y12 < t_x12);
++	local t_m12:2 = 0 - t_c12;
++	YmmReg1[192,16] = t_x12 ^ ((t_x12 ^ t_y12) & t_m12);
++	local t_x13:2 = t_a[208,16];
++	local t_y13:2 = t_b[208,16];
++	local t_c13:2 = zext(t_y13 < t_x13);
++	local t_m13:2 = 0 - t_c13;
++	YmmReg1[208,16] = t_x13 ^ ((t_x13 ^ t_y13) & t_m13);
++	local t_x14:2 = t_a[224,16];
++	local t_y14:2 = t_b[224,16];
++	local t_c14:2 = zext(t_y14 < t_x14);
++	local t_m14:2 = 0 - t_c14;
++	YmmReg1[224,16] = t_x14 ^ ((t_x14 ^ t_y14) & t_m14);
++	local t_x15:2 = t_a[240,16];
++	local t_y15:2 = t_b[240,16];
++	local t_c15:2 = zext(t_y15 < t_x15);
++	local t_m15:2 = 0 - t_c15;
++	YmmReg1[240,16] = t_x15 ^ ((t_x15 ^ t_y15) & t_m15);
+ }
+ 
+ # PMINUD/PMINUQ 4-334 PAGE 1454 LINE 75448
+ define pcodeop vpminud_avx2 ;
+ :VPMINUD YmmReg1, vexVVVV_YmmReg, YmmReg2_m256 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F38) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x3B; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256
+ {
+-	local tmp:32 = vpminud_avx2( vexVVVV_YmmReg, YmmReg2_m256 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpminud_avx2).
++	local t_a:32 = vexVVVV_YmmReg;
++	local t_b:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_x0:4 = t_a[0,32] & 0xffffffff;
++	local t_y0:4 = t_b[0,32] & 0xffffffff;
++	local t_c0:4 = zext(t_y0 < t_x0);
++	local t_m0:4 = 0 - t_c0;
++	YmmReg1[0,32] = t_x0 ^ ((t_x0 ^ t_y0) & t_m0);
++	local t_x1:4 = t_a[32,32];
++	local t_y1:4 = t_b[32,32];
++	local t_c1:4 = zext(t_y1 < t_x1);
++	local t_m1:4 = 0 - t_c1;
++	YmmReg1[32,32] = t_x1 ^ ((t_x1 ^ t_y1) & t_m1);
++	local t_x2:4 = t_a[64,32];
++	local t_y2:4 = t_b[64,32];
++	local t_c2:4 = zext(t_y2 < t_x2);
++	local t_m2:4 = 0 - t_c2;
++	YmmReg1[64,32] = t_x2 ^ ((t_x2 ^ t_y2) & t_m2);
++	local t_x3:4 = t_a[96,32];
++	local t_y3:4 = t_b[96,32];
++	local t_c3:4 = zext(t_y3 < t_x3);
++	local t_m3:4 = 0 - t_c3;
++	YmmReg1[96,32] = t_x3 ^ ((t_x3 ^ t_y3) & t_m3);
++	local t_x4:4 = t_a[128,32];
++	local t_y4:4 = t_b[128,32];
++	local t_c4:4 = zext(t_y4 < t_x4);
++	local t_m4:4 = 0 - t_c4;
++	YmmReg1[128,32] = t_x4 ^ ((t_x4 ^ t_y4) & t_m4);
++	local t_x5:4 = t_a[160,32];
++	local t_y5:4 = t_b[160,32];
++	local t_c5:4 = zext(t_y5 < t_x5);
++	local t_m5:4 = 0 - t_c5;
++	YmmReg1[160,32] = t_x5 ^ ((t_x5 ^ t_y5) & t_m5);
++	local t_x6:4 = t_a[192,32];
++	local t_y6:4 = t_b[192,32];
++	local t_c6:4 = zext(t_y6 < t_x6);
++	local t_m6:4 = 0 - t_c6;
++	YmmReg1[192,32] = t_x6 ^ ((t_x6 ^ t_y6) & t_m6);
++	local t_x7:4 = t_a[224,32];
++	local t_y7:4 = t_b[224,32];
++	local t_c7:4 = zext(t_y7 < t_x7);
++	local t_m7:4 = 0 - t_c7;
++	YmmReg1[224,32] = t_x7 ^ ((t_x7 ^ t_y7) & t_m7);
+ }
+ 
+ # PMOVSX 4-340 PAGE 1460 LINE 75782
+@@ -588,26 +1771,81 @@
+ 
+ # PSHUFD 4-416 PAGE 1536 LINE 79653
+ define pcodeop vpshufd_avx2 ;
+-:VPSHUFD YmmReg1, YmmReg2_m256, imm8 is $(VEX_NONE) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG); byte=0x70; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256; imm8
++:VPSHUFD YmmReg1, YmmReg2_m256, imm8 is $(VEX_NONE) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG); byte=0x70; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256; imm8 & Order0 & Order1 & Order2 & Order3
+ {
+-	local tmp:32 = vpshufd_avx2( YmmReg2_m256, imm8:1 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpshufd_avx2).
++	local t_s:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_c0_0:4 = t_s[0,32] & 0xffffffff;
++	local t_c0_1:4 = t_s[32,32];
++	local t_c0_2:4 = t_s[64,32];
++	local t_c0_3:4 = t_s[96,32];
++	shuffle_4(YmmReg1[0,32],Order0,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(YmmReg1[32,32],Order1,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(YmmReg1[64,32],Order2,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(YmmReg1[96,32],Order3,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	local t_c1_0:4 = t_s[128,32];
++	local t_c1_1:4 = t_s[160,32];
++	local t_c1_2:4 = t_s[192,32];
++	local t_c1_3:4 = t_s[224,32];
++	shuffle_4(YmmReg1[128,32],Order0,t_c1_0,t_c1_1,t_c1_2,t_c1_3);
++	shuffle_4(YmmReg1[160,32],Order1,t_c1_0,t_c1_1,t_c1_2,t_c1_3);
++	shuffle_4(YmmReg1[192,32],Order2,t_c1_0,t_c1_1,t_c1_2,t_c1_3);
++	shuffle_4(YmmReg1[224,32],Order3,t_c1_0,t_c1_1,t_c1_2,t_c1_3);
+ }
+ 
+ # PSHUFHW 4-420 PAGE 1540 LINE 79860
+ define pcodeop vpshufhw_avx2 ;
+-:VPSHUFHW YmmReg1, YmmReg2_m256, imm8 is $(VEX_NONE) & $(VEX_L256) & $(VEX_PRE_F3) & $(VEX_0F) & $(VEX_WIG); byte=0x70; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256; imm8
++:VPSHUFHW YmmReg1, YmmReg2_m256, imm8 is $(VEX_NONE) & $(VEX_L256) & $(VEX_PRE_F3) & $(VEX_0F) & $(VEX_WIG); byte=0x70; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256; imm8 & Order0 & Order1 & Order2 & Order3
+ {
+-	local tmp:32 = vpshufhw_avx2( YmmReg2_m256, imm8:1 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpshufhw_avx2).
++	local t_s:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_c0_0:2 = t_s[64,16];
++	local t_c0_1:2 = t_s[80,16];
++	local t_c0_2:2 = t_s[96,16];
++	local t_c0_3:2 = t_s[112,16];
++	shuffle_4(YmmReg1[64,16],Order0,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(YmmReg1[80,16],Order1,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(YmmReg1[96,16],Order2,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(YmmReg1[112,16],Order3,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	YmmReg1[0,64] = t_s[0,64];
++	local t_c1_0:2 = t_s[192,16];
++	local t_c1_1:2 = t_s[208,16];
++	local t_c1_2:2 = t_s[224,16];
++	local t_c1_3:2 = t_s[240,16];
++	shuffle_4(YmmReg1[192,16],Order0,t_c1_0,t_c1_1,t_c1_2,t_c1_3);
++	shuffle_4(YmmReg1[208,16],Order1,t_c1_0,t_c1_1,t_c1_2,t_c1_3);
++	shuffle_4(YmmReg1[224,16],Order2,t_c1_0,t_c1_1,t_c1_2,t_c1_3);
++	shuffle_4(YmmReg1[240,16],Order3,t_c1_0,t_c1_1,t_c1_2,t_c1_3);
++	YmmReg1[128,64] = t_s[128,64];
+ }
+ 
+ # PSHUFLW 4-423 PAGE 1543 LINE 80035
+ define pcodeop vpshuflw_avx2 ;
+-:VPSHUFLW YmmReg1, YmmReg2_m256, imm8 is $(VEX_NONE) & $(VEX_L256) & $(VEX_PRE_F2) & $(VEX_0F) & $(VEX_WIG); byte=0x70; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256; imm8
++:VPSHUFLW YmmReg1, YmmReg2_m256, imm8 is $(VEX_NONE) & $(VEX_L256) & $(VEX_PRE_F2) & $(VEX_0F) & $(VEX_WIG); byte=0x70; (YmmReg1 & ZmmReg1) ... & YmmReg2_m256; imm8 & Order0 & Order1 & Order2 & Order3
+ {
+-	local tmp:32 = vpshuflw_avx2( YmmReg2_m256, imm8:1 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpshuflw_avx2).
++	local t_s:32 = YmmReg2_m256;
++	ZmmReg1 = 0;
++	local t_c0_0:2 = t_s[0,16] & 0xffff;
++	local t_c0_1:2 = t_s[16,16];
++	local t_c0_2:2 = t_s[32,16];
++	local t_c0_3:2 = t_s[48,16];
++	shuffle_4(YmmReg1[0,16],Order0,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(YmmReg1[16,16],Order1,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(YmmReg1[32,16],Order2,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	shuffle_4(YmmReg1[48,16],Order3,t_c0_0,t_c0_1,t_c0_2,t_c0_3);
++	YmmReg1[64,64] = t_s[64,64];
++	local t_c1_0:2 = t_s[128,16];
++	local t_c1_1:2 = t_s[144,16];
++	local t_c1_2:2 = t_s[160,16];
++	local t_c1_3:2 = t_s[176,16];
++	shuffle_4(YmmReg1[128,16],Order0,t_c1_0,t_c1_1,t_c1_2,t_c1_3);
++	shuffle_4(YmmReg1[144,16],Order1,t_c1_0,t_c1_1,t_c1_2,t_c1_3);
++	shuffle_4(YmmReg1[160,16],Order2,t_c1_0,t_c1_1,t_c1_2,t_c1_3);
++	shuffle_4(YmmReg1[176,16],Order3,t_c1_0,t_c1_1,t_c1_2,t_c1_3);
++	YmmReg1[192,64] = t_s[192,64];
+ }
+ 
+ # PSIGNB/PSIGNW/PSIGND 4-427 PAGE 1547 LINE 80278
+@@ -636,128 +1874,568 @@
+ 
+ # PSLLDQ 4-431 PAGE 1551 LINE 80488
+ define pcodeop vpslldq_avx2 ;
+-:VPSLLDQ vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x73; reg_opcode=7 & (mod=0x3 & YmmReg2); imm8
++:VPSLLDQ vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg & vexVVVV_ZmmReg; byte=0x73; reg_opcode=7 & (mod=0x3 & YmmReg2); imm8
+ {
+-	vexVVVV_YmmReg = vpslldq_avx2( YmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpslldq_avx2).
++	local t_src:32 = YmmReg2;
++	local t_cnt:8 = imm8;
++	local t_sh:16 = zext(t_cnt) * 8;
++	vexVVVV_ZmmReg = 0;
++	local t_lo:32 = (t_src << 128) >> 128;
++	local t_sh32:32 = zext(t_cnt) * 8;
++	local t_r0:32 = t_lo << t_sh32;
++	vexVVVV_YmmReg[0,128] = t_r0:16;
++	local t_v1:16 = t_src[128,128];
++	vexVVVV_YmmReg[128,128] = t_v1 << t_sh;
+ }
+ 
+ # PSLLW/PSLLD/PSLLQ 4-433 PAGE 1553 LINE 80638
+ define pcodeop vpsllw_avx2 ;
+ :VPSLLW YmmReg1, vexVVVV_YmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0xF1; (YmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:32 = vpsllw_avx2( vexVVVV_YmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpsllw_avx2).
++	local t_src:32 = vexVVVV_YmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	YmmReg1[0,16] = (t_v0 << t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	YmmReg1[16,16] = (t_v1 << t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	YmmReg1[32,16] = (t_v2 << t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	YmmReg1[48,16] = (t_v3 << t_sh) & t_keep;
++	local t_v4:2 = t_src[64,16];
++	YmmReg1[64,16] = (t_v4 << t_sh) & t_keep;
++	local t_v5:2 = t_src[80,16];
++	YmmReg1[80,16] = (t_v5 << t_sh) & t_keep;
++	local t_v6:2 = t_src[96,16];
++	YmmReg1[96,16] = (t_v6 << t_sh) & t_keep;
++	local t_v7:2 = t_src[112,16];
++	YmmReg1[112,16] = (t_v7 << t_sh) & t_keep;
++	local t_v8:2 = t_src[128,16];
++	YmmReg1[128,16] = (t_v8 << t_sh) & t_keep;
++	local t_v9:2 = t_src[144,16];
++	YmmReg1[144,16] = (t_v9 << t_sh) & t_keep;
++	local t_v10:2 = t_src[160,16];
++	YmmReg1[160,16] = (t_v10 << t_sh) & t_keep;
++	local t_v11:2 = t_src[176,16];
++	YmmReg1[176,16] = (t_v11 << t_sh) & t_keep;
++	local t_v12:2 = t_src[192,16];
++	YmmReg1[192,16] = (t_v12 << t_sh) & t_keep;
++	local t_v13:2 = t_src[208,16];
++	YmmReg1[208,16] = (t_v13 << t_sh) & t_keep;
++	local t_v14:2 = t_src[224,16];
++	YmmReg1[224,16] = (t_v14 << t_sh) & t_keep;
++	local t_v15:2 = t_src[240,16];
++	YmmReg1[240,16] = (t_v15 << t_sh) & t_keep;
+ }
+ 
+ # PSLLW/PSLLD/PSLLQ 4-433 PAGE 1553 LINE 80641
+-:VPSLLW vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x71; reg_opcode=6 & (mod=0x3 & YmmReg2); imm8
++:VPSLLW vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg & vexVVVV_ZmmReg; byte=0x71; reg_opcode=6 & (mod=0x3 & YmmReg2); imm8
+ {
+-	vexVVVV_YmmReg = vpsllw_avx2( YmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsllw_avx2).
++	local t_src:32 = YmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	vexVVVV_YmmReg[0,16] = (t_v0 << t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	vexVVVV_YmmReg[16,16] = (t_v1 << t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	vexVVVV_YmmReg[32,16] = (t_v2 << t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	vexVVVV_YmmReg[48,16] = (t_v3 << t_sh) & t_keep;
++	local t_v4:2 = t_src[64,16];
++	vexVVVV_YmmReg[64,16] = (t_v4 << t_sh) & t_keep;
++	local t_v5:2 = t_src[80,16];
++	vexVVVV_YmmReg[80,16] = (t_v5 << t_sh) & t_keep;
++	local t_v6:2 = t_src[96,16];
++	vexVVVV_YmmReg[96,16] = (t_v6 << t_sh) & t_keep;
++	local t_v7:2 = t_src[112,16];
++	vexVVVV_YmmReg[112,16] = (t_v7 << t_sh) & t_keep;
++	local t_v8:2 = t_src[128,16];
++	vexVVVV_YmmReg[128,16] = (t_v8 << t_sh) & t_keep;
++	local t_v9:2 = t_src[144,16];
++	vexVVVV_YmmReg[144,16] = (t_v9 << t_sh) & t_keep;
++	local t_v10:2 = t_src[160,16];
++	vexVVVV_YmmReg[160,16] = (t_v10 << t_sh) & t_keep;
++	local t_v11:2 = t_src[176,16];
++	vexVVVV_YmmReg[176,16] = (t_v11 << t_sh) & t_keep;
++	local t_v12:2 = t_src[192,16];
++	vexVVVV_YmmReg[192,16] = (t_v12 << t_sh) & t_keep;
++	local t_v13:2 = t_src[208,16];
++	vexVVVV_YmmReg[208,16] = (t_v13 << t_sh) & t_keep;
++	local t_v14:2 = t_src[224,16];
++	vexVVVV_YmmReg[224,16] = (t_v14 << t_sh) & t_keep;
++	local t_v15:2 = t_src[240,16];
++	vexVVVV_YmmReg[240,16] = (t_v15 << t_sh) & t_keep;
+ }
+ 
+ # PSLLW/PSLLD/PSLLQ 4-434 PAGE 1554 LINE 80656
+ define pcodeop vpslld_avx2 ;
+ :VPSLLD YmmReg1, vexVVVV_YmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0xF2; (YmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:32 = vpslld_avx2( vexVVVV_YmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpslld_avx2).
++	local t_src:32 = vexVVVV_YmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	YmmReg1[0,32] = (t_v0 << t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	YmmReg1[32,32] = (t_v1 << t_sh) & t_keep;
++	local t_v2:4 = t_src[64,32];
++	YmmReg1[64,32] = (t_v2 << t_sh) & t_keep;
++	local t_v3:4 = t_src[96,32];
++	YmmReg1[96,32] = (t_v3 << t_sh) & t_keep;
++	local t_v4:4 = t_src[128,32];
++	YmmReg1[128,32] = (t_v4 << t_sh) & t_keep;
++	local t_v5:4 = t_src[160,32];
++	YmmReg1[160,32] = (t_v5 << t_sh) & t_keep;
++	local t_v6:4 = t_src[192,32];
++	YmmReg1[192,32] = (t_v6 << t_sh) & t_keep;
++	local t_v7:4 = t_src[224,32];
++	YmmReg1[224,32] = (t_v7 << t_sh) & t_keep;
+ }
+ 
+ # PSLLW/PSLLD/PSLLQ 4-434 PAGE 1554 LINE 80659
+-:VPSLLD vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x72; reg_opcode=6 & (mod=0x3 & YmmReg2); imm8
++:VPSLLD vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg & vexVVVV_ZmmReg; byte=0x72; reg_opcode=6 & (mod=0x3 & YmmReg2); imm8
+ {
+-	vexVVVV_YmmReg = vpslld_avx2( YmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpslld_avx2).
++	local t_src:32 = YmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	vexVVVV_YmmReg[0,32] = (t_v0 << t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	vexVVVV_YmmReg[32,32] = (t_v1 << t_sh) & t_keep;
++	local t_v2:4 = t_src[64,32];
++	vexVVVV_YmmReg[64,32] = (t_v2 << t_sh) & t_keep;
++	local t_v3:4 = t_src[96,32];
++	vexVVVV_YmmReg[96,32] = (t_v3 << t_sh) & t_keep;
++	local t_v4:4 = t_src[128,32];
++	vexVVVV_YmmReg[128,32] = (t_v4 << t_sh) & t_keep;
++	local t_v5:4 = t_src[160,32];
++	vexVVVV_YmmReg[160,32] = (t_v5 << t_sh) & t_keep;
++	local t_v6:4 = t_src[192,32];
++	vexVVVV_YmmReg[192,32] = (t_v6 << t_sh) & t_keep;
++	local t_v7:4 = t_src[224,32];
++	vexVVVV_YmmReg[224,32] = (t_v7 << t_sh) & t_keep;
+ }
+ 
+ # PSLLW/PSLLD/PSLLQ 4-434 PAGE 1554 LINE 80662
+ define pcodeop vpsllq_avx2 ;
+ :VPSLLQ YmmReg1, vexVVVV_YmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0xF3; (YmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:32 = vpsllq_avx2( vexVVVV_YmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpsllq_avx2).
++	local t_src:32 = vexVVVV_YmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	local t_v0:8 = t_src[0,64] & 0xffffffffffffffff;
++	YmmReg1[0,64] = (t_v0 << t_sh) & t_keep;
++	local t_v1:8 = t_src[64,64];
++	YmmReg1[64,64] = (t_v1 << t_sh) & t_keep;
++	local t_v2:8 = t_src[128,64];
++	YmmReg1[128,64] = (t_v2 << t_sh) & t_keep;
++	local t_v3:8 = t_src[192,64];
++	YmmReg1[192,64] = (t_v3 << t_sh) & t_keep;
+ }
+ 
+ # PSLLW/PSLLD/PSLLQ 4-434 PAGE 1554 LINE 80664
+-:VPSLLQ vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x73; reg_opcode=6 & (mod=0x3 & YmmReg2); imm8
++:VPSLLQ vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg & vexVVVV_ZmmReg; byte=0x73; reg_opcode=6 & (mod=0x3 & YmmReg2); imm8
+ {
+-	vexVVVV_YmmReg = vpsllq_avx2( YmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsllq_avx2).
++	local t_src:32 = YmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	local t_v0:8 = t_src[0,64] & 0xffffffffffffffff;
++	vexVVVV_YmmReg[0,64] = (t_v0 << t_sh) & t_keep;
++	local t_v1:8 = t_src[64,64];
++	vexVVVV_YmmReg[64,64] = (t_v1 << t_sh) & t_keep;
++	local t_v2:8 = t_src[128,64];
++	vexVVVV_YmmReg[128,64] = (t_v2 << t_sh) & t_keep;
++	local t_v3:8 = t_src[192,64];
++	vexVVVV_YmmReg[192,64] = (t_v3 << t_sh) & t_keep;
+ }
+ 
+ # PSRAW/PSRAD/PSRAQ 4-445 PAGE 1565 LINE 81317
+ define pcodeop vpsraw_avx2 ;
+ :VPSRAW YmmReg1, vexVVVV_YmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0xE1; (YmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:32 = vpsraw_avx2( vexVVVV_YmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpsraw_avx2).
++	local t_src:32 = vexVVVV_YmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_big:8 = zext(t_cnt > 15);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 15) & t_bm);
++	local t_sh:2 = t_cl:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	YmmReg1[0,16] = t_v0 s>> t_sh;
++	local t_v1:2 = t_src[16,16];
++	YmmReg1[16,16] = t_v1 s>> t_sh;
++	local t_v2:2 = t_src[32,16];
++	YmmReg1[32,16] = t_v2 s>> t_sh;
++	local t_v3:2 = t_src[48,16];
++	YmmReg1[48,16] = t_v3 s>> t_sh;
++	local t_v4:2 = t_src[64,16];
++	YmmReg1[64,16] = t_v4 s>> t_sh;
++	local t_v5:2 = t_src[80,16];
++	YmmReg1[80,16] = t_v5 s>> t_sh;
++	local t_v6:2 = t_src[96,16];
++	YmmReg1[96,16] = t_v6 s>> t_sh;
++	local t_v7:2 = t_src[112,16];
++	YmmReg1[112,16] = t_v7 s>> t_sh;
++	local t_v8:2 = t_src[128,16];
++	YmmReg1[128,16] = t_v8 s>> t_sh;
++	local t_v9:2 = t_src[144,16];
++	YmmReg1[144,16] = t_v9 s>> t_sh;
++	local t_v10:2 = t_src[160,16];
++	YmmReg1[160,16] = t_v10 s>> t_sh;
++	local t_v11:2 = t_src[176,16];
++	YmmReg1[176,16] = t_v11 s>> t_sh;
++	local t_v12:2 = t_src[192,16];
++	YmmReg1[192,16] = t_v12 s>> t_sh;
++	local t_v13:2 = t_src[208,16];
++	YmmReg1[208,16] = t_v13 s>> t_sh;
++	local t_v14:2 = t_src[224,16];
++	YmmReg1[224,16] = t_v14 s>> t_sh;
++	local t_v15:2 = t_src[240,16];
++	YmmReg1[240,16] = t_v15 s>> t_sh;
+ }
+ 
+ # PSRAW/PSRAD/PSRAQ 4-445 PAGE 1565 LINE 81320
+-:VPSRAW vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x71; reg_opcode=4 & (mod=0x3 & YmmReg2); imm8
++:VPSRAW vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg & vexVVVV_ZmmReg; byte=0x71; reg_opcode=4 & (mod=0x3 & YmmReg2); imm8
+ {
+-	vexVVVV_YmmReg = vpsraw_avx2( YmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsraw_avx2).
++	local t_src:32 = YmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_big:8 = zext(t_cnt > 15);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 15) & t_bm);
++	local t_sh:2 = t_cl:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	vexVVVV_YmmReg[0,16] = t_v0 s>> t_sh;
++	local t_v1:2 = t_src[16,16];
++	vexVVVV_YmmReg[16,16] = t_v1 s>> t_sh;
++	local t_v2:2 = t_src[32,16];
++	vexVVVV_YmmReg[32,16] = t_v2 s>> t_sh;
++	local t_v3:2 = t_src[48,16];
++	vexVVVV_YmmReg[48,16] = t_v3 s>> t_sh;
++	local t_v4:2 = t_src[64,16];
++	vexVVVV_YmmReg[64,16] = t_v4 s>> t_sh;
++	local t_v5:2 = t_src[80,16];
++	vexVVVV_YmmReg[80,16] = t_v5 s>> t_sh;
++	local t_v6:2 = t_src[96,16];
++	vexVVVV_YmmReg[96,16] = t_v6 s>> t_sh;
++	local t_v7:2 = t_src[112,16];
++	vexVVVV_YmmReg[112,16] = t_v7 s>> t_sh;
++	local t_v8:2 = t_src[128,16];
++	vexVVVV_YmmReg[128,16] = t_v8 s>> t_sh;
++	local t_v9:2 = t_src[144,16];
++	vexVVVV_YmmReg[144,16] = t_v9 s>> t_sh;
++	local t_v10:2 = t_src[160,16];
++	vexVVVV_YmmReg[160,16] = t_v10 s>> t_sh;
++	local t_v11:2 = t_src[176,16];
++	vexVVVV_YmmReg[176,16] = t_v11 s>> t_sh;
++	local t_v12:2 = t_src[192,16];
++	vexVVVV_YmmReg[192,16] = t_v12 s>> t_sh;
++	local t_v13:2 = t_src[208,16];
++	vexVVVV_YmmReg[208,16] = t_v13 s>> t_sh;
++	local t_v14:2 = t_src[224,16];
++	vexVVVV_YmmReg[224,16] = t_v14 s>> t_sh;
++	local t_v15:2 = t_src[240,16];
++	vexVVVV_YmmReg[240,16] = t_v15 s>> t_sh;
+ }
+ 
+ # PSRAW/PSRAD/PSRAQ 4-445 PAGE 1565 LINE 81323
+ define pcodeop vpsrad_avx2 ;
+ :VPSRAD YmmReg1, vexVVVV_YmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0xE2; (YmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:32 = vpsrad_avx2( vexVVVV_YmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpsrad_avx2).
++	local t_src:32 = vexVVVV_YmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_big:8 = zext(t_cnt > 31);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 31) & t_bm);
++	local t_sh:4 = t_cl:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	YmmReg1[0,32] = t_v0 s>> t_sh;
++	local t_v1:4 = t_src[32,32];
++	YmmReg1[32,32] = t_v1 s>> t_sh;
++	local t_v2:4 = t_src[64,32];
++	YmmReg1[64,32] = t_v2 s>> t_sh;
++	local t_v3:4 = t_src[96,32];
++	YmmReg1[96,32] = t_v3 s>> t_sh;
++	local t_v4:4 = t_src[128,32];
++	YmmReg1[128,32] = t_v4 s>> t_sh;
++	local t_v5:4 = t_src[160,32];
++	YmmReg1[160,32] = t_v5 s>> t_sh;
++	local t_v6:4 = t_src[192,32];
++	YmmReg1[192,32] = t_v6 s>> t_sh;
++	local t_v7:4 = t_src[224,32];
++	YmmReg1[224,32] = t_v7 s>> t_sh;
+ }
+ 
+ # PSRAW/PSRAD/PSRAQ 4-445 PAGE 1565 LINE 81326
+-:VPSRAD vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x72; reg_opcode=4 & (mod=0x3 & YmmReg2); imm8
++:VPSRAD vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg & vexVVVV_ZmmReg; byte=0x72; reg_opcode=4 & (mod=0x3 & YmmReg2); imm8
+ {
+-	vexVVVV_YmmReg = vpsrad_avx2( YmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsrad_avx2).
++	local t_src:32 = YmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_big:8 = zext(t_cnt > 31);
++	local t_bm:8 = 0 - t_big;
++	local t_cl:8 = t_cnt ^ ((t_cnt ^ 31) & t_bm);
++	local t_sh:4 = t_cl:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	vexVVVV_YmmReg[0,32] = t_v0 s>> t_sh;
++	local t_v1:4 = t_src[32,32];
++	vexVVVV_YmmReg[32,32] = t_v1 s>> t_sh;
++	local t_v2:4 = t_src[64,32];
++	vexVVVV_YmmReg[64,32] = t_v2 s>> t_sh;
++	local t_v3:4 = t_src[96,32];
++	vexVVVV_YmmReg[96,32] = t_v3 s>> t_sh;
++	local t_v4:4 = t_src[128,32];
++	vexVVVV_YmmReg[128,32] = t_v4 s>> t_sh;
++	local t_v5:4 = t_src[160,32];
++	vexVVVV_YmmReg[160,32] = t_v5 s>> t_sh;
++	local t_v6:4 = t_src[192,32];
++	vexVVVV_YmmReg[192,32] = t_v6 s>> t_sh;
++	local t_v7:4 = t_src[224,32];
++	vexVVVV_YmmReg[224,32] = t_v7 s>> t_sh;
+ }
+ 
+ # PSRLDQ 4-455 PAGE 1575 LINE 81876
+ define pcodeop vpsrldq_avx2 ;
+-:VPSRLDQ vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x73; reg_opcode=3 & (mod=0x3 & YmmReg2); imm8
++:VPSRLDQ vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg & vexVVVV_ZmmReg; byte=0x73; reg_opcode=3 & (mod=0x3 & YmmReg2); imm8
+ {
+-	vexVVVV_YmmReg = vpsrldq_avx2( YmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsrldq_avx2).
++	local t_src:32 = YmmReg2;
++	local t_cnt:8 = imm8;
++	local t_sh:16 = zext(t_cnt) * 8;
++	vexVVVV_ZmmReg = 0;
++	local t_lo:32 = (t_src << 128) >> 128;
++	local t_sh32:32 = zext(t_cnt) * 8;
++	local t_r0:32 = t_lo >> t_sh32;
++	vexVVVV_YmmReg[0,128] = t_r0:16;
++	local t_v1:16 = t_src[128,128];
++	vexVVVV_YmmReg[128,128] = t_v1 >> t_sh;
+ }
+ 
+ # PSRLW/PSRLD/PSRLQ 4-457 PAGE 1577 LINE 82030
+ define pcodeop vpsrlw_avx2 ;
+ :VPSRLW YmmReg1, vexVVVV_YmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0xD1; (YmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:32 = vpsrlw_avx2( vexVVVV_YmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpsrlw_avx2).
++	local t_src:32 = vexVVVV_YmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	YmmReg1[0,16] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	YmmReg1[16,16] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	YmmReg1[32,16] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	YmmReg1[48,16] = (t_v3 >> t_sh) & t_keep;
++	local t_v4:2 = t_src[64,16];
++	YmmReg1[64,16] = (t_v4 >> t_sh) & t_keep;
++	local t_v5:2 = t_src[80,16];
++	YmmReg1[80,16] = (t_v5 >> t_sh) & t_keep;
++	local t_v6:2 = t_src[96,16];
++	YmmReg1[96,16] = (t_v6 >> t_sh) & t_keep;
++	local t_v7:2 = t_src[112,16];
++	YmmReg1[112,16] = (t_v7 >> t_sh) & t_keep;
++	local t_v8:2 = t_src[128,16];
++	YmmReg1[128,16] = (t_v8 >> t_sh) & t_keep;
++	local t_v9:2 = t_src[144,16];
++	YmmReg1[144,16] = (t_v9 >> t_sh) & t_keep;
++	local t_v10:2 = t_src[160,16];
++	YmmReg1[160,16] = (t_v10 >> t_sh) & t_keep;
++	local t_v11:2 = t_src[176,16];
++	YmmReg1[176,16] = (t_v11 >> t_sh) & t_keep;
++	local t_v12:2 = t_src[192,16];
++	YmmReg1[192,16] = (t_v12 >> t_sh) & t_keep;
++	local t_v13:2 = t_src[208,16];
++	YmmReg1[208,16] = (t_v13 >> t_sh) & t_keep;
++	local t_v14:2 = t_src[224,16];
++	YmmReg1[224,16] = (t_v14 >> t_sh) & t_keep;
++	local t_v15:2 = t_src[240,16];
++	YmmReg1[240,16] = (t_v15 >> t_sh) & t_keep;
+ }
+ 
+ # PSRLW/PSRLD/PSRLQ 4-457 PAGE 1577 LINE 82033
+-:VPSRLW vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x71; reg_opcode=2 & (mod=0x3 & YmmReg2); imm8
++:VPSRLW vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg & vexVVVV_ZmmReg; byte=0x71; reg_opcode=2 & (mod=0x3 & YmmReg2); imm8
+ {
+-	vexVVVV_YmmReg = vpsrlw_avx2( YmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsrlw_avx2).
++	local t_src:32 = YmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_inr:2 = zext(t_cnt < 16);
++	local t_keep:2 = 0 - t_inr;
++	local t_sh:2 = t_cnt:2;
++	local t_v0:2 = t_src[0,16] & 0xffff;
++	vexVVVV_YmmReg[0,16] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:2 = t_src[16,16];
++	vexVVVV_YmmReg[16,16] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:2 = t_src[32,16];
++	vexVVVV_YmmReg[32,16] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:2 = t_src[48,16];
++	vexVVVV_YmmReg[48,16] = (t_v3 >> t_sh) & t_keep;
++	local t_v4:2 = t_src[64,16];
++	vexVVVV_YmmReg[64,16] = (t_v4 >> t_sh) & t_keep;
++	local t_v5:2 = t_src[80,16];
++	vexVVVV_YmmReg[80,16] = (t_v5 >> t_sh) & t_keep;
++	local t_v6:2 = t_src[96,16];
++	vexVVVV_YmmReg[96,16] = (t_v6 >> t_sh) & t_keep;
++	local t_v7:2 = t_src[112,16];
++	vexVVVV_YmmReg[112,16] = (t_v7 >> t_sh) & t_keep;
++	local t_v8:2 = t_src[128,16];
++	vexVVVV_YmmReg[128,16] = (t_v8 >> t_sh) & t_keep;
++	local t_v9:2 = t_src[144,16];
++	vexVVVV_YmmReg[144,16] = (t_v9 >> t_sh) & t_keep;
++	local t_v10:2 = t_src[160,16];
++	vexVVVV_YmmReg[160,16] = (t_v10 >> t_sh) & t_keep;
++	local t_v11:2 = t_src[176,16];
++	vexVVVV_YmmReg[176,16] = (t_v11 >> t_sh) & t_keep;
++	local t_v12:2 = t_src[192,16];
++	vexVVVV_YmmReg[192,16] = (t_v12 >> t_sh) & t_keep;
++	local t_v13:2 = t_src[208,16];
++	vexVVVV_YmmReg[208,16] = (t_v13 >> t_sh) & t_keep;
++	local t_v14:2 = t_src[224,16];
++	vexVVVV_YmmReg[224,16] = (t_v14 >> t_sh) & t_keep;
++	local t_v15:2 = t_src[240,16];
++	vexVVVV_YmmReg[240,16] = (t_v15 >> t_sh) & t_keep;
+ }
+ 
+ # PSRLW/PSRLD/PSRLQ 4-458 PAGE 1578 LINE 82048
+ define pcodeop vpsrld_avx2 ;
+ :VPSRLD YmmReg1, vexVVVV_YmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0xD2; (YmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:32 = vpsrld_avx2( vexVVVV_YmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpsrld_avx2).
++	local t_src:32 = vexVVVV_YmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	YmmReg1[0,32] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	YmmReg1[32,32] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:4 = t_src[64,32];
++	YmmReg1[64,32] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:4 = t_src[96,32];
++	YmmReg1[96,32] = (t_v3 >> t_sh) & t_keep;
++	local t_v4:4 = t_src[128,32];
++	YmmReg1[128,32] = (t_v4 >> t_sh) & t_keep;
++	local t_v5:4 = t_src[160,32];
++	YmmReg1[160,32] = (t_v5 >> t_sh) & t_keep;
++	local t_v6:4 = t_src[192,32];
++	YmmReg1[192,32] = (t_v6 >> t_sh) & t_keep;
++	local t_v7:4 = t_src[224,32];
++	YmmReg1[224,32] = (t_v7 >> t_sh) & t_keep;
+ }
+ 
+ # PSRLW/PSRLD/PSRLQ 4-458 PAGE 1578 LINE 82051
+-:VPSRLD vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x72; reg_opcode=2 & (mod=0x3 & YmmReg2); imm8
++:VPSRLD vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg & vexVVVV_ZmmReg; byte=0x72; reg_opcode=2 & (mod=0x3 & YmmReg2); imm8
+ {
+-	vexVVVV_YmmReg = vpsrld_avx2( YmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsrld_avx2).
++	local t_src:32 = YmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_inr:4 = zext(t_cnt < 32);
++	local t_keep:4 = 0 - t_inr;
++	local t_sh:4 = t_cnt:4;
++	local t_v0:4 = t_src[0,32] & 0xffffffff;
++	vexVVVV_YmmReg[0,32] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:4 = t_src[32,32];
++	vexVVVV_YmmReg[32,32] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:4 = t_src[64,32];
++	vexVVVV_YmmReg[64,32] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:4 = t_src[96,32];
++	vexVVVV_YmmReg[96,32] = (t_v3 >> t_sh) & t_keep;
++	local t_v4:4 = t_src[128,32];
++	vexVVVV_YmmReg[128,32] = (t_v4 >> t_sh) & t_keep;
++	local t_v5:4 = t_src[160,32];
++	vexVVVV_YmmReg[160,32] = (t_v5 >> t_sh) & t_keep;
++	local t_v6:4 = t_src[192,32];
++	vexVVVV_YmmReg[192,32] = (t_v6 >> t_sh) & t_keep;
++	local t_v7:4 = t_src[224,32];
++	vexVVVV_YmmReg[224,32] = (t_v7 >> t_sh) & t_keep;
+ }
+ 
+ # PSRLW/PSRLD/PSRLQ 4-458 PAGE 1578 LINE 82054
+ define pcodeop vpsrlq_avx2 ;
+ :VPSRLQ YmmReg1, vexVVVV_YmmReg, XmmReg2_m128 is $(VEX_NDS) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0xD3; (YmmReg1 & ZmmReg1) ... & XmmReg2_m128
+ {
+-	local tmp:32 = vpsrlq_avx2( vexVVVV_YmmReg, XmmReg2_m128 );
+-	ZmmReg1 = zext(tmp);
++	# Picinae: explicit p-code (was CALLOTHER vpsrlq_avx2).
++	local t_src:32 = vexVVVV_YmmReg;
++	local t_cs:16 = XmmReg2_m128;
++	local t_cnt:8 = t_cs[0,64] & 0xffffffffffffffff;
++	ZmmReg1 = 0;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	local t_v0:8 = t_src[0,64] & 0xffffffffffffffff;
++	YmmReg1[0,64] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:8 = t_src[64,64];
++	YmmReg1[64,64] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:8 = t_src[128,64];
++	YmmReg1[128,64] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:8 = t_src[192,64];
++	YmmReg1[192,64] = (t_v3 >> t_sh) & t_keep;
+ }
+ 
+ # PSRLW/PSRLD/PSRLQ 4-458 PAGE 1578 LINE 82056
+-:VPSRLQ vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg; byte=0x73; reg_opcode=2 & (mod=0x3 & YmmReg2); imm8
++:VPSRLQ vexVVVV_YmmReg, YmmReg2, imm8 is $(VEX_NDD) & $(VEX_L256) & $(VEX_PRE_66) & $(VEX_0F) & $(VEX_WIG) & vexVVVV_YmmReg & vexVVVV_ZmmReg; byte=0x73; reg_opcode=2 & (mod=0x3 & YmmReg2); imm8
+ {
+-	vexVVVV_YmmReg = vpsrlq_avx2( YmmReg2, imm8:1 );
++	# Picinae: explicit p-code (was CALLOTHER vpsrlq_avx2).
++	local t_src:32 = YmmReg2;
++	local t_cnt:8 = imm8;
++	vexVVVV_ZmmReg = 0;
++	local t_inr:8 = zext(t_cnt < 64);
++	local t_keep:8 = 0 - t_inr;
++	local t_sh:8 = t_cnt;
++	local t_v0:8 = t_src[0,64] & 0xffffffffffffffff;
++	vexVVVV_YmmReg[0,64] = (t_v0 >> t_sh) & t_keep;
++	local t_v1:8 = t_src[64,64];
++	vexVVVV_YmmReg[64,64] = (t_v1 >> t_sh) & t_keep;
++	local t_v2:8 = t_src[128,64];
++	vexVVVV_YmmReg[128,64] = (t_v2 >> t_sh) & t_keep;
++	local t_v3:8 = t_src[192,64];
++	vexVVVV_YmmReg[192,64] = (t_v3 >> t_sh) & t_keep;
+ }
+ 
+ # PSUBB/PSUBW/PSUBD 4-469 PAGE 1589 LINE 82696

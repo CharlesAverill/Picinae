@@ -1,0 +1,709 @@
+--- a/tools/ghidra-lifter/pcode2coq_lib.py
++++ b/tools/ghidra-lifter/pcode2coq_lib.py
+@@ -55,6 +55,7 @@
+   strictFailure : bool
+   debugOps : bool
+   typeCheck : bool
++  staticMemory : bool
+   prependProgName : bool
+   scriptobj : GhidraScript
+ 
+@@ -72,7 +73,12 @@
+     self.strictFailure = args.strictFailure
+     self.debugOps = args.debugOps
+     self.typeCheck = args.typeCheck
++    # Picinae patch: the generated "Static Memory Hypotheses" section (SMCorrect) can
++    # exhaust memory in Rocq or fail; staticMemory=False leaves it out.
++    self.staticMemory = getattr(args, 'staticMemory', True)
+     self.prependProgName = getattr(args, 'prependProgName', False)
++    # Picinae patch: emit the IL of the glibc 2.35 lifts (see l35_* at the end).
++    self.l35 = getattr(args, 'l35', False)
+     self.scriptobj = scriptobj
+     if lang.isBigEndian():
+       self.endness = 'BigE'
+@@ -260,7 +266,13 @@
+ 
+ 
+ def uniqueBase(info: LiftInfo, vn) -> Varnode:
+-  if not vn.isUnique() or vnToVar(info, vn) in info.typctx:
++  # Picinae patch: the temp name ignores size, so a narrower piece at a temp's own
++  # offset (SLEIGH `t[0,8]`) used to be read as the whole temp.  Only a temp recorded
++  # at most as wide as the varnode is the varnode itself (1-bit booleans included).
++  if not vn.isUnique():
++    return vn
++  known = info.typctx.get(vnToVar(info, vn))
++  if known is not None and known <= vn.getSize() * 8:
+     return vn
+   offset = vnOffset(vn)
+   candidates = []
+@@ -335,14 +347,30 @@
+ def vnBitReg(info: LiftInfo, vn):
+   return vnToVar(info,vn) in getattr(info, 'bitreg_list', [])
+ 
+-def binopWidth(info: LiftInfo, vn1, vn2, bitout: bool = False) -> int:
++# Ops that give the same 0/1 result on 0/1 operands whether computed in 1 bit or wider.
++BIT_EXACT_OPS = {PcodeOp.INT_AND, PcodeOp.INT_OR, PcodeOp.INT_XOR,
++                 PcodeOp.BOOL_AND, PcodeOp.BOOL_OR, PcodeOp.BOOL_XOR,
++                 PcodeOp.INT_EQUAL, PcodeOp.INT_NOTEQUAL, PcodeOp.INT_LESS, PcodeOp.INT_LESSEQUAL}
++
++def binopWidth(info: LiftInfo, vn1, vn2, bitout: bool = False, op=None) -> int:
++  # Picinae patch: a 1-bit operand (a flag or a p-code boolean) used to make the whole
++  # operation 1 bit wide, so `zext(a == b) * 0xff` gave 0/1.  Compute in 1 bit only when
++  # both operands are 0/1 and the op is exact on 0/1; otherwise use the p-code width.
++  if bitout:
++    return 1
+   w1, w2 = vnWidth(info, vn1), vnWidth(info, vn2)
+-  return 1 if bitout or w1 == 1 or w2 == 1 else w1
++  if w1 != 1 and w2 != 1:
++    return w1
++  def bit(vn, w):
++    return w == 1 or (vn.isConstant() and vnOffset(vn) <= 1)
++  if bit(vn1, w1) and bit(vn2, w2) and op in BIT_EXACT_OPS:
++    return 1
++  return max(w1, vn1.getSize() * 8)
+ 
+ 
+-def binopOperands(info: LiftInfo, vn1, vn2, bitout: bool = False):
++def binopOperands(info: LiftInfo, vn1, vn2, bitout: bool = False, op=None):
+   """Give both operands the same width, preserving Picinae's one-bit flags."""
+-  w = binopWidth(info, vn1, vn2, bitout)
++  w = binopWidth(info, vn1, vn2, bitout, op)
+   def operand(vn):
+     if vn.isConstant() and vnWidth(info, vn) <= w:
+       return vnToExp(info, vn, lhs_width=w)
+@@ -357,7 +385,7 @@
+ 
+ # converts pcode binops to picinae binops
+ def toBinopExp(info: LiftInfo, opConvert: dict, binop: PcodeOp, vn1, vn2, bitout:bool = False) -> str:
+-  exp1, exp2, _ = binopOperands(info, vn1, vn2, bitout)
++  exp1, exp2, _ = binopOperands(info, vn1, vn2, bitout, binop)
+   return f'BinOp {opConvert.get(binop)} ({exp1}) ({exp2})'
+ 
+ 
+@@ -405,8 +433,15 @@
+ 
+ 
+ def regAssignStmt(info: LiftInfo, out, exp: str, exp_width: int) -> str:
+-  base = vnToBase(info, out)
+   out_width = out.getSize() * 8
++  if out.isUnique():
++    # Picinae patch: a write to part of a temp already assigned in this instruction
++    # (SLEIGH `t[8,8] = x`) is merged into that temp, like a subregister write.
++    base = uniqueBase(info, out)
++    if base == out and exp_width == 1 and out_width == 8:
++      return mv_stmt(vnToVar(info, out), exp, info, w=1)   # p-code boolean
++  else:
++    base = vnToBase(info, out)
+   if out == base:
+     if exp_width != out_width:
+       cast = 'CAST_LOW' if exp_width > out_width else 'CAST_UNSIGNED'
+@@ -426,6 +461,25 @@
+   return mv_stmt(vnToVar(info, base), combined, info, w=base_width)
+ 
+ 
++def assignStmt(info: LiftInfo, out, exp: str, exp_width: int) -> str:
++  """Assign exp to any output varnode: memory, base or sub-register, or temp."""
++  if out.isAddress() and not out.isRegister():
++    width = out.getSize() * 8
++    if exp_width > width:
++      exp = f'Cast CAST_LOW {width} ({exp})'
++    return memoryOutputStmt(info, out, exp)
++  return regAssignStmt(info, out, exp, exp_width)
++
++
++def pcodeExp(info: LiftInfo, vn):
++  """vn as an expression of its p-code width (widens 1-bit flags and booleans)."""
++  w, pw = vnWidth(info, vn), vn.getSize() * 8
++  exp = vnToExp(info, vn)
++  if w != pw:
++    exp = f'Cast {"CAST_LOW" if w > pw else "CAST_UNSIGNED"} {pw} ({exp})'
++  return exp, pw
++
++
+ def abs_jmp_dest(info: LiftInfo, vn) -> str:
+   if vn.isAddress(): #ram
+   # varnode size for direct jumps (BRANCH, CALL) is irrelevant
+@@ -509,6 +563,8 @@
+       raise NotImplementedError(f'Unmodeled Regs:{csBadRegs}')
+     else:
+       return f'Nop (* Unmodeled Regs:{csBadRegs} *)'
++  elif info.l35 and info.picArch == 'amd64':
++    return l35_stmt(info, op)
+   else:
+     match op.getOpcode():
+       # Jmp
+@@ -582,7 +638,7 @@
+           return memoryOutputStmt(info, out,
+               toBinopExp(info, const.simpBinopTrans, binop, ins[0], ins[1]))
+         bitout = vnBitReg(info, out)
+-        width = binopWidth(info, ins[0], ins[1], bitout)
++        width = binopWidth(info, ins[0], ins[1], bitout, binop)
+         return regAssignStmt(info, out,
+           toBinopExp(info, const.simpBinopTrans, binop, ins[0], ins[1], bitout=bitout),
+           width)
+@@ -593,25 +649,25 @@
+         var_out = vnToVar(info, out)
+         if var_out in info.bytreg_list:
+           return mv_stmt(vnToVar(info, out), binExp, info, cast_unsigned=8)
+-        else:
++        elif out.isUnique() or vnBitReg(info, out):
+           return mv_stmt(vnToVar(info, out), binExp, info, w=1)
++        else:  # Picinae patch: e.g. SETcc AL, merged into RAX
++          return assignStmt(info, out, binExp, 1)
+ 
+       # Complex BinOps
++      # Picinae patch: these used to Move the result into the *base* register at the
++      # result's width (e.g. NEG EAX: RAX := 32-bit value, ill-typed).  They now go
++      # through assignStmt, which merges a subregister result into its base register.
+       case PcodeOp.PIECE:
+-        out = vnToBase(info, out)
+-        return mv_stmt(vnToVar(info, out),
+-                 f'Concat ({vnToExp(info, ins[0])}) ({vnToExp(info, ins[1])})',
+-                 info, w=vnWidth(info, ins[0])+vnWidth(info, ins[1]))
++        (e0, w0), (e1, w1) = pcodeExp(info, ins[0]), pcodeExp(info, ins[1])
++        return assignStmt(info, out, f'Concat ({e0}) ({e1})', w0 + w1)
+       case PcodeOp.SUBPIECE:
+-        out = vnToBase(info, out)
+-        # rshiftsize = op.inputs[1].offset*8
+-        # rshiftwordsize = op.inputs[0].size*8
+-        # outsize = op.output.size*8
+-        # for Binop OP_RSHIFT to be well-typed, both operands need to be the same size.
+-        # Cast CAST_LOW <outsizeBits> (BinOp OP_RSHIFT <src data> <rshift> <rshiftwordsize>
+-        return mv_stmt(vnToVar(info, out),
+-                 f'BinOp OP_RSHIFT ({vnToExp(info, ins[0])}) (Word {vnOffset(ins[1])*8} {vnWidth(info, ins[0])})',
+-                 info, cast_low=out.getSize()*8)
++        e0, w0 = pcodeExp(info, ins[0])
++        ow = out.getSize() * 8
++        shifted = f'BinOp OP_RSHIFT ({e0}) (Word {vnOffset(ins[1])*8} {w0})'
++        if ow < w0:
++          shifted = f'Cast CAST_LOW {ow} ({shifted})'
++        return assignStmt(info, out, shifted, min(ow, w0))
+       case PcodeOp.INT_CARRY:
+         out = vnToBase(info, out)
+         exp1, exp2, _ = binopOperands(info, ins[0], ins[1])
+@@ -631,37 +687,51 @@
+       # UnOps
+       # NOTE: some may require cast wrappings at some point?
+       case PcodeOp.INT_ZEXT:
+-        #return f'Cast CAST_UNSIGNED {op.output.size*8} ({vnToExp(info, op.inputs[0])})'
+-        out = vnToBase(info, out)
+-        return mv_stmt(vnToVar(info, out),
+-                 vnToExp(info, ins[0]), info, cast_unsigned=out.getSize()*8)
++        e0, w0 = pcodeExp(info, ins[0])
++        ow = out.getSize() * 8
++        return assignStmt(info, out, f'Cast CAST_UNSIGNED {ow} ({e0})', ow)
+       case PcodeOp.INT_SEXT:
+-        out = vnToBase(info, out)
+-        #return f'Cast CAST_SIGNED {op.output.size*8} ({vnToExp(info, op.inputs[0])})'
+-        return mv_stmt(vnToVar(info, out),
+-                 vnToExp(info, ins[0]), info, cast_signed=out.getSize()*8)
++        e0, w0 = pcodeExp(info, ins[0])
++        ow = out.getSize() * 8
++        return assignStmt(info, out, f'Cast CAST_SIGNED {ow} ({e0})', ow)
+       case PcodeOp.POPCOUNT:
+-        out = vnToBase(info, out)
+-        #return f'Cast CAST_LOW {op.output.size*8} (UnOp OP_POPCOUNT ({vnToExp(info, op.inputs[0])}))'
+-        cast = 'cast_unsigned' if out.getSize()*8 > vnWidth(info, ins[0]) else 'cast_low'
+-        return mv_stmt(vnToVar(info, out),
+-                 f'UnOp OP_POPCOUNT ({vnToExp(info, ins[0])})', info, **{cast: out.getSize()*8})
++        e0, w0 = pcodeExp(info, ins[0])
++        ow = out.getSize() * 8
++        cast = 'CAST_UNSIGNED' if ow > w0 else 'CAST_LOW'
++        return assignStmt(info, out, f'Cast {cast} {ow} (UnOp OP_POPCOUNT ({e0}))', ow)
+       case PcodeOp.LZCOUNT:
+-        out = vnToBase(info, out)
++        e0, w0 = pcodeExp(info, ins[0])
++        ow = out.getSize() * 8
+         # lzcount = totalBits - bitwidth
+-        return mv_stmt(vnToVar(info, out),
+-                 f'BinOp OP_MINUS (Word {vnWidth(info, ins[0])} {vnWidth(info, ins[0])}) (UnOp OP_BITWIDTH ({vnToExp(info, ins[0])}))',
+-                 info, cast_unsigned=out.getSize()*8)
++        cast = 'CAST_UNSIGNED' if ow > w0 else 'CAST_LOW'
++        return assignStmt(info, out,
++          f'Cast {cast} {ow} (BinOp OP_MINUS (Word {w0} {w0}) (UnOp OP_BITWIDTH ({e0})))', ow)
+       case PcodeOp.INT_2COMP:
+-        out = vnToBase(info, out)
+-        #return f'UnOp OP_NEG ({vnToExp(info, op.inputs[0])})'
+-        return mv_stmt(vnToVar(info, out),
+-                 f'UnOp OP_NEG ({vnToExp(info, ins[0])})', info, w=vnWidth(info, ins[0]))
+-      case PcodeOp.INT_NEGATE | PcodeOp.BOOL_NEGATE:
+-        out = vnToBase(info, out)
+-        #return f'UnOp OP_NOT ({vnToExp(info, op.inputs[0])})'
+-        return mv_stmt(vnToVar(info, out),
+-                 f'UnOp OP_NOT ({vnToExp(info, ins[0])})', info, w=vnWidth(info, ins[0]))
++        e0, w0 = pcodeExp(info, ins[0])
++        return assignStmt(info, out, f'UnOp OP_NEG ({e0})', w0)
++      case PcodeOp.INT_NEGATE:
++        e0, w0 = pcodeExp(info, ins[0])
++        return assignStmt(info, out, f'UnOp OP_NOT ({e0})', w0)
++      case PcodeOp.BOOL_NEGATE:
++        # Picinae patch: a p-code boolean is 0 or 1, so negation is xor 1 (a bitwise
++        # NOT of a byte gives 0xFE/0xFF); for a 1-bit flag or boolean the two agree.
++        w0 = vnWidth(info, ins[0])
++        return assignStmt(info, out, f'BinOp OP_XOR ({vnToExp(info, ins[0])}) (Word 1 {w0})', w0)
++
++      case PcodeOp.CALLOTHER:
++        name = str(info.lang.getUserDefinedOpName(int(vnOffset(ins[0]))))
++        # Picinae patch: user ops whose effect Picinae can state.
++        if name in ('LOCK', 'UNLOCK') and out is None:
++          # LOCK prefix markers: Picinae's semantics are single-threaded, so the locked
++          # instruction's own p-code is its whole effect.
++          return f'Nop (* {name}: atomicity not modeled *)'
++        if name == 'rdtsc' and out is not None:
++          # The time-stamp counter is not part of the modeled state: an arbitrary value.
++          w = out.getSize() * 8
++          return assignStmt(info, out, f'Unknown {w}', w) + ' (* rdtsc *)'
++        if info.strictFailure:
++          raise NotImplementedError(f'Unmodeled Op: CALLOTHER {name}')
++        return f'Nop (* Unmodeled Op: CALLOTHER {name} *)'
+ 
+       case _:
+         if (info.strictFailure):
+@@ -670,6 +740,8 @@
+           return f'Nop (* Unmodeled Op: {op.getMnemonic()} *)'
+ 
+ def stmts_str(info: LiftInfo, ops, next_addr: int) -> str:
++  if info.l35 and info.picArch == 'amd64':
++    return l35_stmts(info, ops, next_addr)
+   if not ops:
+     debug_op = '' if not info.debugOps else '\n\t(* No pcode op *)'
+     return f'{debug_op}\n\tNop'
+@@ -795,6 +867,9 @@
+   asm += f'(* {pic_addr:>{addr_size}}: {insn} *)'
+   # address mapping
+   mapping = f'| 0x{to_pic_addr(info, insn.address.offset) :x} =>'
++  # Picinae patch: p-code temps never live across instructions (and Picinae checks
++  # each instruction on its own), so forget the previous instruction's temps.
++  info.typctx = {k: v for k, v in info.typctx.items() if not k.startswith('(V_TEMP')}
+   # pcode -> picinae IL
+   next_addr = to_pic_addr(info, insn.address.offset + proto.getLength())
+   picIL = f'Some ({proto.getLength()},{stmts_str(info, insn.getPcode(), next_addr)}\n)'
+@@ -911,7 +986,8 @@
+     if not added_interval:
+       ds.append((addr,len,val))
+ 
+-  for insn in prog.getListing().getInstructions(func.getBody(), True):
++  smem_insns = prog.getListing().getInstructions(func.getBody(), True) if info.staticMemory else []
++  for insn in smem_insns:
+     for ref in insn.getReferencesFrom():
+       target_addr = ref.getToAddress()
+       symbol = info.scriptobj.getSymbolAt(target_addr)
+@@ -994,3 +1070,385 @@
+     result += 'Proof. Picinae_typecheck. Qed.\n'
+ 
+   return (picProgName, result)
++
++
++# ---------------------------------------------------------------------------
++# Picinae patch: "l35" IL style (amd64).
++#
++# The glibc 2.35 proofs in Examples/claude were written against lifts made with
++# pcode2coq b7f0122 (+ local changes) on Ghidra 11.x.  Proofs match the exact shape
++# of the lifted IL, so this mode reproduces that IL: the same instruction lifts to
++# the same statements regardless of the binary's version.  Conventions:
++#   * every p-code read is exactly 8*size bits wide (1-bit flags are read as
++#     Cast CAST_UNSIGNED 8 (Var R_F)); comparisons give Cast CAST_UNSIGNED 8 (..);
++#     a flag write is Cast CAST_LOW 1 (..); BOOL_NEGATE is xor (Word 1 8);
++#   * subregister / temp-piece writes are Concat (Extract hi) (Concat new (Extract lo));
++#     SUBPIECE is Extract; stores carry no cast;
++#   * ZMMn is modeled as R_YMMn (256 bits): a ZMM write is Cast CAST_LOW 256 (..),
++#     writes at or above bit 256 are Nop;  FS_OFFSET is R_FS_BASE;
++#   * shift amounts are brought to the value's width (an over-wide amount is
++#     clamped with Ite);
++#   * consecutive constant writes into one vector register are merged (VZEROUPPER);
++#   * a p-code loop (backward BRANCH) is a Rep of Ite-guarded updates (BSF, TZCNT);
++#     a forward CBRANCH to a label duplicates the rest into both If branches;
++#   * the stock AVX CALLOTHERs vpcmpeqb/vpminub/vpor/vpand/vmovntdq are expanded
++#     per lane; LOCK/UNLOCK are omitted.
++# ---------------------------------------------------------------------------
++
++def l35_reg(info, vn):
++  """(Picinae base register, its width, low bit of vn in it)."""
++  base = vnToBase(info, vn)
++  name = vnToVar(info, base)
++  bw = base.getSize() * 8
++  if name.startswith('R_ZMM'):
++    name, bw = 'R_YMM' + name[5:], 256
++  elif name == 'R_FS_OFFSET':
++    name = 'R_FS_BASE'
++  return name, bw, (vn.getOffset() - base.getOffset()) * 8
++
++
++def l35_read(info, vn, env=None):
++  w = vn.getSize() * 8
++  if vn.isConstant():
++    return f'Word 0x{vnOffset(vn):x} {w}'
++  if vn.isUnique():
++    var = vnToVar(info, vn)
++    if env is not None and var in env:
++      return f'({env[var]})'
++    base = uniqueBase(info, vn)
++    if base != vn:
++      low = (vnOffset(vn) - vnOffset(base)) * 8
++      return f'Extract {low + w - 1} {low} (Var {vnToVar(info, base)})'
++    tw = info.typctx.get(var, w)
++    if tw > w:
++      return f'Extract {w - 1} 0 (Var {var})'
++    if tw < w:
++      return f'Cast CAST_UNSIGNED {w} (Var {var})'
++    return f'Var {var}'
++  if vn.isRegister():
++    name, bw, low = l35_reg(info, vn)
++    if name in info.bitreg_list:
++      return f'Var {name}' if w == 1 else f'Cast CAST_UNSIGNED {w} (Var {name})'
++    if low >= bw:
++      return f'Unknown {w}'          # upper ZMM lanes are not modeled
++    if low == 0 and w == bw:
++      return f'Var {name}'
++    if low + w > bw:
++      part = f'Var {name}' if low == 0 else f'Extract {bw - 1} {low} (Var {name})'
++      return f'Cast CAST_UNSIGNED {w} ({part})'
++    return f'Extract {low + w - 1} {low} (Var {name})'
++  if vn.isAddress():
++    return vnToExp(info, vn)
++  raise ValueError(f'Cannot convert {vn} to Picinae expression')
++
++
++def l35_merge(name, bw, low, w, exp):
++  s = exp
++  if low > 0:
++    s = f'Concat ({s}) (Extract {low - 1} 0 (Var {name}))'
++  if low + w < bw:
++    s = f'Concat (Extract {bw - 1} {low + w} (Var {name})) ({s})'
++  return s
++
++
++def l35_addr(info, space, vn):
++  if vn.isAddress():
++    return f'Word 0x{vnOffset(vn):x} {space.getSize()}'
++  return l35_read(info, vn)
++
++
++def l35_write(info, out, exp):
++  w = out.getSize() * 8
++  if out.isAddress() and not out.isRegister():
++    space = memorySpace(info, out)
++    mem = memoryVar(info, out)
++    return mv_stmt(mem, f'Store (Var {mem}) ({l35_addr(info, space, out)}) ({exp}) {info.endness} {out.getSize()}',
++                   info, w=memoryTypeWidth(info, space))
++  if out.isUnique():
++    base = uniqueBase(info, out)
++    if base == out:
++      return mv_stmt(vnToVar(info, out), exp, info, w=w)
++    name = vnToVar(info, base)
++    bw = info.typctx[name]
++    low = (vnOffset(out) - vnOffset(base)) * 8
++    return mv_stmt(name, l35_merge(name, bw, low, w, exp), info, w=bw)
++  name, bw, low = l35_reg(info, out)
++  if name in info.bitreg_list:
++    return mv_stmt(name, exp, info)
++  if low >= bw:
++    return 'Nop'
++  if low == 0 and w == bw:
++    return mv_stmt(name, exp, info, w=bw)
++  if low == 0 and w > bw:
++    return mv_stmt(name, f'Cast CAST_LOW {bw} ({exp})', info, w=bw)
++  if low + w > bw:
++    exp, w = f'Cast CAST_LOW {bw - low} ({exp})', bw - low
++  return mv_stmt(name, l35_merge(name, bw, low, w, exp), info, w=bw)
++
++
++L35_SHIFTS = {PcodeOp.INT_LEFT, PcodeOp.INT_RIGHT, PcodeOp.INT_SRIGHT}
++
++
++def l35_binop(info, opc, a, b, env=None):
++  op = const.simpBinopTrans.get(opc) or const.bitBinopTrans[opc]
++  w = a.getSize() * 8
++  ea = l35_read(info, a, env)
++  if opc in L35_SHIFTS and b.getSize() * 8 != w:
++    bw = b.getSize() * 8
++    if b.isConstant():
++      return f'BinOp {op} ({ea}) (Word {vnOffset(b)} {w})'
++    eb = l35_read(info, b, env)
++    if bw > w:
++      return (f'Ite (BinOp OP_LT ({eb}) (Word {w} {bw})) (BinOp {op} ({ea}) (Cast CAST_LOW {w} ({eb})))'
++              f' (BinOp {op} ({ea}) (Word {w} {w}))')
++    return f'BinOp {op} ({ea}) (Cast CAST_UNSIGNED {w} ({eb}))'
++  e = f'BinOp {op} ({ea}) ({l35_read(info, b, env)})'
++  if opc in const.bitBinopTrans:
++    e = f'Cast CAST_UNSIGNED 8 ({e})'
++  return e
++
++
++def l35_lanes(a, b, width, lane):
++  """Concat of per-byte lanes, high lane first: lane(a_i, b_i) for i = n-1 .. 0."""
++  pieces = [lane(f'Extract {8*i + 7} {8*i} ({a})', f'Extract {8*i + 7} {8*i} ({b})')
++            for i in reversed(range(width // 8))]
++  s = pieces[-1]
++  for p in reversed(pieces[:-1]):
++    s = f'Concat ({p}) ({s})'
++  return s
++
++
++def l35_callother(info, name, out, ins):
++  args = [l35_read(info, vn) for vn in ins[1:]]
++  w = out.getSize() * 8 if out is not None else 0
++  base = name.rsplit('_avx', 1)[0]
++  if base in ('vpor', 'vpand') and len(args) == 2:
++    return f'BinOp {"OP_OR" if base == "vpor" else "OP_AND"} ({args[0]}) ({args[1]})'
++  if base == 'vpcmpeqb' and len(args) == 2:
++    return l35_lanes(args[0], args[1], w,
++                     lambda x, y: f'BinOp OP_TIMES (Cast CAST_UNSIGNED 8 (BinOp OP_EQ ({x}) ({y}))) (Word 0xff 8)')
++  if base == 'vpminub' and len(args) == 2:
++    return l35_lanes(args[0], args[1], w, lambda x, y: f'Ite (BinOp OP_LT ({x}) ({y})) ({x}) ({y})')
++  if base == 'vmovntdq' and len(args) == 1:
++    return args[0]
++  return None
++
++
++def l35_exp(info, op, env=None):
++  """Expression for the output of a value-producing op (None if not modeled)."""
++  out, ins, opc = op.getOutput(), op.getInputs(), op.getOpcode()
++  rd = lambda vn: l35_read(info, vn, env)
++  ow = out.getSize() * 8 if out is not None else 0
++  if opc == PcodeOp.COPY:
++    return rd(ins[0])
++  if opc == PcodeOp.LOAD:
++    space = memorySpace(info, ins[0])
++    addr = f'Word 0x{vnOffset(ins[1]):x} {space.getSize()}' if ins[1].isAddress() else rd(ins[1])
++    return f'Load (Var {memoryVar(info, ins[0])}) ({addr}) {info.endness} {out.getSize()}'
++  if opc in const.simpBinopTrans or opc in const.bitBinopTrans:
++    return l35_binop(info, opc, ins[0], ins[1], env)
++  if opc == PcodeOp.BOOL_NEGATE:
++    return f'BinOp OP_XOR ({rd(ins[0])}) (Word 1 8)'
++  if opc == PcodeOp.PIECE:
++    return f'Concat ({rd(ins[0])}) ({rd(ins[1])})'
++  if opc == PcodeOp.SUBPIECE:
++    e, iw, lo = rd(ins[0]), ins[0].getSize() * 8, vnOffset(ins[1]) * 8
++    if lo == 0 and ow == iw:
++      return e
++    if lo + ow > iw:
++      return f'Cast CAST_UNSIGNED {ow} (Extract {iw - 1} {lo} ({e}))'
++    return f'Extract {lo + ow - 1} {lo} ({e})'
++  if opc == PcodeOp.INT_ZEXT:
++    return f'Cast CAST_UNSIGNED {ow} ({rd(ins[0])})'
++  if opc == PcodeOp.INT_SEXT:
++    return f'Cast CAST_SIGNED {ow} ({rd(ins[0])})'
++  if opc == PcodeOp.INT_2COMP:
++    return f'UnOp OP_NEG ({rd(ins[0])})'
++  if opc == PcodeOp.INT_NEGATE:
++    return f'UnOp OP_NOT ({rd(ins[0])})'
++  if opc == PcodeOp.POPCOUNT:
++    iw = ins[0].getSize() * 8
++    e = f'UnOp OP_POPCOUNT ({rd(ins[0])})'
++    return e if iw == ow else f'Cast {"CAST_UNSIGNED" if ow > iw else "CAST_LOW"} {ow} ({e})'
++  if opc == PcodeOp.LZCOUNT:
++    iw = ins[0].getSize() * 8
++    e = f'BinOp OP_MINUS (Word {iw} {iw}) (UnOp OP_BITWIDTH ({rd(ins[0])}))'
++    return e if iw == ow else f'Cast {"CAST_UNSIGNED" if ow > iw else "CAST_LOW"} {ow} ({e})'
++  if opc == PcodeOp.INT_CARRY:
++    a, b = rd(ins[0]), rd(ins[1])
++    return f'Cast CAST_UNSIGNED 8 (BinOp OP_LT (BinOp OP_PLUS ({a}) ({b})) ({a}))'
++  if opc in (PcodeOp.INT_SCARRY, PcodeOp.INT_SBORROW):
++    a, b, w = f'({rd(ins[0])})', f'({rd(ins[1])})', ins[0].getSize() * 8
++    sh = f'(Word {w-1} {w})'
++    bit = lambda x: f'(BinOp OP_AND (BinOp OP_RSHIFT {x} {sh}) (Word 1 {w}))'
++    if opc == PcodeOp.INT_SCARRY:
++      r, a1, b1 = bit(f'(BinOp OP_PLUS {a} {b})'), bit(a), bit(b)
++      r = f'(BinOp OP_XOR {r} {a1})'
++      a1 = f'(BinOp OP_XOR (BinOp OP_XOR {a1} {b1}) (Word 1 {w}))'
++      res = f'(BinOp OP_AND {r} {a1})'
++    else:
++      r, a1, b1 = bit(f'(BinOp OP_MINUS {a} {b})'), bit(a), bit(b)
++      a1 = f'(BinOp OP_XOR {a1} {r})'
++      r = f'(BinOp OP_XOR (BinOp OP_XOR {r} {b1}) (Word 1 {w}))'
++      res = f'(BinOp OP_AND {a1} {r})'
++    return f'Cast {"CAST_UNSIGNED" if w < 8 else "CAST_LOW"} 8 {res}'
++  return None
++
++
++def l35_stmt(info, op):
++  out, ins, opc = op.getOutput(), op.getInputs(), op.getOpcode()
++  if opc in (PcodeOp.BRANCH, PcodeOp.CALL):
++    return jmp_stmt(abs_jmp_dest(info, ins[0]))
++  if opc in (PcodeOp.BRANCHIND, PcodeOp.CALLIND, PcodeOp.RETURN):
++    return jmp_stmt(l35_read(info, ins[0]))
++  if opc == PcodeOp.CBRANCH:
++    return f'If ({l35_cond(info, ins[1])}) (\n\t\t{jmp_stmt(abs_jmp_dest(info, ins[0]))}\n\t) (* else *) (\n\t\tNop\n\t)'
++  if opc == PcodeOp.STORE:
++    space = memorySpace(info, ins[0])
++    mem = memoryVar(info, ins[0])
++    return mv_stmt(mem, f'Store (Var {mem}) ({l35_addr(info, space, ins[1])}) ({l35_read(info, ins[2])}) {info.endness} {ins[2].getSize()}',
++                   info, w=memoryTypeWidth(info, space))
++  if opc == PcodeOp.CALLOTHER:
++    name = str(info.lang.getUserDefinedOpName(int(vnOffset(ins[0]))))
++    if name in ('LOCK', 'UNLOCK') and out is None:
++      return None
++    if name == 'rdtsc' and out is not None:
++      return l35_write(info, out, f'Unknown {out.getSize() * 8}') + ' (* rdtsc *)'
++    if out is not None:
++      e = l35_callother(info, name, out, ins)
++      if e is not None:
++        return l35_write(info, out, e)
++    if info.strictFailure:
++      raise NotImplementedError(f'Unmodeled Op: CALLOTHER {name}')
++    return f'Nop (* Unmodeled Op: CALLOTHER {name} *)'
++  if out is not None:
++    e = l35_exp(info, op)
++    if e is not None:
++      return l35_write(info, out, e)
++  if info.strictFailure:
++    raise NotImplementedError(f'Unmodeled Op: {op.getMnemonic()}')
++  return f'Nop (* Unmodeled Op: {op.getMnemonic()} *)'
++
++
++def l35_cond(info, vn, env=None):
++  if vn.isRegister() and l35_reg(info, vn)[0] in info.bitreg_list:
++    return f'Var {l35_reg(info, vn)[0]}'
++  return f'Cast CAST_LOW 1 ({l35_read(info, vn, env)})'
++
++
++def l35_stmts(info, ops, next_addr):
++  ops = list(ops)
++  n = len(ops)
++
++  def rel_target(i):
++    vn = ops[i].getInputs()[0]
++    off, bits = vnOffset(vn), vn.getSize() * 8
++    if off & (1 << (bits - 1)):
++      off -= 1 << bits
++    return i + off
++
++  def is_rel(i):
++    return (ops[i].getOpcode() in (PcodeOp.BRANCH, PcodeOp.CBRANCH, PcodeOp.CALL)
++            and ops[i].getInputs()[0].isConstant())
++
++  loops = {}   # loop head -> index of its backward BRANCH
++  for i in range(n):
++    if is_rel(i) and ops[i].getOpcode() == PcodeOp.BRANCH and rel_target(i) <= i:
++      loops[rel_target(i)] = i
++
++  def const_lane(i):
++    """(base, low, width, value) if ops[i] copies a constant or a whole temp into
++    part of a vector register (VZEROUPPER, VPBROADCASTB lane writes)."""
++    op = ops[i]
++    out = op.getOutput()
++    if op.getOpcode() != PcodeOp.COPY or out is None or not out.isRegister():
++      return None
++    src = op.getInputs()[0]
++    if not (src.isConstant() or (src.isUnique() and uniqueBase(info, src) == src
++                                 and info.typctx.get(vnToVar(info, src)) == src.getSize() * 8)):
++      return None
++    name, bw, low = l35_reg(info, out)
++    if not name.startswith('R_YMM') or low >= bw:
++      return None
++    return name, low, out.getSize() * 8, op.getInputs()[0]
++
++  def rep(head, end):
++    """Rep for the p-code loop ops[head:end] (ops[end] branches back to head)."""
++    env, stmts, cond = {}, [], None
++    for i in range(head, end):
++      op = ops[i]
++      opc, out = op.getOpcode(), op.getOutput()
++      if opc == PcodeOp.CBRANCH and is_rel(i):
++        if rel_target(i) != end + 1:
++          raise NotImplementedError('p-code loop with an exit other than its end')
++        cond = l35_cond(info, op.getInputs()[1], env)
++        continue
++      e = l35_exp(info, op, env)
++      if out is None or e is None:
++        raise NotImplementedError(f'Unsupported op in p-code loop: {op}')
++      var = vnToVar(info, out)
++      if out.isUnique() and var not in info.typctx:
++        env[var] = e                    # loop-local temp: inlined
++        continue
++      if cond is None:
++        raise NotImplementedError('p-code loop updates a variable before its exit test')
++      stmts.append((out, var, e))
++    if not stmts:
++      raise NotImplementedError('p-code loop without updates')
++    w = stmts[0][0].getSize() * 8
++    body = ' $;\n\t\t\t'.join(f'Move {var} (Ite ({cond}) (Var {var}) ({e}))' for _, var, e in stmts)
++    return f'Rep (Word {w + 1} {w}) (\n\t\t\t{body}\n\t\t)'
++
++  def lift(i):
++    """Statements for ops[i:] (a list)."""
++    if i >= n:
++      return []
++    if i in loops:
++      return [rep(i, loops[i])] + lift(loops[i] + 1)
++    op = ops[i]
++    opc = op.getOpcode()
++    if is_rel(i):
++      t = rel_target(i)
++      if opc in (PcodeOp.BRANCH, PcodeOp.CALL):
++        return lift(t)
++      if t == i + 1:
++        return lift(t)
++      if t >= n:
++        cond = l35_cond(info, op.getInputs()[1])
++        return [f'If ({cond}) (\n\t\tJmp (Word 0x{next_addr:x} {info.space.getSize()})\n\t) (* else *) (\n\t\tNop\n\t)'] + lift(i + 1)
++      if t < i:
++        raise NotImplementedError('backward conditional p-code branch')
++      cond = l35_cond(info, op.getInputs()[1])
++      saved = info.typctx.copy()
++      taken = lift(t)
++      info.typctx = saved
++      fall = lift(i + 1)
++      blk = lambda ss: '\n\t\t' + (' $;\n\t\t'.join(s.replace('\n', '\n\t') for s in ss) if ss else 'Nop')
++      return [f'If ({cond}) ({blk(taken)}\n\t) (* else *) ({blk(fall)}\n\t)']
++    lane = const_lane(i)
++    if lane is not None:
++      j, pieces = i + 1, [lane]
++      while j < n and j not in loops and not is_rel(j):
++        nxt = const_lane(j)
++        if nxt is None or nxt[0] != lane[0] or nxt[1] != pieces[-1][1] + pieces[-1][2]:
++          break
++        pieces.append(nxt)
++        j += 1
++      if len(pieces) > 1:
++        name, low = lane[0], lane[1]
++        width = sum(p[2] for p in pieces)
++        vals = [l35_read(info, p[3]) for p in reversed(pieces)]
++        e = vals[0]
++        for v in vals[1:]:
++          e = f'Concat ({e}) ({v})'
++        info.typctx[name] = 256
++        return [f'Move {name} ({l35_merge(name, 256, low, width, e)})'] + lift(j)
++    s = to_stmt(info, op)
++    return ([s] if s is not None else []) + lift(i + 1)
++
++  stmts = lift(0)
++  while len(stmts) > 1 and stmts[-1] == 'Nop':   # the 2.35 lifts drop trailing Nops
++    stmts.pop()
++  if not stmts:
++    return f'{"" if not info.debugOps else chr(10) + chr(9) + "(* No pcode op *)"}\n\tNop'
++  return '\n\t' + ' $;\n\t'.join(stmts)
+--- a/tools/ghidra-lifter/translationConstants.py
++++ b/tools/ghidra-lifter/translationConstants.py
+@@ -48,7 +48,7 @@
+   'R_FS_BASE', 'R_GS_BASE',
+   'R_LDTR', 'R_GDTR',
+   'R_MXCSR',
+-  'R_YMM0', 'R_YMM1', 'R_YMM2' , 'R_YMM3' , 'R_YMM4' , 'R_YMM5' , 'R_YMM6' , 'R_YMM7'
++  'R_YMM0', 'R_YMM1', 'R_YMM2' , 'R_YMM3' , 'R_YMM4' , 'R_YMM5' , 'R_YMM6' , 'R_YMM7',
+   'R_YMM8', 'R_YMM9', 'R_YMM10', 'R_YMM11', 'R_YMM12', 'R_YMM13', 'R_YMM14', 'R_YMM15',
+   'A_READ', 'A_WRITE',
+   'V_TEMP',
+@@ -61,6 +61,10 @@
+   'R_R8W',  'R_R9W',  'R_R10W',  'R_R11W',  'R_R12W',  'R_R13W',  'R_R14W',  'R_R15W',
+   'R_R8D',  'R_R9D',  'R_R10D',  'R_R11D',  'R_R12D',  'R_R13D',  'R_R14D',  'R_R15D',
+   'R_R8',  'R_R9',  'R_R10',  'R_R11',  'R_R12',  'R_R13',  'R_R14',  'R_R15',
++  # Ghidra compatibility (Ghidra 12 x86-64), see amd64typctx.
++  'R_ZMM0', 'R_ZMM1', 'R_ZMM2',  'R_ZMM3',  'R_ZMM4',  'R_ZMM5',  'R_ZMM6',  'R_ZMM7',
++  'R_ZMM8', 'R_ZMM9', 'R_ZMM10', 'R_ZMM11', 'R_ZMM12', 'R_ZMM13', 'R_ZMM14', 'R_ZMM15',
++  'R_FS_OFFSET',
+ }
+ 
+ amd64_BitRegs = {'R_AF', 'R_CF', 'R_DF', 'R_OF', 'R_PF', 'R_SF', 'R_ZF'}
+@@ -75,6 +79,10 @@
+   'R_FS_BASE': 64, 'R_GS_BASE': 64,
+   'R_LDTR': 64, 'R_GDTR': 64, 'R_MXCSR': 64,
+   'R_YMM0': 256, 'R_YMM1': 256, 'R_YMM2': 256, 'R_YMM3': 256, 'R_YMM4': 256, 'R_YMM5': 256, 'R_YMM6': 256, 'R_YMM7': 256, 'R_YMM8': 256, 'R_YMM9': 256, 'R_YMM10': 256, 'R_YMM11': 256, 'R_YMM12': 256, 'R_YMM13': 256, 'R_YMM14': 256, 'R_YMM15': 256,
++  # Ghidra compatibility (Ghidra 12 x86-64): XMMn/YMMn overlay the AVX-512 base registers ZMMn;
++  # FS_OFFSET is Ghidra's name for the FS segment base.
++  'R_ZMM0': 512, 'R_ZMM1': 512, 'R_ZMM2': 512, 'R_ZMM3': 512, 'R_ZMM4': 512, 'R_ZMM5': 512, 'R_ZMM6': 512, 'R_ZMM7': 512, 'R_ZMM8': 512, 'R_ZMM9': 512, 'R_ZMM10': 512, 'R_ZMM11': 512, 'R_ZMM12': 512, 'R_ZMM13': 512, 'R_ZMM14': 512, 'R_ZMM15': 512,
++  'R_FS_OFFSET': 64,
+ }
+ 
+ 
