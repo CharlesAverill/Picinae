@@ -39,9 +39,12 @@
      frame is pushed (rr_frame: mem with x29, raddr, x19, c stored at
      sp-48, sp-40, sp-32, sp-4); this equals the entry memory whenever the
      string does not overlap [sp-48, sp).  n = k + 1.
-   - memrchr's scalar-path precondition: 0 < s, s + n < 2^64 and
-     (n <= 14 or (s + n) mod 16 <> 0); the NEON block path of memrchr is not
-     verified (see memrchr_proof.v).
+   - memrchr's precondition: 0 < s, s + n < 2^64, and, only when memrchr
+     takes its NEON block path (n > 14 and (s + n) mod 16 = 0), its three
+     .rodata constants are intact in the framed memory (rodata_ok, see
+     memrchr_full_defs.v).  Both memrchr paths are verified; the proof steps
+     the ORR-fused program rr_opt = GrokPilOpt.opt_prog orr_fuse rr_prog and transfers
+     the result to rr_prog with satisfies_all_opt (no trusted code added).
 
    PROVENANCE
    ----------
@@ -76,7 +79,9 @@ From Stdlib Require Import Utf8 NArith Lia List.
 Require Import Picinae_armv8.
 From Grok.lifted Require strrchr_armv8 memrchr_armv8 strlen_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokCall GrokKeep.
-From Grok.proofs Require Import strlen_proof memrchr_defs memrchr_lib strrchr_defs strrchr_callees.
+From Grok.lib Require Import GrokPilOpt GrokPilOptInv GrokLaneW GrokWords GrokNeon.
+From Grok.proofs Require Import strlen_proof memrchr_defs memrchr_lib memrchr_full_defs memrchr_full_lib.
+From Grok.proofs Require Import strrchr_defs strrchr_callees strrchr_vc_vld strrchr_vc_vtbl strrchr_vc_vzip strrchr_vc_vcmp strrchr_vc_vorr.
 Import ARM8Notations.
 Open Scope N.
 
@@ -87,7 +92,7 @@ Theorem strrchr_partial_correctness:
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr) (X0: s R_X0 = p) (X1: s R_X1 = c)
     (X19: s R_X19 = x19) (X29: s R_X29 = x29)
     (NF: nilfree (rr_frame sp mem raddr x19 x29 c) p k) (NZ: rr_frame sp mem raddr x19 x29 c Ⓑ[p + k] = 0)
-    (KN: n = k + 1) (PP: 0 < p) (PN: p + n < 2^64) (NEON: n <= 14 \/ (p + n) mod 16 <> 0),
+    (KN: n = k + 1) (PP: 0 < p) (PN: p + n < 2^64) (ROD: 14 < n -> (p + n) mod 16 = 0 -> rodata_ok (rr_frame sp mem raddr x19 x29 c)),
   satisfies_all prog (invs1 sp mem raddr x19 x29 p c n) (exits1 sp mem raddr x19 x29 p c n) (xs'::t).
 Proof.
   intros.
@@ -95,24 +100,88 @@ Proof.
     apply rr_prog_mono; assumption.
     intros a s1 t1 EXIT NOCODE. unfold invs1, make_invs. rewrite NOCODE. reflexivity.
     intros xs1 t1 START. rewrite ENTRY in START.
-    clear - MDL SP MEM X30 X0 X1 X19 X29 NF NZ KN PP PN NEON START. rename t1 into t. rename xs1 into xs'. rename START into ENTRY.
+    clear - MDL SP MEM X30 X0 X1 X19 X29 NF NZ KN PP PN ROD START. rename t1 into t. rename xs1 into xs'. rename START into ENTRY.
+  (* step the ORR-fused program (GrokPilOpt): same traces, so satisfies_all is equivalent *)
+  apply (satisfies_all_opt orr_fuse). fold rr_opt.
   apply prove_invs.
   simpl. rewrite ENTRY. arm8_step. repeat split; assumption.
   intros.
   erewrite startof_prefix in ENTRY; try eassumption.
-  eapply models_at_invariant; try eassumption. apply rr_prog_welltyped. intro MDL1.
-  clear - PRE MDL1 NF NZ KN PP PN NEON. rename t1 into t.
+  eapply models_at_invariant; try eassumption. apply rr_opt_welltyped. intro MDL1.
+  clear - PRE MDL1 NF NZ KN PP PN ROD. rename t1 into t.
   destruct_inv 64 PRE.
-  - (* memrchr entry 0x15e83c *)
-    clear NF NZ KN PP PN NEON.
-    destruct PRE as (X0 & X1 & X2 & MEM & SP & X30 & PP & PN & NEON & X19 & X29).
+  - (* entry 0x15e83c: scalar loop (n <= 14 or unaligned end) or NEON loop with j = 0 *)
+    clear NF NZ KN PP PN ROD.
+    destruct PRE as (X0 & X1 & X2 & MEM & SP & X30 & PP & PN & ROD & X19 & X29).
     repeat grok_step; try match goal with H: models _ _ |- _ => clear H end; bools_to_props_mr.
-    all: first [ solve [mrc_neon NEON] | solve [mrc_enter n] ].
-  - (* memrchr loop 0x15e924 *)
-    clear NF NZ KN PP PN NEON.
-    destruct PRE as (j & JN & X2 & X4 & X1 & PP & PN & NM & MEM & SP & X30 & X19 & X29).
+    all: try solve [timeout 60 mrc_enter n].
+    all: mrf_n15.
+    all: match goal with R: _ -> _ -> rodata_ok ?M |- _ => assert (ROD': rodata_ok M) by (destruct (N.eq_dec ((p + n) mod 16) 0) as [EQ|EQ];
+           [apply ROD; [clear - E1 E2; lia | exact EQ] | exfalso; lia]) end.
+    all: clear ROD; destruct ROD' as (R0 & R1 & R2).
+    all: assert (N15: 15 <= n) by (clear - E1 E2; lia).
+    all: refine (ex_intro _ 0 _); rewrite R0, R1, R2.
+    all: split; [exact N15|]. all: split; [apply N.le_0_l|]. all: split; [reflexivity|].
+    all: split; [rewrite msub_small by (clear - N15 PN; lia); rewrite N.shiftr_div_pow2; reflexivity|].
+    all: split; [rewrite msub_small by (clear - N15 PN PP; lia); clear - N15 PN PP; lia|].
+    all: split; [rewrite N.mul_0_r, N.sub_0_r, N.add_0_r; apply N.mod_small; clear - PN; lia|].
+    all: repeat match goal with |- _ /\ _ => split end; try reflexivity; try assumption.
+    all: try (rewrite N.mul_0_r, N.sub_0_r; apply nomatch_empty).
+    all: try (rewrite !c8_32; reflexivity).  (* key = c mod 2^8 = c8 (c mod 2^32) *)
+  - (* NEON loop head 0x15e890 *)
+    clear NF NZ KN PP PN ROD.
+    destruct PRE as (j & N15 & JB & X2 & X4 & X3 & Z28 & Z23 & Z22 & Z25 & Z27 & X0 & X1 & PP & PN & NM & MEM & SP & X30 & X19 & X29).
+    pose proof (mf_divfacts n) as DV.
     repeat grok_step; try match goal with H: models _ _ |- _ => clear H end; bools_to_props_mr.
-    all: first [ solve [mrc_null j NM BC] | solve [mrc_found j NM BC BC0] | solve [mrc_next j NM BC BC0] ].
+    + (* loop test passed: block j *)
+      exists j. rewrite (N.mod_small (1 + j)) in * by (clear - JB PN DV; lia).
+      rewrite (N.mod_small ((n - 15) / 16)) in * by (clear - PN DV; lia).
+      match goal with BC: (if ?a then _ else _) .| (if ?b then _ else _) = _ |- _ =>
+        destruct a eqn:?; destruct b eqn:?; cbn in BC; try discriminate end.
+      bools_to_props_mr.
+      repeat match goal with |- _ /\ _ => split end; try reflexivity; try assumption; lia.
+    + (* loop done: scalar tail with k = n - 16 j *)
+      exists (n - 16 * j). rewrite (N.mod_small (1 + j)) in * by (clear - JB PN DV; lia).
+      repeat match goal with |- _ /\ _ => split end; try reflexivity; try assumption.
+      all: try lia.
+      all: try (apply mf_tail_x2; [assumption|assumption|lia]).
+      all: rewrite msub1 by lia; reflexivity.
+  - (* memrchr NEON block, ldr 0x15e89c: strrchr_vc_vld.v *)
+    exact (strrchr_vc_vld _ _ _ _ _ _ _ _ _ _ MDL1 PRE).
+  - (* memrchr NEON block, tbl 0x15e8a0: strrchr_vc_vtbl.v *)
+    exact (strrchr_vc_vtbl _ _ _ _ _ _ _ _ _ _ MDL1 PRE).
+  - (* memrchr NEON block, zips 0x15e8a4..0x15e8b8: strrchr_vc_vzip.v *)
+    exact (strrchr_vc_vzip _ _ _ _ _ _ _ _ _ _ MDL1 PRE).
+  - (* memrchr NEON block, compares 0x15e8bc..0x15e8c8: strrchr_vc_vcmp.v *)
+    exact (strrchr_vc_vcmp _ _ _ _ _ _ _ _ _ _ MDL1 PRE).
+  - (* memrchr NEON block, orr/umaxp/fmov 0x15e8cc..0x15e8dc: strrchr_vc_vorr.v *)
+    exact (strrchr_vc_vorr _ _ _ _ _ _ _ _ _ _ MDL1 PRE).
+  - (* NEON test 0x15e8e0 (cbnz x5) *)
+    clear NF NZ KN PP PN ROD.
+    destruct PRE as (j & N15 & JB & X2 & X4 & X3 & Z28 & Z23 & Z22 & Z25 & Z27 & X0 & X1 & PP & PN & NM & NM5 & MEM & SP & X30 & X19 & X29).
+    pose proof (mf_divfacts n) as DV.
+    repeat grok_step; try match goal with H: models _ _ |- _ => clear H end; bools_to_props_mr.
+    + (* match in the block: scalar tail from k = n - 16 j *)
+      exists (n - 16 * j).
+      repeat match goal with |- _ /\ _ => split end; try reflexivity; try assumption.
+      all: try lia.
+      all: try (apply mf_tail_x2; [assumption|assumption|lia]).
+      all: rewrite msub1 by lia; reflexivity.
+    + (* no match: next block *)
+      exists (j + 1).
+      repeat match goal with |- _ /\ _ => split end; try reflexivity; try assumption; try lia.
+      all: try (apply mf_add16; [assumption|assumption|lia]).
+      replace (n - 16 * (j + 1)) with (n - 16 * j - 16) by lia; apply NM5; assumption.
+  - (* scalar tail 0x15e8f8 *)
+    clear NF NZ KN PP PN ROD.
+    destruct PRE as (kk & KN & X2 & X3 & X1 & PP & PN & NM & MEM & SP & X30 & X19 & X29).
+    repeat grok_step; try match goal with H: models _ _ |- _ => clear H end; bools_to_props_mr.
+    all: first [ solve [mrc_null kk NM BC] | solve [mrc_found kk NM BC BC0] | solve [mrf_next kk NM BC BC0] ].
+  - (* scalar loop 0x15e924 *)
+    clear NF NZ KN PP PN ROD.
+    destruct PRE as (kk & KN & X2 & X4 & X1 & PP & PN & NM & MEM & SP & X30 & X19 & X29).
+    repeat grok_step; try match goal with H: models _ _ |- _ => clear H end; bools_to_props_mr.
+    all: first [ solve [mrc_null kk NM BC] | solve [mrc_found kk NM BC BC0] | solve [mrc_next kk NM BC BC0] ].
   - (* strrchr entry 0x15f228 *)
     destruct PRE as (X0 & X1 & MEM & SP & X30 & X19 & X29).
     pose proof (MDL1 R_SP 64 eq_refl) as SP64. rewrite SP in SP64. simpl in SP64.
@@ -123,16 +192,21 @@ Proof.
     pose proof (MDL1 R_X19 64 eq_refl) as W19. rewrite X19 in W19. simpl in W19.
     do 6 arm8_step.
     set (s2 := update _ _ _).
-    eapply models_after_steps. eassumption. apply rr_prog_welltyped. intro MDL2.
+    eapply models_after_steps. eassumption. apply rr_opt_welltyped. intro MDL2.
+    (* perform_call needs the invariant sets built over the stepped program rr_opt *)
+    unfold invs1, exits1. rewrite <- (make_invs_opt_fun orr_fuse 1 rr_prog), <- (make_exits_opt_fun orr_fuse 1 rr_prog). fold rr_opt.
     eapply (perform_call 0). reflexivity.
-    intros. eapply strlen_correct_in_strrchr; first [ eassumption | reflexivity ].
+    intros. unfold rr_opt; rewrite make_invs_opt_fun, make_exits_opt_fun.
+    apply (proj2 (satisfies_all_opt orr_fuse _ _ _ _)). eapply strlen_correct_in_strrchr; first [ eassumption | reflexivity ].
     reflexivity.
     intros.
+    (* back to invariant sets over rr_prog, the shape arm8_step handles elsewhere *)
+    unfold rr_opt; rewrite (make_invs_opt_fun orr_fuse 1 rr_prog), (make_exits_opt_fun orr_fuse 1 rr_prog); fold rr_opt.
     unfold s2 in PRE. psimpl in PRE.
     assert (MDL': models arm8typctx s').
-      eapply preservation_exec_prog; try eassumption. apply rr_prog_welltyped.
+      eapply preservation_exec_prog; try eassumption. apply rr_opt_welltyped.
     set (t' := t2++t0++_::t) in *. clearbody s2 t'.
-    clear - PRE MDL' SP64 P64 C64 R64 W29 W19 NF NZ KN PP PN NEON.
+    clear - PRE MDL' SP64 P64 C64 R64 W29 W19 NF NZ KN PP PN ROD.
     rename MDL' into MDL. rename s' into s.
     destruct_inv 64 PRE.
     destruct PRE as ((k' & KLT & R0 & NF' & Z & MEM & SP & X30) & XR19).
@@ -140,8 +214,12 @@ Proof.
     subst k'.
     unfold rr_mem, rr_frame in MEM.
     repeat arm8_step.
-    repeat split; try reflexivity; try assumption;
-      first [ apply N.mod_small; assumption | rewrite KN, N.add_comm; apply N.mod_small; lia ].
+    (* one tactic per conjunct: a blanket `try reflexivity` on (1 ⊕ k = n) ran out of memory *)
+    split; [reflexivity|]. split; [reflexivity|].
+    split; [rewrite KN, N.add_comm; apply N.mod_small; lia|].
+    split; [reflexivity|]. split; [apply N.mod_small; assumption|].
+    split; [apply N.mod_small; assumption|]. split; [assumption|]. split; [assumption|].
+    split; [exact ROD|]. split; apply N.mod_small; assumption.
 Qed.
 
 (* Frame: the AAPCS64 callee-saved registers other than X19/X29/X30 are never

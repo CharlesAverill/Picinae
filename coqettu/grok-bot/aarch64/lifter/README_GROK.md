@@ -32,3 +32,14 @@ without touching shared files.  `../lift.sh` uses this copy.
    `Extract (8n-1) 0 (Var temp)` when the read size n is smaller than the
    temp's typed width.  Re-lifting every function we have proofs for showed
    that only strchr_armv8.v changed (2026-11-16 04:5x CST).
+
+4. **DCZID_EL0 is a modelled register** (`translationConstants.py`, 2026-12-06).
+   `mrs x5, dczid_el0` (memset at 0x118498) used to come out as
+   `Nop (* Unmodeled Regs *)`, silently leaving X5 unchanged.  The canonical
+   `~/research/picinae-llm/Picinae_armv8.v` now declares the read-only 64-bit
+   register `R_DCZID_EL0` (per Ilan, 2026-12-06), and it is added to
+   `arm8_PicRegs` and `arm8typctx` here, so the instruction lifts as
+   `Move R_X5 (Var R_DCZID_EL0)`.  Lifted code never writes it.  Re-lifting the
+   12 functions in ../scratch/zva/lifted_chk (incl. memrchr) showed that only
+   memset changes, and its only other change is the DC ZVA store chain from the
+   patched sleigh (../ghidra_patches, part 2).

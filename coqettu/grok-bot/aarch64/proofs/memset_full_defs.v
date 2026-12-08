@@ -12,7 +12,8 @@ From Grok.proofs Require Import memset_proof.
 Import ARM8Notations.
 Open Scope N.
 
-(* side condition: the dczid_el0 / dc zva region (Nop-lifted) is never entered *)
+(* side condition: the dczid_el0 / dc zva region is never entered (that region is
+   covered by memset_zva_proof.v) *)
 Definition mf_side (c n : N) := n <= 96 \/ c mod 2^8 <> 0 \/ n < 160.
 
 Section Invariants.

@@ -40,7 +40,8 @@
    Input:   X0 = s (p), X1 = c, SP = sp, X30 = raddr, X19 = x19, X29 = x29,
             memory mem; the program contains rindex, strrchr, memrchr and
             strlen.  Preconditions exactly those of strrchr_partial_correctness
-            (k = strlen in the framed memory, n = k + 1, memrchr scalar path).
+            (k = strlen in the framed memory, n = k + 1, rodata_ok of the framed
+            memory when memrchr takes its NEON path: n > 14 and (p+n) mod 16 = 0).
    Output:  Exactly strrchr's invariant set and postcondition (invs1/exits1
             of strrchr_defs.v): at memrchr's RET, X0 points to the last
             occurrence of c mod 2^8 in [p, p+n), or is 0 if there is none;
@@ -50,6 +51,7 @@ From Stdlib Require Import Utf8 NArith Lia List.
 Require Import Picinae_armv8.
 From Grok.lifted Require rindex_armv8 strrchr_armv8 memrchr_armv8 strlen_armv8.
 From Grok.lib Require Import GrokCommon GrokTail.
+From Grok.proofs Require Import memrchr_full_defs.
 From Grok.proofs Require Import strrchr_defs strrchr_proof.
 Import ARM8Notations.
 Open Scope N.
@@ -62,7 +64,7 @@ Theorem rindex_partial_correctness:
     (SP: s R_SP = sp) (MEM: s V_MEM64 = mem) (X30: s R_X30 = raddr) (X0: s R_X0 = p) (X1: s R_X1 = c)
     (X19: s R_X19 = x19) (X29: s R_X29 = x29)
     (NF: nilfree (rr_frame sp mem raddr x19 x29 c) p k) (NZ: rr_frame sp mem raddr x19 x29 c Ⓑ[p + k] = 0)
-    (KN: n = k + 1) (PP: 0 < p) (PN: p + n < 2^64) (NEON: n <= 14 \/ (p + n) mod 16 <> 0),
+    (KN: n = k + 1) (PP: 0 < p) (PN: p + n < 2^64) (ROD: 14 < n -> (p + n) mod 16 = 0 -> rodata_ok (rr_frame sp mem raddr x19 x29 c)),
   satisfies_all prog (invs1 sp mem raddr x19 x29 p c n) (exits1 sp mem raddr x19 x29 p c n) (xs'::t).
 Proof.
   intros.

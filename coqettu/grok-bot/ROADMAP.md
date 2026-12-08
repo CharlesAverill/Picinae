@@ -198,6 +198,12 @@ strchrnul, strchr — instead state X29/X30/SP/memory in the post and `<fn>_pres
 - memset / memcpy / memmove (hand-written asm) — see open problems.
 
 ## Open problems / blockers
+- **Picinae_armv8 gained R_DCZID_EL0 (2026-12-06 08:34 CST); full rebuild + make assumptions deferred until
+  function verification is done, per Ilan.** The canonical ../../Picinae_armv8.v (and the identical copy
+  aarch64/picinae/Picinae_armv8.v) declares the read-only 64-bit register; the root Picinae_armv8.vo was NOT
+  rebuilt, so it is older than its .v and lacks the register. Consequence until the rebuild: any in-tree build of
+  lifted/memset_armv8.v (it mentions R_DCZID_EL0) or of its dependents fails or must not be attempted. TODO after
+  verification: rebuild root Picinae (make in ~/research/picinae-llm), then full grok-bot make + make assumptions.
 - **Lifter bug 3 (fixed locally, 04:50): uxtb in `cmp w2,w1,UXTB` dropped** — a narrow p-code read
   (unique,off,1) of a 4-byte temp was emitted as the whole temp; strchr then compared the byte
   with c mod 2^32 instead of c mod 256. See lifter/README_GROK.md item 3. Re-lifting all proved
@@ -208,12 +214,10 @@ strchrnul, strchr — instead state X29/X30/SP/memory in the post and `<fn>_pres
 - **Lifter bug 2 (fixed locally): LZCOUNT (clz) lifted as width − popcount(x)** — wrong unless
   the set bits are contiguous from bit 0 (64-bit clz(0x8000000000000001) = 0, upstream gives 62).
   Fixed to width − OP_BITWIDTH(x) (N.size). Affects ffs.
-- **memset is not soundly lifted**: `mrs x5, dczid_el0` → Nop ("Unmodeled Regs: R_DCZID_EL0")
-  and `dc zva` → Nop (CALLOTHER). A full-correctness theorem for memset would be unsound over
-  the ZVA path. Plan: either restrict the theorem to inputs that never reach the ZVA path
-  (False invariant there; e.g. c mod 256 ≠ 0 or n < threshold) or hand-model `dc zva` as a
-  64-byte (per DCZID) zeroing store and `mrs` as `Unknown`.
-- memrchr also contains CALLOTHER Nops (not yet examined).
+- ~~memset is not soundly lifted~~ RESOLVED 2026-12-06: dc zva lifted by the sleigh patch (ghidra_patches part 2),
+  mrs dczid_el0 lifts as `Move R_X5 (Var R_DCZID_EL0)` (canonical Picinae register, lifter fix 4). The hand model
+  lifted/memset_zva_armv8.v is retired (scratch/zva/retired/); memset_zva_proof is about the real lift.
+- memrchr CALLOTHER Nops (tbl, umaxp) were examined and fixed in the Ghidra sleigh spec (aarch64/ghidra_patches/, tbl/umaxp-only; the ORR rewrite was not kept in Ghidra). The NEON path is proved as of 2026-12-06 07:05 CST (b75).
 - **Ghidra splits some functions** (e.g. wmemchr: the loop head 0x1601d8 became FUN_001601d8).
   Always check that a lift covers every instruction of the symbol (a False goal after stepping
   means control left the lifted program). Lift `FUN_<addr>` and use that when needed.
@@ -1025,3 +1029,896 @@ strchrnul, strchr — instead state X29/X30/SP/memory in the post and `<fn>_pres
   run_b40 via systemd. Then bsearch / lsearch same pattern.
 - Lessons: inside lazymatch patterns, local names (i, size, sp) were rejected ("reference not found"); use `_`/?x patterns.
   `80 ⊕ (sp-80) = sp` needs `rewrite N.mod_small by L64; L64`.
+
+## Dec 4, 2026 — function-coverage parity round (kb/grok-bot_parity_targets)
+
+### 15:10 CST — resumed after shutdown; parity gap = 27 functions
+- State: no coq-* units; b39 (Nov 18 12:07 CST) still the last build (BUILD_EXIT=0, ASSUM_EXIT=0, 386 Prints); nothing registered since.
+- kb/grok-bot_parity_targets (functions proved by other LLMs, not by us; count = #other LLMs) — 27:
+  2: cfsetispeed cfsetospeed cfsetspeed ispunct_l iswblank_l strcoll wcscoll wctrans wctrans_l wctype wctype_l
+  1: a64l basename dirname iswspace_l jrand48 lrand48 mrand48 nrand48 posix_spawnattr_init rand_r setjmp longjmp
+     strcasestr strxfrm_l wcpncpy wcsxfrm_l
+- Ranked plan (cheapest first; aarch64 code inspected with objdump):
+  1. ispunct_l, iswblank_l, iswspace_l — single `b` to proved ispunct/iswblank/iswspace (tools/gen_tail.py).
+  2. cfsetospeed, cfsetispeed (leaf + bl __errno_location = mrs tpidr_el0; sub #0xa4), cfsetspeed (calls both).
+  3. strcoll, wcscoll (mrs tpidr_el0; ldur; b __strcoll_l/__wcscoll_l, both already proved tails to strcmp/wcscmp).
+  4. wcpncpy (wcsncpy + wcsnlen, both proved), strxfrm_l (strlen + strcpy), wcsxfrm_l (wcslen + wmemcpy).
+  5. nrand48/jrand48 (+ lrand48/mrand48 tails with x0 = __seed48) via internal __rand48_step (0x47e20, 48-bit madd).
+  6. wctrans (+wctrans_l tail): 2 strcmp calls vs rodata "toupper"/"tolower"; wctype (+wctype_l): table loop + strcmp.
+  7. basename, dirname (strlen + backward '/' scans), strcasestr (strlen + strncasecmp loop), a64l (strchr loop).
+  8. rand_r (parked earlier: tempering vs psimpl form; try GrokBitRefl), setjmp/longjmp (FP d8–d15 stores; br x30),
+     posix_spawnattr_init (BLOCKED: memset n=336 DC ZVA path).
+- lfind/bsearch/lsearch are not parity targets: parked in scratch/lfind_wip (see 12:21 CST Nov 18 checkpoint).
+- Lifting all candidates into scratch/b46/lift (unit coq-lift46).
+
+### 15:40 CST — full rebuild needed (upstream prog_subset change)
+- Commit ef656ee (Nov 23, user) replaced pf2sub with prog_subset in Picinae_theory and in our proofs; our .vo were stale
+  ("inconsistent assumptions over Picinae_armv8"). Full rebuild running: unit coq-b40 (build_logs/run_b40.sh, make -j4,
+  each rocq still ulimit 8 GB; 46 GB RAM box). After make_b40a it chain-checks + registers ispunct_l/iswblank_l/iswspace_l
+  (gen_tail.py, lifted from scratch/b46/lift), then make + make assumptions (make_b40.log, assumptions_b40.log).
+- Drafted (scratch/b46): strcoll/wcscoll (mrs = Nop, ldur x2, b __strcoll_l/__wcscoll_l; GrokTail.step_satisfies_all x2 +
+  tailcall; scratch/b46/gen_coll.py), cfsetospeed (composed with __errno_location; stepping probe OK; errno address in the
+  model is X0-0xa4 since TPIDR_EL0 is unmodeled -> precondition cs_nov: that word is disjoint from the 16-byte frame).
+- Lifted: __errno_location, FUN_00147e20 (= __rand48_step) in scratch/b46/lift2.
+
+### 16:20 CST — resumed after 15:50 interruption
+- coq-b40 still running (588 compiles in make_b40a.log); not relaunched.
+- cfsetospeed/cfsetispeed/cfsetspeed finals drafted in scratch/b46/final (+ lib-to-be GrokDisj.v: getmem_setmem_disj,
+  land_mod32, memsimp2). They land via run_b41 after b40.
+- nrand48 (scratch/b46/w/nr_probe2.v): OOM root cause found. `lia` inside asserts choked on the full context
+  (memory typed as N). Fix: type memories as `memory`, and `clear -` down to the relevant hyps before lia/memsimp2. Entry VC
+  Qed; step VC now goes through stepping + B1..B4; B5 (LCG low-word identity via lcg_lo) is compiling.
+
+### 17:35 CST — status after 16:40 / 17:30 interruptions
+- coq-b40 (full rebuild) still running: 663/~700 compiles in make_b40a.log; not relaunched. Heavy tail files (wcspbrk,
+  explicit_bzero, strrchr, strlcpy ...) dominate.
+- Proved in scratch (compiled against scratch copies of GrokFrame/GrokDisj/GrokR48; land after b40 via run_b41):
+  - nrand48 (scratch/b46/final/nrand48_proof.v; test copy w/nr_final.v): composed nrand48 + __rand48_step, internal
+    invariant at callee entry with opaque frame; X0 = (r48 mod 2^48) >> 17, xsubi updated.
+  - lrand48 (scratch/b47/lrand48_proof.v, generated by scratch/b47/gen_lr.py; test w/lr_test.v): adrp/add via
+    step_satisfies_all (add handled by a separate add_x0 lemma, as in ctermid), tail into nrand48 with xi = __seed48.
+  - cfsetospeed, cfsetispeed, cfsetspeed (scratch/b46/final; tests w/t_*.v): closings fixed.
+- jrand48 in progress (w/jr_final.v): needed a 2nd internal invariant at the return site 0x147ee4 (stepping
+  through sbfx on the full LCG term OOMed). Entry/step VCs go through; ret VC's last X0 goal is being closed.
+- Lessons: (1) never let lia/memsimp side conditions see the full post-step context — `clear -` first, and type
+  memories as `memory` (N-typed memory equations made lia blow up). (2) `splits`/`reflexivity` on big N goals can
+  OOM; split explicitly. (3) Run probes as systemd units too (scratch/b47/chkunit.sh) so cutoffs don't lose them.
+
+### 18:05 CST — jrand48 / strxfrm_l progress
+- coq-b40 still running (677 compiles). Not relaunched.
+- jrand48 (scratch/b46/w/jr_final.v): all VCs close (entry, callee step, ret via mid invariant 0x147ee4); a full
+  compile OOMs at a Qed — locating which one (unit coq-jr5, Check markers). Header ready (scratch/b47/jrhdr.v).
+- strxfrm_l: scratch/b47/strxfrm_l_callees.v (strcat callee development adapted: strlen on src, strcpy/stpcpy; 5 min,
+  compiles) + scratch/b47/sx_main.v main theorem (both branches: n <= Lq leaves memory = frame, Lq < n copies q[0..Lq]
+  to d); last closing fix compiling (unit coq-sx2). Header ready (scratch/b47/sxhdr.v).
+- Probes now run as systemd units (scratch/b47/chkunit.sh; logs scratch/b47/*.log).
+
+### 18:25 CST — strxfrm_l, setjmp, longjmp proved (scratch); landing queued
+- strxfrm_l: main theorem Qed (scratch/b47/sx_main.v + strxfrm_l_callees.v).
+- setjmp (= _setjmp/__setjmp): straight-line; post: X0 = 0, SP/X30 kept, memory = sj_env s0 (all saved regs incl. d8..d15
+  stored into jmp_buf); also setjmp_preserves_callee_saved. longjmp (= _longjmp): post at BR X30: X0 = val or 1, all
+  callee-saved regs, SP, X29/X30, Z8..Z15 reloaded from the jmp_buf, memory unchanged. Both Qed (scratch/b47/*_proof.v).
+- Landing: unit coq-b41 (build_logs/run_b41.sh) waits for coq-b40, then copies staged files from scratch/b47/land
+  (lib GrokDisj/GrokR48; lifted; proofs strcoll wcscoll cfsetospeed cfsetispeed cfsetspeed nrand48 lrand48 jrand48
+  mrand48 setjmp longjmp strxfrm_l(+callees)), chk's each, registers only those that compile (failures moved to
+  scratch/b47/failed), adds Print Assumptions, then make + make assumptions (make_b41.log, assumptions_b41.log).
+- jrand48 main theorem still OOMs (VC lemmas all Qed); diagnosing (unit coq-jr7). mrand48 depends on it.
+
+### 18:30 CST — jrand48 main theorem fixed
+- Cause of OOM: `eapply jr_vc_ret; eassumption` (log markers showed OOM after eapply, inside eassumption unification
+  against the r48 terms). Fix: pass hypotheses explicitly, `exact (jr_vc_ret _ … MEM MID X0 SP SPL WSP B30 B29 DJ)`
+  (same for jr_vc_step / jr_vc_entry). jr_final.v EXIT=0. Restaged scratch/b47/land/proofs/jrand48_proof.v.
+- LESSON: never `eassumption` for the args of a big VC lemma; give them by name.
+- coq-b41 was restarted while it was still waiting on b40 (it had done nothing) so its list includes setjmp/longjmp.
+- mrand48 test (mr_test.v) running as coq-mr1. b40 at 684/702 compiles.
+
+### 18:38 CST — mrand48 proved; batch fully staged; next-target notes
+- mrand48 (mr_test.v on jr_final) EXIT=0. All 15 parity functions now proved in scratch and queued:
+  b40 (ispunct_l iswblank_l iswspace_l) → b41 (strcoll wcscoll cfsetospeed cfsetispeed cfsetspeed nrand48 lrand48
+  jrand48 mrand48 setjmp longjmp strxfrm_l). b40 at 693/702 compiles. Units coq-b40/coq-b41 running; don't relaunch.
+- After landing, parity gap 27 → 12: wctrans wctrans_l wctype wctype_l a64l basename dirname rand_r strcasestr wcpncpy
+  wcsxfrm_l posix_spawnattr_init (blocked: memset DC ZVA).
+- Plans:
+  * wctrans (0x11f4a4): 32-byte frame, two strcmp calls (0x15eca4, leaf) vs "toupper"@0x19f8d0 / "tolower"@0x19f8d8;
+    re-prove strcmp loop at level 0 in wctrans_prog (perform_call per call site, args from the call state, as
+    wcslen_correct_in_wcpcpy); pre: the two literals are in mem and disjoint from the frame. wctrans_l = tail b.
+  * wctype (0x11f054): loop over 6-byte name table @0x1730f0 with first-byte filter + strcmp; same strcmp re-proof.
+  * wcpncpy (0x15fa34): wcsncpy(d,s,n) (→ wmemset) + wcsnlen(s,n) (→ wmemchr); 4 callees, both callee pairs use levels
+    1/0. Use GrokCall.satisfies_all_transfer + GrokKeep (getenv_callees.v pattern) to reuse wcsncpy/wcsnlen proofs.
+  * rand_r: needs GrokBitRefl extended with XOR (GF(2)-linear bit sets: bit j = parity of input bits), plus an
+    invariant right after the seed store so the tempering acts on an atom.
+
+### 19:10 CST — b40 chain failure fixed; landing relaunched as b42; wctrans proved; parallelism scheme
+- make_b40a (full rebuild after ef656ee) GREEN ~18:59. chain_b40 FAILED: proofs/iswblank_l_proof.v referenced
+  isblank_invs without importing isblank_proof (gen_tail.py only imports the direct callee's proof) and had a duplicate
+  binder PW. Fixed (import isblank_proof; second binder PW0). b41 aborted ("b40 not green"), nothing had landed.
+- build_logs/run_b42.sh (unit coq-b42) replaces b40-chain + b41: chk in dependency waves with xargs -P5
+  (lib+lifted | wrappers, strcoll, wcscoll, cfset*, nrand48, setjmp, longjmp, strxfrm_l_callees | lrand48, jrand48,
+  strxfrm_l_proof | mrand48), per-file logs in build_logs/b42/, registers only OK files (FAILs moved to
+  scratch/b47/failed), Print Assumptions for OK proofs, then make -j5 + make assumptions (make_b42.log,
+  assumptions_b42.log). First launch put jrand48 in the same wave as nrand48 (dep) → restarted with fixed waves.
+- wctrans PROVED (scratch/b48/wct_defs.v + wct_main.v, EXIT=0): strcmp re-proved at level 0 in wct_prog (callee
+  invariants carry X19/X29), two perform_calls, post wct_res (k1/k2 strcmp stop indices; 1 / 2 / 0). Pre: 32 <= sp.
+  Staged in scratch/b48/land (lifted wctrans, wctrans_l; proofs wctrans_defs, wctrans_proof, wctrans_l_proof).
+  wctrans_l (tail b) probe running (coq-wctl).
+- PARALLELISM (Ilan: 16 CPUs, 46 GB): keep ≤ 4–5 heavy rocq jobs at once (each ulimit 8 GB via chk.sh): builds use
+  make -j5 / chk waves -P5; while a make -j5 runs, at most 1 extra probe; otherwise run each scratch probe as its own
+  systemd unit (coq-<name>) in parallel. Never a full make plus 4 probes at the same time.
+
+### 19:16 CST — wctrans_l proved; wctype in progress; landing status
+- wctrans_l (tail b → wctrans) proved (scratch/b48/wctl_test.v EXIT=0); staged in scratch/b48/land.
+- coq-b43 (build_logs/run_b43.sh) queued: waits for coq-b42 green, then lands wctrans/wctrans_l (+ wctrans_defs) and
+  runs make -j5 + make assumptions (chain_b43.log, make_b43.log, assumptions_b43.log).
+- wctype: scratch/b48/wty_defs.v compiles (wty_prog = wctype+strcmp; strcmp re-proved with X19/X20/X21/X29 carried;
+  loop invariant at 0x11f080: i <= 12, X19 = TB+6i (TB = 0x1730f0 name table, 6-byte slots), X20 = i+1, entries j<i
+  skipped (wskip); post wty_res: r = 0 at the table's 0 byte or r = i+1 on match). Pre: 48 <= sp,
+  mem Ⓑ[TB+72] = 0 (table terminator), TB+73 <= sp-48. Probe scratch/b48/wty_probe.v: entry VC closed; loop VC
+  stepped to its 3 branches (table end → post; first-byte mismatch → 0x11f078 → loop i+1; first-byte match → strcmp
+  call at 0x11f09c). TODO: close the 3 branches (perform_call in the match branch as wctrans), replace the admitted
+  SPW bound with one taken from MDL at entry, then wctype_l (tail b) like wctrans_l.
+- 19:17 CST: attempt to close wctype exit/mismatch branches (scratch/b48/wty_probe_oom.v) OOMed (EXIT=134) —
+  likely the `first [lia | …]` closers seeing the full post-step context; next time `clear -` first and close each
+  conjunct explicitly. Working probe restored to scratch/b48/wty_probe.v (entry VC closed, branches open).
+
+### 19:34 CST — wctype + wctype_l PROVED (no admit); b42 in make; b43 updated
+- Work split (parent): other workers take wcpncpy+wcsxfrm_l (scratch/b49) and basename/dirname/strcasestr/a64l
+  (scratch/b50), ≤1 probe unit each, and hand files to me for landing; I own b42/b43 monitoring, landing, ROADMAP,
+  wctype/_l, rand_r. My load: the build + 1 probe.
+- b42 chain DONE 19:23 (all 35 OK, no FAIL; lrand48/jrand48/mrand48/strxfrm_l included); make -j5 running.
+- wctype PROVED: scratch/b48/wty_defs.v + wty_probe.v (Qed). Loop VC: table end → post r=0; first-byte mismatch →
+  loop i+1; first-byte match → perform_call strcmp → (nonzero → loop i+1 via strcmp-skip | zero → sxtw → r=i+1,
+  scast_small32). wctype_l (tail b) PROVED (wtyl_test.v). Staged in scratch/b48/land (wctype_defs imports wctrans_defs
+  for scmp / msub32_bytes_zero).
+- LESSON (cost 5 probe rounds): the OOMs were the entry VC closer `splits; try reflexivity; try lia` once
+  `sp < 2^64` sat in the context — lia over the full post-step context blew up. Use `try (clear; lia)` /
+  `clear - H…; lia` everywhere. Also: coqc stdout markers are lost on OOM, so bisect by replacing branches with admit.
+- coq-b43 restarted while still waiting (no work done) to also land wctype, wctype_l (+ wctype_defs).
+
+### 2026-12-04 19:56 CST — b42 build green; rand_r library compiles
+- coq-b42: all 35 chain files OK; `make -j5` BUILD_EXIT=0 (15 functions registered). `make assumptions` still running; coq-b43 (wctrans/wctrans_l/wctype/wctype_l) is waiting on it.
+- scratch/b51/GrokXorRefl.v (GF(2) reflection for xor/shift/and/mod-2^n identities over 32-bit y, used by the rand_r tempering) now compiles in about 20 s (xr14 EXIT=0).
+- Kernel lesson: `Qed` hung (it did not OOM) whenever `unfold <bool check> in H` or `destruct (list_eq_dec ..)` made the kernel compare against `nrm (xset ..)` terms. The fix was to prove `lsteq_ok` over plain variables, split `xcheck_lo` out of `xeq_check`, and add `Strategy expand [xcheck_lo xeq_check lsteq]. Strategy opaque [nrm xset].`. vm_compute ignores Strategy, so the reflection still runs.
+- Next: rand_r proof (invariant at 0x147f50 after the seed store, then the tempering post via xor_refl).
+
+### 2026-12-04 20:02 CST — rand_r PROVED (staged), folded into b43
+- rand_r: the whole function is proved in scratch/b51 (probe rr3 EXIT=0, about 20 s). Spec: v = (m Ⓓ[p]*1103515245 + 12345) mod 2^32; *p := v; X0 = rr_temper v >> 1, where rr_temper is musl's temper written over N. Includes the frame theorems (callee-saved registers, X30).
+  - Invariant at 0x147f50, right after the seed store. The entry VC is closed with `setmem_mod_r`, and the post VC with `xor_refl y Y` from lib/GrokXorRefl.v. Picinae had already simplified away some masked bits (0x5680), and the reflection decides the result anyway.
+  - Staged in scratch/b51/land: lib/GrokXorRefl.v and proofs/rand_r_proof.v (header passes the `(*`/`*)` checks). The existing lifted/rand_r_armv8.v is identical to the lift, but its .vo predates ef656ee, so it gets chk'd and registered.
+- coq-b43 was stopped while still waiting and restarted at 20:01 with rand_r added (one make+assumptions cycle instead of two). b42 `make assumptions` is still compiling Assumptions.v (about 20 min per pass with 401 Prints).
+- Header lesson: C text such as `temper(*seed` or `(*seed` opens a nested comment. Write `( *seed`.
+
+### 2026-12-04 20:15 CST — b42 GREEN; b43 → b44
+- b42: make BUILD_EXIT=0 and assumptions ASSUM_EXIT=0. 401 Prints: 32 are closed and 369 use only functional_extensionality_dep. 15 parity functions landed (ispunct_l, iswblank_l, iswspace_l, strcoll, wcscoll, cfset{o,i,}speed, {n,l,j,m}rand48, setjmp, longjmp, strxfrm_l).
+- b43 chain: wctrans, wctrans_l and rand_r (with lib/GrokXorRefl.v and lifted/rand_r_armv8.v) are OK and registered. wctype_proof FAILED because the header's C quote `if (*s == *p` opened a nested comment. Fixed to `( *s` in scratch/b48/land.
+- I stopped coq-b43 during its make. coq-b44 (20:12) chk'd wctype_proof and wctype_l_proof (both OK), registered them plus Prints, and is now running make -j5 then assumptions (make_b44.log / assumptions_b44.log). 406 Prints expected.
+- Header check must test `(*` as well as `*)` (grep the header body for both).
+
+### 2026-12-04 20:35 CST — dirname/basename handed over (b50) → b45 queued; memset DC ZVA modeling started
+- b50 worker: dirname and basename are proved in scratch/b50 (only fe_dep). I staged them in scratch/b53/land with imports rewritten (`Grok.scratch.b50 X_armv8` → `Grok.lifted`, the rest → `Grok.proofs`). Headers pass the `(*`/`*)` check, and there is no admit.
+- coq-b45 (build_logs/run_b45.sh) waits for coq-b44 to be green. It then chk's dirname, then basename (basename imports dirname_defs/lib), inserts them in _CoqProject after proofs/strlen_proof.v, adds Prints for *_partial_correctness and *_preserves_other_callee_saved, and runs make -j5 + assumptions (chain/make/assumptions_b45.log). Each proof Qed takes about 4-6 min.
+- Lessons from b50 (NOTES.md):
+  - In a final VC, `repeat split; try assumption; try reflexivity; try lia` hangs on a conjunct that equates two memories. Close those conjuncts explicitly.
+  - `apply dn_x30` on a goal whose memory is `dn_M [Ⓑ b := v]` hangs in unification because it unfolds dn_M. Use a separate store-aware tactic (fpostz) for that VC.
+  - strcasestr plan: strncasecmp_proof is itself composed and saves X19..X23, so strcasestr goes at level 2 and takes X19-X21 from strncasecmp_post. a64l plan: reuse strchr_callees' transfer.
+- posix_spawnattr_init unblocking (scratch/b52):
+  - lifted posix_spawnattr_init (stp; mov x2,#0x150; mov w1,#0; bl memset; mov w0,#0; ldp; ret).
+  - memset_zva_armv8 dczid = memset_armv8 with two instructions modeled: 0x118498 `mrs x5,dczid_el0` → `Move R_X5 (Word dczid 64)`, where dczid is a program parameter with dczid < 2^64; and 0x1184c4 `dc zva,x3` → a 64-byte zero store at x3 & ~63, which is the DCZID.BS=4/DZP=0 block that the `cmp x5,#4` guard at 0x1184a0 requires. memset_zva_same proves that every other address equals the original lift.
+  - The probe shows the new loop invariant at 0x1184c0 (zva_loop) and the extended 0x118480 VC are reachable for any dczid. Closers are in progress.
+- Lesson: with a symbolic program parameter, keep it atomic. `Word (dczid mod 2^64) 64` was unfolded by the stepper into a page-long pos_div_eucl term; plain `Word dczid 64` plus a hypothesis avoids that.
+
+### 2026-12-04 20:52 CST — status
+- b44: make BUILD_EXIT=0 (wctrans/wctrans_l/wctype/wctype_l/rand_r). `make assumptions` is running; coq-b45 (dirname/basename) is waiting on it.
+- memset_zva: the full-closer probe (coq-mz4, scratch/b52/mz_probe.v, about 2.4 GB) has been running for about 18 min with no result yet. If it hangs, bisect the 0x1184c0 post VC (5 stores × rd2, 32 leaves × lia) with -time. Then compose posix_spawnattr_init like explicit_bzero_full (frame_mem + perform_call 0 into memset_zva_armv8 dczid).
+
+### 2026-12-04 20:58 CST — wcsxfrm_l handed over (b49) and folded into b45
+- b49 worker: wcsxfrm_l is proved in scratch/b49. I staged it in scratch/b53/land with imports rewritten (`Grok.scratch.b49 Require wcsxfrm_l_armv8` → `Grok.lifted`, `Require Import` → `Grok.proofs`). The header check passes and there is no admit.
+- I stopped coq-b45 while it was still waiting and restarted it (20:57) so the wcsxfrm_l chain (lifted, defs, callees, lib, proof) runs in the background alongside dirname→basename.
+  - Registration goes after proofs/wmemcpy_proof.v. Prints: wcsxfrm_l_callees.wcslen_correct_in_wcsxfrm_l, wcsxfrm_l_callees.wmemcpy_correct_in_wcsxfrm_l, wcsxfrm_l_proof.wcsxfrm_l_partial_correctness.
+  - Then make -j5 + assumptions (b45 logs; CHAIN_DONE line reports D/B/W).
+- Lessons from b49 (NOTES.md):
+  - Never `repeat arm8_step` past a callee entry. The callee loop has no invariant at the caller's level, so stepping never ends.
+  - After perform_call, read the frame through the callee's memory with lemmas proved in a clean context (wx_lib), keeping the memory as an opaque `set` variable. Rewriting or lia in the big context hung for minutes.
+- wcpncpy is still in progress with the b49 worker (wp_defs/wp_callees, levels wmemset 0 … wcpncpy 4).
+
+### 2026-12-04 21:09 CST — a64l handed over (b50) and folded into b45
+- a64l is proved (scratch/b50, only fe_dep). I staged it in scratch/b53/land (lifted + defs, callees, lib, vc_pre, proof) with imports rewritten. Header check passes and there is no admit.
+- I stopped coq-b45 while it was still waiting for b44's assumptions and restarted it at 21:08. Three chk chains now run in parallel: dirname→basename, wcsxfrm_l, and a64l. a64l registers after proofs/strchr_proof.v and gets a Print for a64l_partial_correctness. Then make -j5 + assumptions.
+- memset_zva probe (coq-mz6, -time) passed 0x118480 (dczid paths into both the ZVA loop and the store loop). It is now on the 0x1184c0 loop/post closers.
+- posix_spawnattr_init draft: scratch/b52/psi_probe.v. psi_prog dczid = updateall2 psi (memset_zva_armv8 dczid). memset_zva_correct_in_psi re-runs the zva script with the frame `remember`ed, then the explicit_bzero_full-style main theorem (5 steps, perform_call 0, epilogue).
+
+## 21:30 CST — b44 green; b45 landing; headers/; /tmp audit; memset_zva proved
+- b44 (wctype, wctype_l): BUILD_EXIT=0, ASSUM_EXIT=0 at 21:19.
+- b45 is landing dirname, basename, wcsxfrm_l, a64l AND wcpncpy in one build (the
+  three later handovers were folded into b45 instead of a separate b46, so they
+  land right away). Per-file chk passing as of 21:30.
+- headers/: generated headers/<fn>.txt (verbatim copy of the proof file's header
+  comment) for every registered *_proof.v that lacked one (239 new), plus
+  dirname, basename, wcsxfrm_l, a64l, wcpncpy. 338 headers total.
+- /tmp audit: /tmp/h.v = 7-line import test for cfsetospeed (no theorem);
+  /tmp/nrhdr.v = header-only text of nrand48_proof.v (0 Theorem/Qed; identical to
+  the landed header). /tmp/grokdis.sh = disassembly helper. Nothing proved lives
+  only in /tmp. Every proofs/*_proof.v is registered in _CoqProject except the
+  three b45 files still being chained in.
+- memset_zva_partial_correctness (scratch/b52/mz_probe.v) PROVED: coq-mz6 EXIT=0;
+  Qed 442 s; the 0x1184c0 ZVA loop closer 66 s. Original memset lift and proofs
+  untouched; memset_zva_armv8 is an additional program.
+- posix_spawnattr_init: switched from re-running the memset script inside the
+  composed program (psi_probe.v) to satisfies_all_transfer (psi_main.v): psi_invs
+  agrees with mz_invs on every memset address (psi_invs_mz, by bit-destructing a),
+  so the memset proof is reused whole.
+
+## 21:40 CST — posix_spawnattr_init PROVED; b46 queued (strcasestr, memset_zva, psi)
+- scratch/b52/psi_main.v: posix_spawnattr_init_partial_correctness Qed, Print
+  Assumptions = functional_extensionality_dep only (also for
+  memset_zva_correct_in_psi). Whole file ~2 min, because memset is reused via
+  satisfies_all_transfer (psi_invs_mz: psi_invs = mz_invs on every memset address,
+  proved by bit-destructing a with `do 21 destruct`; exits equality by
+  extensionality + destructing a over posix_spawnattr_init's 8 addresses).
+  Lesson: when the caller's invariant set just delegates to the callee's
+  invariant function, transfer costs ~nothing; never re-run a callee script
+  inside the composed program.
+- strcasestr proved by the b50 worker (scratch/b50, csfinal2 EXIT=0, fe_dep only).
+- build_logs/run_b46.sh (unit coq-b46) waits for coq-b45 green, then lands
+  strcasestr (lifted + defs/callees/xfer/vc_pre/lib/lib2/proof, after
+  strncasecmp_proof.v) and lifted/memset_zva_armv8.v,
+  lifted/posix_spawnattr_init_armv8.v, proofs/memset_zva_proof.v,
+  proofs/posix_spawnattr_init_proof.v (after memset_full_proof.v), staged in
+  scratch/b54/land; then make -j5 + make assumptions. cs_probe.v not landed.
+- headers/strcasestr.txt, memset_zva.txt, posix_spawnattr_init.txt added (341).
+  Note: 19 older headers/*.txt (abs, labs, llabs, memccpy, memchr, stpncpy,
+  strcspn, strlcpy, strlen, strncmp, strncpy, strpbrk, strsep, strspn, tolower,
+  toupper, wcsncmp, wmemchr, wmemcmp; Nov 16) are template inputs with
+  {PROVENANCE} placeholders and no Model line; the proof files themselves carry
+  the full header. Left unchanged.
+- If b46 is green: parity reached for the kb list (all 27 functions).
+
+## 23:05 CST — b45 + b46 GREEN; kb parity reached (27/27)
+- b45 (dirname, basename, wcsxfrm_l, a64l, wcpncpy): BUILD_EXIT=0 ~22:03,
+  ASSUM_EXIT=0 22:16; 417 Prints (34 closed, 383 fe_dep only).
+- b46 (strcasestr, memset_zva, posix_spawnattr_init): all chk OK, CHAIN_DONE C=1
+  Z=1; BUILD_EXIT=0 ~22:48, ASSUM_EXIT=0 23:05; 421 Prints = 34 closed + 387
+  functional_extensionality_dep only; no admits.
+- All 27 kb/grok-bot_parity_targets have proofs/<fn>_proof.v registered in
+  _CoqProject, Print Assumptions lines in proofs/Assumptions.v, and
+  headers/<fn>.txt. Every proofs/*_proof.v is registered.
+- Open: memset_zva_armv8 is a hand-written model of mrs dczid_el0 / dc zva (see
+  headers/memset_zva.txt) — flag for review. Old 19 template headers/*.txt with
+  {PROVENANCE} placeholders unchanged. Next (non-parity): lfind/bsearch/lsearch
+  (scratch/lfind_wip), memrchr fast path, strstr/strdup.
+
+## 2026-12-05 09:05 CST — post-parity round: lfind GREEN (b47); bsearch, lsearch landing
+Task (Ilan, Dec 5 07:22): lfind, bsearch, lsearch, memrchr fast path, strstr, strdup, in order.
+- Comparator design (all three): theorem quantifies over abstract `prog` with
+  `P: prog_subset <fn>_armv8 prog`; comparator behaviour is a theorem HYPOTHESIS
+  `<fn>_cmp_contract prog cmp C` (never an axiom): every run entered at cmp with
+  X30 = call return address satisfies a level-0 family that Posts at the return
+  address (SP, callee-saved regs preserved, memory >= entry SP unchanged,
+  X0 mod 2^32 = C X0 X1) and has `Inv 0 False` at the caller's cut points (no
+  re-entry).  Caller family delegates `_ => cmp_invs`, so make_invs 0 / make_exits 0
+  of both families are equal (extensionality + `do 21 destruct`), and
+  perform_call 0 1 uses the contract directly.  lib/GrokAbsProg.v registered (b47).
+- lfind: LANDED in b47. BUILD_EXIT=0, ASSUM_EXIT=0, 422 Prints = 34 closed +
+  388 functional_extensionality_dep only. Files lifted/lfind_armv8.v,
+  proofs/lfind_defs.v, proofs/lfind_proof.v, headers/lfind.txt.
+- bsearch: proved (scratch/b56/bs_probe.v, fe_dep only); postcondition: X0 = elt_j
+  with C key elt_j = 0, or X0 = 0 and (sorted -> no match); sortedness is inside the
+  post, not a hypothesis.  Landing as unit coq-b48 (build_logs/land.sh, generic
+  lander: waits for the previous unit, requires its ASSUM_EXIT=0).
+- lsearch: proved (scratch/b57/ls_probe.v, fe_dep only).  The not-found path ends in
+  `b memcpy`; the exit is the branch instruction 0x1514e8 itself (frame restored,
+  X0 = p[n], X1 = key, X2 = width, memory = m0[*nelp := n+1]); memcpy's own theorem
+  covers the rest.  Landing as unit coq-b49 after b48.
+- memrchr fast path (scratch/b58): FINDING — the Ghidra lift models `tbl` (0x15e8a0)
+  and `umaxp` (0x15e8d8) as Nop (CALLOTHER).  With umaxp a Nop, x5 only covers bytes
+  {0,1,4,5,8,9,12,13} of each block, so the LIFTED vector path is wrong (it can skip a
+  block whose only match is elsewhere) and cannot be proved as lifted.  Plan, as with
+  memset_zva: hand-model tbl/umaxp in scratch/b58/memrchr_neon_armv8.v
+  (memrchr_neon_same proves all other addresses unchanged) — needs Ilan's review.
+  Rodata constants (from the binary): 0x16ed20 = [0,-1], 0x16ed30 = byte-reverse
+  index 0f0e..00, 0x16ed40 = [-16,-16].  Lesson: stepping the whole 16-instruction
+  NEON block symbolically ran >18 min / 5 GB; needs per-instruction cut points and
+  byte-level lemmas.
+
+## 2026-12-05 09:40 CST — memrchr fast path BLOCKED (parked); moving to strstr
+- scratch/b58/memrchr_neon_armv8.v: hand model of tbl (general one-register
+  table lookup, Ite on idx<16) and umaxp (pairwise max via Ite) compiles;
+  memrchr_neon_same proves every other address equals the original lift.
+- Symbolic stepping of the NEON block is infeasible with the stock stepper:
+  whole block (mn_probe0) >18 min / 5 GB without finishing; one cut point per
+  instruction (mn_probe1) hit "Fatal error: out of memory" at the 8 GB cap after 12
+  instructions.  The 256-bit Z-register masks (zip1/zip2/cmeq: 18-20 masked Moves
+  each) blow up psimpl.
+- What unblocking needs: (1) Ilan's OK on the hand-modeled tbl/umaxp (lift is
+  unsound there as-is); (2) a byte-vector library (Z values as lists of bytes,
+  rewrite lemmas for Extract/OR/AND/shift on byte-aligned masks) plus per-instruction
+  exec lemmas that bypass psimpl, then the key fact "x5 = 0 -> no byte of the 16-byte
+  block equals c".  Estimated as a multi-session job.  Existing memrchr / strrchr /
+  rindex theorems (scalar path, n<=14 \/ (s+n) mod 16 <> 0) are unchanged.
+- Next: strstr (strchr call reused via the a64l pattern: strstr family at level 3,
+  strchr_callees.invs below; 1-, 2-, 3-, 4-byte needles fully specified; needles of
+  length >= 5 exit at the tail call `b twoway_strstr` 0x15f6f4), then strdup
+  (strlen reused, malloc as a contract hypothesis, tail call `b memcpy` exit).
+
+## 2026-12-05 09:40 CST — bsearch GREEN (b48); lsearch in make (b49); strstr started
+- bsearch LANDED: b48 BUILD_EXIT=0, ASSUM_EXIT=0, 423 Prints = 34 closed + 389
+  functional_extensionality_dep only.  lifted/bsearch_armv8.v, proofs/bsearch_defs.v,
+  proofs/bsearch_proof.v, headers/bsearch.txt.
+- lsearch: b49 chain OK (all files re-checked in place), make -j5 running.
+  headers/lsearch.txt written.
+- strstr (scratch/b59): strstr_defs.v (ss_prog = strstr + strchr's program;
+  family: strchr_callees.invs below 0x15f684, ss_invs at level 3), strstr_callees.v
+  (strchr_correct_in_strstr via satisfies_all_transfer, a64l pattern without keepl),
+  strstr_vc_pre.v, strstr_lib.v (frame agreement ss_ag, window injectivity) all
+  compile.  ss_probe0.v reaches the strchr call/return and all three window loops.
+  Lesson: never `repeat arm8_step` across a `bl` into a lower-level callee in a
+  composed program — the callee's invariants are invisible at the caller's level,
+  so the stepper walks into the callee forever; step the exact count.
+
+## 2026-12-05 10:15 CST — checkpoint after interruption (9:53); strstr lemmas
+- lsearch b49: BUILD_EXIT=0; `make assumptions` running (land.sh unit coq-b49).
+- memrchr fast path stays PARKED pending Ilan's decision on the tbl/umaxp hand model.
+- New lib candidate scratch/b59/GrokBlast.v (compiles): `bitblast` proves N equalities
+  over lor/land/shiftl/shiftr of byte variables (b < 256) by testbit enumeration
+  below 64 (via `bb_enum`, nat case split) and generic reasoning above.  Checked on
+  rev16 and rev32 byte-swap identities (blast_test.v).
+- scratch/b59/strstr_win.v (in progress): lor_shl, lor_byte*, getmem 2/3/4 splits,
+  memory forms of the rev16 / 3-byte / rev window initialisation, msub_eqb
+  (needs y + d < 2^32), ag_hz, loop_adv / loop_end / loop_found, match2/3/4.
+- Spec change planned: strstr theorem gets hypothesis 0 < h (strchr's NULL result is
+  indistinguishable from a match at address 0).
+- Lesson: ~/.profile on debixb currently has a syntax error (line 18), so
+  `systemd-run ... bash -lc` units exit 127 immediately; use `bash -c` with explicit
+  PATH (chkunit.sh sets it).  Not touching ~/.profile (Ilan's file).
+
+## 2026-12-05 10:30 CST — lsearch GREEN (b49)
+- lsearch LANDED: b49 BUILD_EXIT=0, ASSUM_EXIT=0, 424 Prints = 34 closed + 390
+  functional_extensionality_dep only.  lifted/lsearch_armv8.v, proofs/lsearch_defs.v,
+  proofs/lsearch_proof.v, headers/lsearch.txt.  Comparator = theorem hypothesis
+  (ls_cmp_contract); tail call `b memcpy` specified as an exit (ls_post_append).
+- lfind (b47), bsearch (b48), lsearch (b49) all done.  Now: strstr, then strdup.
+
+## 2026-12-05 11:05 CST — Ghidra sleigh patch for tbl/umaxp INSTALLED; strstr/strdup near landing
+- Ilan (10:42): "Don't hand model, update Ghidra's sleigh spec to lift those instructions.
+  Include a copy of the patched Ghidra file(s) in the main folder."  The hand model
+  scratch/b58/memrchr_neon_armv8.v is abandoned (not to be used).
+- Patch (aarch64/ghidra_patches/, see its README.md): AARCH64neon.sinc only —
+  single-register TBL 8B/16B get real p-code (byte i = low byte of Vn >> 8*Vm[i];
+  INT_RIGHT by >= 128 gives 0 = TBL's out-of-range rule); TBX keeps the a64_TBL pcodeop
+  (stock constructors restricted to b_12=1); UMAXP all six arrangements get real
+  pairwise-max p-code (+ Zd upper zeroing).  Generator patch_sleigh.py, diff, apply.sh,
+  stock/patched SHA256SUMS, and the patched files at their install-relative path.
+- Stock AARCH64.slaspec recompiled with support/sleigh reproduces the shipped .sla bit for
+  bit, so .sla changes come only from the .sinc patch.
+- SYSTEM FILES CHANGED (no root; ghidra tree owned by ixb):
+  ~/research/programs/ghidra_12.0_PUBLIC/Ghidra/Processors/AARCH64/data/languages/
+  {AARCH64neon.sinc, AARCH64.sla, AARCH64BE.sla, AARCH64_AppleSilicon.sla}.
+  Backups: ~/research/programs/ghidra_12.0_PUBLIC.grokbot-backup-20261205/Ghidra/Processors/AARCH64/data/languages/
+  (+ SHA256SUMS.orig, verified).
+- memrchr re-lifted through lift.sh (OUTDIR=scratch/b62/lifted_patched): diff vs
+  lifted_raw/memrchr_armv8.v has exactly two hunks, 0x15e8a0 (tbl) and 0x15e8d8 (umaxp);
+  no CALLOTHER left; --typeCheck passed and the file compiles.  Not yet copied to
+  lifted/ (the landed scalar memrchr/strrchr/rindex proofs must be rechecked against it).
+- strstr: entry/strchr/nl=0/not-found branches pass (ss_probe6, EXIT=0).  Loop VCs moved
+  to separate files strstr_loop{2,3,4}.v (one theorem in one file hit OOM under the 8 GB
+  ulimit after ~1 h).  Final proofs/strstr_proof.v assembled (scratch/b59/strstr_proof.v).
+- strdup: full proof assembled (scratch/b61/strdup_proof.v; malloc = theorem hypothesis
+  dup_malloc_contract; tail call memcpy = exit dup_tail); compiling.
+
+## 2026-12-05 12:10 CST — strdup built (b51); strstr loop4 split; memrchr lane library
+- strdup: proofs/strdup_defs.v, strdup_strlen.v, strdup_proof.v + lifted/strdup_armv8.v
+  landed via land.sh b51: chain OK, BUILD_EXIT=0; `make assumptions` running.
+  malloc = theorem hypothesis dup_malloc_contract; tail call memcpy = exit dup_tail.
+- strstr loop4 VC: one lemma hit Stack overflow at Qed (8 MB stack) and OOM with a
+  bigger stack.  Split at the compare: strstr_loop4m.v (match exit from 0x15f7ac) and
+  strstr_loop4a.v (advance from 0x15f794) are lemmas over an arbitrary store with
+  register facts (flags are never read afterwards); strstr_loop4.v steps only
+  ldrb/cbz/cmp/b.ne and applies them.  loop4m, loop4a compile; VC rechecking.
+  Lesson: when a VC carries large flag terms (cmp on packed windows), cut it at a
+  non-invariant address with a lemma `nextinv ... true ((Addr a, s) :: t)` quantified
+  over s — no change to the invariant family needed.
+- memrchr fast path (patched-sleigh lift): scratch/b63/GrokLanes.v (lane8 v k = byte k;
+  lane8 through lor/land/byte-aligned shifts/truncation; lane8_ext) and GrokLanesMem.v
+  (lane8 of a little-endian getmem) compile.  Probe tp1: the stepped tbl result's 32
+  byte lanes are computed by rewriting (≈8 s per lane).  Plan: after each NEON step,
+  prove lane facts about the new register value and generalize it (set+clearbody), so
+  terms never grow; finally x5 = 0 <-> no byte of the 16-byte block equals c8.
+- Scalar memrchr/strrchr/rindex proofs are being rechecked against the re-lift in
+  scratch/b62/rc (memrchr_defs, memrchr_lib OK; memrchr_proof running) before
+  lifted/memrchr_armv8.v is replaced.
+
+## 2026-12-05 12:30 CST — strdup LANDED (b51 green)
+- b51: BUILD_EXIT=0, ASSUM_EXIT=0; 426 Print Assumptions, only `functional_extensionality_dep` appears.
+  New: lifted/strdup_armv8.v, proofs/strdup_{defs,strlen,proof}.v, headers/strdup.txt.
+  Theorems: strdup_proof.strdup_partial_correctness, strdup_strlen.strlen_in_strdup.
+- strstr: loop4 end branch split out (strstr_loop4e.v compiles). loop4 VC: `ss4_regs` now tries `assumption`
+  before the h+i+k → k+h+i rewrites (they broke X0/X3 matching); msub3_eqb side conditions now proved
+  with `keep_bytes` (clear everything except byte bounds) before lia — the plain `bbh; lia` OOMed at 8 GB.
+- memrchr: tp2 `genall` fixed (don't generalize vars or numerals); rc recheck of scalar proofs on re-lift:
+  memrchr_proof, strrchr_defs, strrchr_callees OK; strrchr_proof/rindex_proof pending.
+
+## 2026-12-05 12:50 CST — strstr compiled in scratch; memrchr re-lift swapped in (b52 building)
+- strstr: strstr_loop4.v and strstr_proof.v (strstr_partial_correctness) compile in scratch/b59.
+  Staging is scripted: scratch/b59/stage.sh (rewrites Grok.scratch.b59 imports to Grok.lifted/lib/proofs);
+  scratch/b59/land_b50.sh waits for b52, inserts lib/GrokBlast.v into _CoqProject, then land.sh 50 (unit coq-b50).
+  Lesson: never edit a .v while coqc is reading it (prepending a header mid-compile gave a bogus syntax error).
+- memrchr re-lift: rc recheck ALL_OK (memrchr_proof, strrchr_proof, rindex_proof against the patched-sleigh lift).
+  lifted/memrchr_armv8.v replaced by scratch/b62/lifted_patched/memrchr_armv8.v (original kept in
+  scratch/b62/lifted_orig/). Full rebuild + assumptions running as b52 (unit coq-b52).
+- memrchr fast path: tp2 with fixed genall steps the 16-instruction block with small terms per step;
+  tp3 probes the umaxp/fmov shapes. Disassembly of 0x5e83c..0x5e948 obtained with aarch64-linux-gnu-objdump.
+
+## 2026-12-05 13:23 CST — memrchr fast path: vector ORR lift blow-up; proposed sleigh extension (NOT installed)
+- Finding: stepping the NEON block hangs at 0x15e8cc `orr v30.16B,v30.16B,v29.16B` (tp4). Stock sleigh lifts
+  ORR (vector) as 16 in-place byte moves (Rd[8i,8] = Rn[8i,8] | Rm[8i,8]); each move reads Rd twice, so symbolic
+  execution duplicates the term 2^16 times. The lift is correct, just intractable.
+- Prototype (in a throw-away copy, /tmp/grokbot-ghidra-orr; system Ghidra untouched): scratch/b65/patch_orr.py
+  rewrites ORR 16B/8B to one full-width OR (`Rd_VPR128.16B = Rn_VPR128.16B | Rm_VPR128.16B`; same result).
+  Re-lift scratch/b65/lifted/memrchr_armv8.v differs from the installed-patch lift only in the three ORR
+  instructions (0x15e8cc/d0/d4; V_TEMP numbering shifts). With it the whole block (ldr..fmov) steps in < 4 min
+  with genall (tp5/tp6); shapes of every intermediate value are in scratch/b65/tp6.log.
+- Needs Ilan's OK before installing into ~/research/programs/ghidra_12.0_PUBLIC and ghidra_patches/.
+- Proof plan (scratch/b64): memrchr_full_defs.v (compiles: rodata_ok hypothesis = low lane of 0x16ed20 is 0,
+  0x16ed30 is the reversal index, low lane of 0x16ed40 is -16; invariants mrf_vloop at 0x15e890, mrf_tail at
+  0x15e8f8, scalar 0x15e924 and post reused from memrchr_defs). Block lemma via `remember`-generalized values
+  plus word-lane lemmas (umaxp mod 2^64 = 0 -> all 32-bit lanes 0; orr; cmeq lanes; zip/tbl lanes -> bytes).
+
+## 2026-12-05 13:54 CST — b52 green: memrchr re-lift (patched sleigh: tbl/umaxp) swapped in
+- lifted/memrchr_armv8.v is now the patched-sleigh lift; full make BUILD_EXIT=0 and make assumptions
+  ASSUM_EXIT=0 (426 Print Assumptions, only functional_extensionality_dep). memrchr/strrchr/rindex theorems
+  unchanged and still proved. Original lift kept in scratch/b62/lifted_orig/memrchr_armv8.v.
+- strstr (b50) landing chain started automatically after b52 (unit coq-b50).
+- memrchr fast path, scratch/b66: GrokLaneW.v (generic w-bit lanes: lor/land/if/shiftl/shiftr/mod/small/ext,
+  lane32_bytes) and GrokWords.v (shiftr/mod through lor/land/if, shift and mod folding) compile. Probe tp8
+  (on the ORR-patched lift) reduces "x5 = 0" to max(L0,L1) = 0 and max(L2,L3) = 0 over the 32-bit lanes of
+  the orr result automatically (wfold/wrw/nfold tactics).
+
+## 2026-12-05 14:41 CST — strstr LANDED (b50 green)
+- b50: chain OK (14 files checked in place), BUILD_EXIT=0, ASSUM_EXIT=0 at 14:41 CST; 427 Print Assumptions,
+  only functional_extensionality_dep. New: lib/GrokBlast.v, lifted/strstr_armv8.v,
+  proofs/strstr_{defs,callees,vc_pre,lib,win,loop2,loop3,loop4m,loop4a,loop4e,loop4,proof}.v, headers/strstr.txt.
+  Theorem: strstr_proof.strstr_partial_correctness.
+- Bug found and fixed: land.sh's _CoqProject rewrite dropped lib/ entries listed in FILES, so lib/GrokBlast.v
+  was missing from _CoqProject (the b50 build only passed because the .vo existed). Re-added it after
+  lib/GrokXorRefl.v; land.sh now keeps existing lib/ lines. Confirmation make running as b53.
+- memrchr fast path (ORR-patched scratch lift, scratch/b65; install still waiting on Ilan): probe tp10 derives,
+  fully automatically from "x5 = 0", that cmeq lane 0 of v29 gives mem[X3+15] <> c (umaxp -> orr -> cmeq ->
+  zip -> tbl -> load). Tactics collected in scratch/b66/GrokNeon.v (+ GrokLaneW.v, GrokWords.v).
+  tp11 generalises to all 16 bytes. Entry VC of the full theorem nearly done (scratch/b64/mf_probe4.v).
+
+## 2026-12-05 16:38 CST — ORR sleigh install started, then STOPPED ("Wait with that")
+- 16:38 Ilan approved adding the vector-ORR full-width rewrite to the sleigh patch; ~16:39 it was installed
+  in system Ghidra (AARCH64neon.sinc + the three .sla recompiled; v1 files first backed up to
+  ~/research/programs/ghidra_12.0_PUBLIC.grokbot-backup-v1-202612051639/ with SHA256SUMS.v1),
+  ghidra_patches/ was updated to the ORR version (old checksums kept as SHA256SUMS.v1), memrchr was re-lifted
+  (diff vs the v1 lift: only 0x15e8cc/d0/d4 modulo V_TEMP numbering) and lifted/memrchr_armv8.v swapped in.
+  Ilan then said "Wait with that"; the confirmation build (coq-b54) was stopped before it checked anything.
+
+## 2026-12-05 ~16:45–17:30 CST — ORR sleigh change REVERTED (Ilan: certified PIL pass instead)
+- Ilan (16:42): no change to Ghidra's p-code semantics for this; write a certified Gallina PIL optimiser.
+- System Ghidra regenerated from stock (backup ghidra_12.0_PUBLIC.grokbot-backup-20261205) with the v1
+  (tbl/umaxp-only) generator and recompiled; all 4 files (AARCH64neon.sinc, AARCH64.sla, AARCH64BE.sla,
+  AARCH64_AppleSilicon.sla) verified (17:33) against ghidra_patches/SHA256SUMS.patched, which is byte-identical
+  to the v1 set (9f43937e… sinc, 5854528a… AARCH64.sla, 35110ab6… BE, e7e4fbf1… AppleSilicon). The installed
+  sinc contains no ORR rewrite (stock `:orr` constructors; stock->installed diff has no orr lines).
+- ghidra_patches/ restored to v1 content: patch_sleigh.py (TBL/UMAXP only), AARCH64neon.sinc.diff, apply.sh,
+  README.md, SHA256SUMS.orig/.patched, patched files, memrchr_relift.diff (= lifted_raw vs v1 lift, two hunks
+  tbl/umaxp). SHA256SUMS.v1 removed. grep finds no ORR content in generator, diff, README, apply.sh or
+  memrchr_relift.diff. The ORR variant is kept only in scratch/b67/ghidra_patches_orr for reference.
+- lifted/memrchr_armv8.v restored = scratch/b62/lifted_patched (sha b47a1645…, the b52-green lift).
+- b55 (make -j5 after the revert): BUILD_EXIT=0; make assumptions running.
+- Lesson: on the box `cp` is aliased interactive in zsh (`cp -f` still prompted); use `command cp`.
+
+## 2026-12-05 17:3x CST — certified PIL optimiser (GrokPilOpt), in scratch/b68
+- scratch/b68/opt2.v (to become lib/GrokPilOpt.v, header drafted in scratch/b68/GrokPilOpt.v), compiles,
+  Print Assumptions = functional_extensionality_dep only.
+  * `tmplq` recognises a move Rd := (zext_W(Rn[hi:lo] | Rm[hi:lo]) << lo) | (Rd & msk W lo hi) (the shape
+    Ghidra emits per ORR byte, with the mask literal checked by computation); `merge` joins two adjacent
+    ranges (same Rd/Rn/Rm, lo2 = hi1+1); `fuse` walks a Seq chain; `opt` a statement (also inside If);
+    `opt_prog p s a` maps opt over every instruction. Executable, no per-address rewriting; any aliasing
+    of Rd with Rn/Rm is handled.
+  * Proved: tv_merge (bit-level), merge_sound, fuse_sound, opt_sound: exec_stmt c s (opt q) c' s' x <->
+    exec_stmt c s q c' s' x (same final context, store, exit); can_step_opt, exec_prog_opt (BOTH
+    directions: identical traces, so identical reachable states); nextinv'_opt_orig, nextinv'_orig_opt,
+    satisfies_all_opt (iff). So proofs step opt_prog p and state theorems about p.
+  * Checked by vm_compute (scratch/b68/chk.v): opt_prog memrchr_armv8 at 0x15e8cc/d0/d4 is exactly one
+    128-bit OR move + the two upper-zeroing moves (same statement the ORR sleigh variant produced).
+- memrchr fast path against opt_prog memrchr_armv8 (scratch/b69): tp12 (block probe) steps the whole NEON
+  block; tp13/tp14 show all VC goals; new invariants at 0x15e89c (vblock) and 0x15e8e0 (vcheck: X5 = 0 ->
+  block has no match). Entry, VLOOP, VCHECK, tail and scalar cases close in tp15; VBLOCK byte derivation
+  being checked (coq-tp15).
+- Next: finish VBLOCK, conditional rodata precondition (only needed when n > 14 and (p+n) mod 16 = 0),
+  transfer to memrchr_armv8 via satisfies_all_opt, land; then strrchr/rindex via opt_prog rr_prog.
+- 17:57 CST: b55 (post-revert) GREEN: BUILD_EXIT=0, ASSUM_EXIT=0, 427 Print Assumptions
+  (34 closed under the global context, 393 using only functional_extensionality_dep; corrected 18:25 CST after recounting assum_b55.log). Repo state = b52/b53 (v1 sleigh patch).
+- tp15 (full memrchr on opt_prog) died "out of memory" in the VBLOCK case: lia calls inside the byte
+  derivation saw the whole stepped context (huge E-equations). Rerun as tp16 with clear-limited lia.
+
+### 19:20 CST Dec 5 — memrchr fast path probes tp16–tp20 (scratch/b69), next run b71
+- tp16 (17:48–18:06, 18 min CPU, 5.7 GB peak): clear-limited lia fixed the tp15 OOM. All 16 byte facts
+  derived in VBLOCK ("VB-BYTES"), but the 16-way byte closer failed ("Cannot find any non-recursive
+  equality over i"): mf_bclose failed for some i, so the destruct chain stopped early.
+- tp17 (scratch/b70): entry case with the conditional rodata precondition
+  (14 < n -> (p+n) mod 16 = 0 -> rodata_ok mem) PASSED.
+- tp18: diagnostic rerun; died at once on a syntax error in my diagnostic (Ⓑ notation inside a
+  `context [...]` pattern). No proof information.
+- tp19 (18:21–18:44): goal printing only. Goal per byte is `mem Ⓑ[s1 R_X3 + i] .& 255 ≠ cc`; mf_bclose
+  failed for every i. Rest of the file (VLOOP, VCHECK, tail, scalar) closed; one VBLOCK leftover:
+  `z0 = p + n - 32 - 16*j` (new X3 after the post-indexed load) not closed by the msub_small closer.
+- tp20 (18:55–19:13): hypothesis dump. Two causes found: (1) the byte hypotheses have X3 already
+  rewritten (`mem Ⓑ[p + n - 16 - 16*j + k]`), the goal has `s1 R_X3 + i`; (2) 12 of the 16 hypotheses
+  compare against shifted copies of the key from the replicated CMEQ lanes, e.g.
+  `cc<<96>>96 .| (cc<<64>>96 .| (cc<<32>>96 .| cc>>96))`, `cc<<64>>64 .| (cc<<32>>64 .| cc>>64)`,
+  `cc<<32>>32 .| cc>>32`, which are all cc because cc < 256.
+- Fix (memrchr_full_lib.v): mf_sh_id, mf_sh_small, mf_sh_small0 + Ltac mf_ccnorm (normalises the key
+  copies to cc; unit-tested in scratch/b71/t_norm.v), Ltac mf_block16 (normalise, rewrite X3, 16-way
+  split, assumption), mf_mod_wrap + three-way closer for the z0 goal (msub or raw mod-2^64 form).
+- Running 19:20: coq-b71try = the final proofs/memrchr_proof.v candidate (no admits; theorem
+  memrchr_partial_correctness about memrchr_armv8 via satisfies_all_opt), and coq-b71probe = the same
+  with diagnostic fallbacks. Staged: scratch/b71/{proofs,headers}; proofs/memrchr_full_{defs,lib}.v
+  copied in place (not yet in _CoqProject).
+- Lesson: one full probe costs about 20 min, almost all in mf_bytes. Dump the whole hypothesis context
+  on the first failure instead of only the goal.
+- 19:55 CST: first b71 run (19:20–19:53) was hung, not failing: mf_ccnorm matched `N.shiftr` anywhere in
+  every hypothesis, including the huge stepped E-equations, and called lia (whole context) on each
+  candidate. Fixed: it now only rewrites `_ ≠ key` facts for the key variable cc, and side conditions are
+  numeric (N.leb_le; reflexivity). Rerun as coq-b71try / coq-b71probe.
+- strrchr/rindex (staged scratch/b72/proofs, test copies scratch/b72/t): strrchr_defs uses
+  memrchr_full_defs.invs at level 1 and defines rr_opt = opt_prog rr_prog; strrchr_callees adds
+  rr_opt_welltyped (per component; memrchr part = memrchr_full_lib.mf_opt_welltyped); strrchr_proof
+  replaces NEON: n <= 14 ∨ (p+n) mod 16 ≠ 0 with ROD: 14 < n -> (p+n) mod 16 = 0 -> rodata_ok
+  (rr_frame ...), steps rr_opt (satisfies_all_opt) with the memrchr case scripts (memory/key read from
+  the context, so the same text works at level 1 over rr_mem); rindex passes ROD through.
+  strrchr_defs + callees compile; entry case needed `rewrite !c8_32` (key c mod 2^8 vs c8 (c mod 2^32)).
+  Chain coq-b72chain running.
+- Case scripts are duplicated in memrchr_proof.v and strrchr_proof.v: Ltac1 rejects unbound hypothesis
+  names in tactic definitions, so per-case Ltacs would need every name as a parameter. The building
+  blocks (mf_bytes, mf_block16, mf_ccnorm, mrf_next, mrf_n15, …) are shared in memrchr_full_lib.v.
+- 20:55 CST checkpoint:
+  * coq-b71try (final memrchr_proof candidate) started 19:55:26, still running at 59 min CPU, 5.4 GB RSS;
+    log shows it entered the VBLOCK case (stepping target 0x15e8e0) and nothing since. The tp probes
+    finished the whole file in about 20 min, but they ended in Admitted/Abort, so a slow tactic in VBLOCK
+    or a slow Qed are both possible. coq-b71probe (same file, diagnostic fallbacks, Admitted) printed no
+    VB-LEFT either; stopped at 20:55 to free memory.
+  * strrchr: chain3 failed at 20:23 in the VBLOCK z0 closer. sp_probe2 (strrchr up to VBLOCK, Abort)
+    finished in ~25 min and showed why: genall had remembered the framed memory term rr_mem ... as z1, so
+    NB16 talked about z1 while the goal talks about rr_mem. Fix: `subst z1` (matched as ?z = rr_mem ...)
+    before `exists j`. The same probe shows mf_block16 works in VBLOCK. Rerun as chain4 (strrchr_proof,
+    rindex_proof), started 20:54.
+  * Next: instrumented memrchr VBLOCK probe (markers after each stage, Abort) to tell a slow tactic from a
+    slow Qed.
+- 21:20 CST: b71try RESULT: all tactics succeeded (VBLOCK took ~60 min of tactic time, then VCHECK/tail/
+  scalar in seconds), but Qed died "Fatal error: out of memory" (8 GB cap) at ~21:15. So the full memrchr
+  script is right; only the size of the single proof term is the problem.
+  Fix (per-VC split, as for strlcpy/getenv): proofs/memrchr_vc_vblock.v proves the NEON-block VC as its own
+  lemma memrchr_vc_vblock (any lv; PRE = mrf_vblock, goal = nextinv memrchr_opt ... ((Addr 0x15e89c,s1)::t));
+  memrchr_proof.v uses `exact (memrchr_vc_vblock … MDL1 PRE)`. memrchr_opt_welltyped now reuses
+  memrchr_full_lib.mf_opt_welltyped. Same split for strrchr: strrchr_vc_vblock.v (rr_opt, invs1/exits1,
+  PRE over rr_mem and c mod 2^32).
+  Running: coq-b71vc (memrchr_vc_vblock, real file), coq-b71rest (scratch: rest of memrchr_proof with an
+  Axiom stand-in for the VC, only to measure the remaining Qed; never landed), coq-b72chain (chain5:
+  strrchr_vc_vblock, strrchr_proof, rindex_proof test copies).
+- Lesson: probes that end in Admitted/Abort never measure Qed. For big symbolic-execution cases, split each
+  VC into its own lemma file from the start.
+- 22:30 CST: single-VC split was not enough. strrchr_vc_vblock died "out of memory" (22:23) and
+  memrchr_vc_vblock was at 6.1 GB, still in tactics, after 51 min (stopped). rest_probe (memrchr_proof
+  with the scratch-only Axiom stand-in for the block VC) PASSED, Qed included, in ~50 min. So everything
+  except the NEON block fits. The Axiom exists only in scratch/b71/rest_probe.v; nothing in proofs/
+  contains an Axiom.
+  New split, with an extra invariant at 0x15e8cc (first orr, after the four CMEQs):
+  * memrchr_full_defs: mf_lanes m b cc z30 z29 z26 z31 has 16 facts. Lane i of the CMEQ result
+    v30/v29/v26/v31 is zero only if block byte 15-i/11-i/7-i/3-i differs from cc. This is the
+    TBL-reverse + ZIP1/ZIP2 byte layout, and it matches the offsets tp20 found. mrf_vcmp is
+    mrf_vcheck without the X5 fact, plus mf_lanes. invs gets 0x15e8cc => Inv lv (mrf_vcmp s).
+  * memrchr_full_lib: mf_nb_close, mf_lanes_prove (cmeq_byte + mf_ccnorm per lane),
+    mf_lane_close, mf_block16_lanes.
+  * VC files: proofs/memrchr_vc_vcmp.v (0x15e89c -> 0x15e8cc), proofs/memrchr_vc_vorr.v
+    (0x15e8cc -> 0x15e8e0), and strrchr_vc_vcmp/strrchr_vc_vorr for strrchr. The main proofs use
+    `exact (…_vc_… MDL1 PRE)` for these two cases. The vblock VC files were moved to
+    scratch/*.v.oom.
+  * Running: coq-b71vcmp, coq-b71vorr, and coq-b72chain (chain6: strrchr defs, callees, vorr, vcmp,
+    proof, rindex).
+- 22:35 CST results of the two-VC split:
+  * memrchr_vc_vorr.v PASSED (Qed included) in about 1 minute, and so did strrchr_vc_vorr.v (test copy).
+    The second half of the NEON block (fused orr, umaxp, fmov, then mf_bytes and mf_block16_lanes) is
+    now cheap.
+  * memrchr_vc_vcmp.v and strrchr_vc_vcmp.v FAILED after ~4 min, both at the last step (the X3/z0
+    closer: "No matching clauses"), so one or more goals are left after the lane proofs. chain6 stopped
+    there; strrchr_defs and strrchr_callees (test copies) compile against the new defs.
+  * Probe scratch/b71/vcmp_probe.v (try-closers + goal/hypothesis dump, Admitted) is running to see
+    what is left.
+- 23:00 CST vcmp diagnosis (probe scratch/b71/vcmp_probe.v): after stepping, four goals were left,
+  all from the `remember (c8 c) as cc`: Z25/X1/nomatch_above goals still said `c8 c` while the
+  hypotheses say `cc` (fixed: `rewrite <- ECC` right after `exists j`), and the mf_lanes goal, whose
+  fourth CMEQ result (v31, the last instruction stepped) genall leaves as a term, not a variable, so
+  cmeq_byte (needs `is_var`) cannot fire. Fix: mf_lanes_prove now names non-variable lane arguments
+  first (`mf_name`, a `remember`). Rerun chain scratch/b71/chainm3.sh: full_lib, both vorr, both vcmp,
+  new memrchr_proof, strrchr_proof, rindex_proof (log scratch/b71/chainm.log). A goal-dumping probe
+  runs beside it in case the lanes still do not close.
+- 23:45 CST: with the two fixes the vcmp tactics close every goal (probe: no goals left, 22 min),
+  but both memrchr_vc_vcmp and strrchr_vc_vcmp then ran OUT OF MEMORY (8 GB) in Qed (23:39/23:40).
+  New split of the first half at 0x15e8bc (between the zips and the cmeqs):
+  * memrchr_full_defs: mf_zips (lane 32 i of v30/v29/v26/v31 = the block byte, zero-extended) and
+    invariant mrf_vzip at 0x15e8bc; memrchr_full_lib: mf_eq_of_ne, mf_zips_prove, mf_cmp_prove.
+  * VCs now: *_vc_vzip (0x15e89c..0x15e8b8, ldr/tbl/zips: lane chase to memory), *_vc_vcmp
+    (0x15e8bc..0x15e8c8, the four cmeqs: rewrite with the mf_zips facts), *_vc_vorr (unchanged).
+  * Main proofs get one more `exact` bullet. Chain scratch/b71/chainm4.sh (log scratch/b71/chainm.log).
+  Previous defs/lib kept as scratch/b71/*.pre-vzip.
+- 23:54 CST: *_vc_vorr PASS (re-checked against the new defs). *_vc_vcmp (cmeq part) PASS in ~2 min each,
+  after two fixes: genall had named the key vector Z25 (`subst` it back), and the stepped key lanes
+  appear as `lane 32 cc k` (new lemmas mf_lane_cc0/mf_lane_ccS). The cmeq tactic and those lemmas
+  live in the new proofs/memrchr_full_cmp.v (shared by memrchr_vc_vcmp and strrchr_vc_vcmp).
+  memrchr_vc_vzip (ldr/tbl/zips + lane chase) is compiling; strrchr_vc_vzip, the new memrchr_proof,
+  strrchr_proof and rindex_proof follow in chainm4.
+- 00:37 CST Dec 6: memrchr_vc_vzip (ldr+tbl+zips, 16 lane chases to memory) ran OUT OF MEMORY at
+  51 min (00:34), so the 0x15e8bc split was not enough; chainm4 stopped (strrchr_vc_vzip aborted).
+  Passing so far against the current defs: *_vc_vcmp, *_vc_vorr (memrchr and strrchr).
+  Next: split once more at 0x15e8a4 (after tbl): mf_tbl (lane 8 k of v31 = block byte 15-k) and an
+  invariant mrf_vtbl there; VC *_vc_vtbl (ldr+tbl) and *_vc_vzip (zips, from the tbl facts).
+  Probe scratch/b73/zprobe.v checks the zip half's lane forms first (no defs change needed: the probe
+  starts at 0x15e8a4 from explicit hypotheses).
+- 01:05 CST: zip-half probe (scratch/b73/zprobe.v) shows the lane chase from the zips stops at
+  `lane 8 (s1 R_Z31) k .& 255 ≠ _` (zero lanes from v27 vanish), so with mf_tbl facts it closes by
+  one rewrite + N.land_assoc/N.land_diag. Landed in source: mf_tbl + mrf_vtbl at 0x15e8a4
+  (memrchr_full_defs), mf_tbl_prove and the reworked mf_zips_prove (memrchr_full_lib), VC files
+  *_vc_vtbl (ldr+tbl), *_vc_vzip (zips), *_vc_vcmp, *_vc_vorr; main proofs have four NEON bullets.
+  Chain scratch/b71/chainm5.sh running (log scratch/b71/chainm.log). Landing script ready:
+  scratch/b71/land.sh (copies into proofs/, registers lib/ + proofs/ entries, adds GrokPilOpt prints).
+- 01:46 CST: chainm5 so far: PASS memrchr_vc_vorr, memrchr_vc_vcmp, memrchr_vc_vzip (21 min, under
+  4 GB), strrchr_defs/callees, strrchr_vc_vorr, strrchr_vc_vcmp, strrchr_vc_vzip (18 min).
+  memrchr_vc_vtbl (ldr+tbl) still checking at 42 min, ~3 GB. strrchr_vc_vtbl, the new memrchr_proof,
+  strrchr_proof, rindex_proof follow.
+- 01:57 CST: memrchr_vc_vtbl still checking (52 min, ~3 GB, no OOM risk so far). Started a parallel
+  check of the strrchr tbl VC as scratch/b73/strrchr_vc_vtbl_par.v (same proof, renamed lemma, so it
+  cannot clash with chainm5's own strrchr_vc_vtbl run).
+- 02:25 CST: memrchr_vc_vtbl (ldr+tbl) was still grinding at 65 min; a probe (scratch/b73/tprobe.v)
+  showed tbl alone, from `v31 = mem Ⓧ[b]`, chases in ~2 min, so the cost was the ldr's
+  read-modify-write of v31. Split once more: invariant mrf_vld at 0x15e8a0 (v31 = the loaded block),
+  VC *_vc_vld (ldr; PASS in ~1 min) and *_vc_vtbl (tbl). The top byte of the tbl result comes
+  back without `.& 255`; mf_tbl_prove handles it with new lemma mf_byte255. The NEON block is now
+  five VCs: vld, vtbl, vzip, vcmp, vorr. chainm6 rechecks all ten VC files in parallel (defs changed),
+  then the new memrchr_proof, strrchr_proof, rindex_proof.
+- 03:37 CST checkpoint. chainm6 (started 02:19) per file:
+  PASS memrchr_full_defs/lib/cmp, strrchr_defs, strrchr_callees (test copies in scratch/b72/t);
+  PASS *_vc_vld (both, ~1-3 min), *_vc_vorr (both), *_vc_vcmp (both), *_vc_vzip (strrchr 02:44,
+  memrchr 02:46, ~25 min each). STILL RUNNING: memrchr_vc_vtbl and strrchr_vc_vtbl, 75 min, flat
+  ~1.9 GB RSS (no memory growth; looks like slow kernel checking, not OOM). memrchr_proof (new),
+  strrchr_proof, rindex_proof wait on them.
+  scratch/b73/tp3.v (unit coq-b73tp3) is a timing probe of the tbl VC: same proof with idtac
+  timestamps and the mf_tbl part under `abstract`, then `Time Qed`. Result so far: stepping
+  1.5 min, all tactics (incl. the abstracted mf_tbl lemma) done 3 min after start, and Qed still
+  running after 7+ min, so the cost is the kernel re-checking the main term, most likely the
+  conversions made while stepping tbl over v31 = mem Ⓧ[b] (getmem 16 being unfolded by the kernel).
+  If tbl Qed does not finish, next idea: state mrf_vld with v31 as the explicit 16-byte OR of
+  mem Ⓑ[b+i] << 8i instead of mem Ⓧ[b], so no getmem 16 conversion is needed in the tbl step.
+- 03:54 CST: memrchr_vc_vtbl PASSED (03:53, ~94 min, ~1.9 GB; the time is almost all Qed: tp3/tp4
+  probes show tactics done in ~3 min). Timing probes tp3/tp4/tp5 stopped (bytes-form idea not needed
+  for now; noted as an optimisation for later). Waiting on strrchr_vc_vtbl, then the three main proofs.
+- 04:14 CST: strrchr_vc_vtbl PASSED (03:56). strrchr_proof fixes: (1) `k is already used` in the
+  scalar-tail/scalar-loop bullets (renamed to kk); (2) the strlen call: perform_call needs the
+  invariant sets built over the stepped program, but invs1 is built over rr_prog while we step
+  rr_opt. New lib/GrokPilOptInv.v proves make_invs/make_exits over opt_prog p equal those over p
+  (they only ask whether an address has code), so the bullet rewrites to rr_opt-built sets, calls,
+  and rewrites back for the callee. Rerunning strrchr_proof + rindex_proof (chain8c). New memrchr_proof
+  still checking (started 03:56).
+- 04:30 CST: new memrchr_proof (memrchr_opt_correct + memrchr_partial_correctness via
+  satisfies_all_opt, five NEON VC lemmas) PASSED 04:18. strrchr_proof with the GrokPilOptInv
+  rewrite gets through perform_call and destruct_inv (marker probe scratch/b74/strrchr_mark.v) but
+  OOMs at 8 GB afterwards (chain8c 04:16, chain8d 04:23): the post-call goal still had invariant sets
+  built over rr_opt, so stepping evaluated make_invs over opt_prog. Fix: rewrite back to rr_prog-built
+  sets right after the call (make_invs_opt_fun), the shape all other bullets step. Rechecking (b74mark2).
+- 04:59 CST: strrchr_proof PASSED (04:58, after the post-call rewrite back to rr_prog-built
+  invariant sets and a per-conjunct finish: the blanket `try reflexivity` on `1 ⊕ k = n` OOM'd),
+  rindex_proof PASSED. Landed with scratch/b71/land.sh (backup scratch/b71/landing-backup-202612060458),
+  incl. lib/GrokPilOptInv.v. Full make -j5 + make assumptions running (unit coq-b75land, logs scratch/b75/).
+  Lesson: with opt_prog, keep invariant sets built over the original program; convert only around
+  perform_call (GrokPilOptInv.make_invs_opt_fun / make_exits_opt_fun).
+- 06:08 CST checkpoint: landing build coq-b75land (make -j5, then make assumptions; logs scratch/b75/)
+  still running; memrchr_proof and strrchr VCs except vtbl compiled; strrchr_vc_vtbl (~95 min) in
+  progress, then strrchr_proof, rindex_proof, Assumptions.  Theorem hypothesis change: the old
+  `n <= 14 ∨ (s+n) mod 16 ≠ 0` precondition is replaced by
+  `14 < n -> (s+n) mod 16 = 0 -> rodata_ok mem` (rodata_ok: mem Ⓠ[0x16ed20] = 0,
+  mem Ⓧ[0x16ed30] = tbl index vector 0x000102..0f, mem Ⓠ[0x16ed40] = 2^64-16; for strrchr/rindex
+  stated on the framed memory rr_frame).
+- 2026-12-06 07:05 CST: b75 GREEN. `make -j5` MAKE_EXIT=0 (scratch/b75/make.log, finished ~06:40 CST);
+  `make assumptions` ASSUM_EXIT=0 (scratch/b75/assum.log, finished 07:04 CST).
+  429 Print Assumptions: 34 Closed under the global context, 395 report only
+  FunctionalExtensionality.functional_extensionality_dep. No other axioms.
+  Landed (scratch/b71/land.sh, backup scratch/b71/landing-backup-202612060458; nothing committed):
+  lib/GrokPilOpt.v, lib/GrokPilOptInv.v, lib/GrokLaneW.v, lib/GrokWords.v, lib/GrokLanes.v,
+  lib/GrokLanesMem.v, lib/GrokNeon.v; proofs/memrchr_full_defs.v, memrchr_full_lib.v,
+  memrchr_full_cmp.v, memrchr_vc_{vld,vtbl,vzip,vcmp,vorr}.v, strrchr_vc_{vld,vtbl,vzip,vcmp,vorr}.v;
+  updated proofs/memrchr_proof.v, strrchr_defs.v, strrchr_callees.v, strrchr_proof.v, rindex_proof.v,
+  proofs/Assumptions.v, _CoqProject; headers/memrchr.txt, strrchr.txt, rindex.txt (and a Model: Grok Bot
+  header in every new/updated .v; strrchr_defs.v says "Written by Grok Bot" without the "Model:" label).
+  SOLVED: memrchr (0x15e83c) both scalar and NEON paths; strrchr and rindex inherit the NEON path.
+  The old restriction `n <= 14 ∨ (s+n) mod 16 ≠ 0` is gone. It is replaced by the hypothesis
+  `14 < n -> (s+n) mod 16 = 0 -> rodata_ok mem` (in mrf_pre for memrchr; on rr_frame for
+  strrchr/rindex). rodata_ok (proofs/memrchr_full_defs.v): mem Ⓠ[0x16ed20] = 0,
+  mem Ⓧ[0x16ed30] = 0x000102030405060708090a0b0c0d0e0f (tbl byte-reversal index),
+  mem Ⓠ[0x16ed40] = 2^64-16. Theorems are about the unmodified lifts; stepping uses
+  opt_prog (GrokPilOpt) and is transferred by satisfies_all_opt, so the pass is not in the TCB.
+  Still open (unchanged): whether to move memset_zva's mrs dczid_el0 / dc zva into the sleigh patch
+  (flagged in headers/memset_zva.txt).
+- 2026-12-06 07:47 CST: memset_zva via patched sleigh (Ilan t24u) -- PARTIAL, waiting on a design decision.
+  DONE: ghidra_patches part 2 (DC ZVA real p-code: zero the aligned 4 << DCZID_EL0.BS block, loop-free;
+  constructor moved after the last @include so no other constructor's V_TEMP numbers shift); installed with
+  apply.sh (backup ~/research/programs/ghidra_12.0_PUBLIC.grokbot-backup-20261206074336), checksums OK.
+  Relifts of memrchr and 10 other landed functions byte-identical; memset differs only at 0x118498/0x1184c4.
+  BLOCKER: mrs x5,dczid_el0 already has correct p-code (X5 = dczid_el0) but pcode2coq Nops it because
+  Picinae's arm8var has no DCZID_EL0, and picinae/*.vo are symlinks to the SHARED ~/research/picinae-llm build.
+  Faithful options: (A) fork Picinae_armv8 for grok-bot with R_DCZID_EL0 (prototype compiles, relifted memset
+  typechecks: scratch/zva/pic, scratch/zva/lif) + lifter whitelist -> full rebuild of the tree;
+  (B) lifter emits the program parameterised by dczid (memset_armv8 dczid) -> memset dependents change type;
+  (C) fixed dczid = 4 in sleigh -> only sound for BS=4/DZP=0. Main tree (lifted/, proofs/, picinae/, lifter/)
+  unchanged; lifter whitelist change kept in scratch/zva/translationConstants.py.with-dczid.
+
+### 2026-12-06 07:48 CST — parity round 2 (Ilan t24u): memmove, bcopy, strtok_r (worker A; scratch/parity3)
+- kb/grok-bot_parity_targets now lists bcopy,2 memmove,2 strtok_r,2. memmove was already proved (Nov 18) but as three
+  theorems (memmove_overlap/_disjoint_small/_disjoint_large_partial_correctness); kb/gen_facts.py only counts a theorem
+  named exactly <fn>_partial_correctness, so memmove is not recognised.
+- Plan: (1) memmove_partial_correctness, one statement for all cases: proofs/memmove_all_defs.v selects the invariant
+  family by case (memmove_invs/memmove_exits; all exits = memcpy_post), proof = case split onto the three theorems.
+  (2) bcopy (mov x3,x0; mov x0,x1; mov x1,x3; b memmove): GrokTail step x3 + tailcall into (1).
+  (3) strtok_r: same shape as strtok (strspn + strcspn calls), adapted: 48-byte frame, x21 = saveptr sv, x22 = token
+  start (no stack spill); sv may be below sp-128 or at/above sp (caller's frame). Lc >= 2 first (strcspn bitmap path).
+- Lifted bcopy and strtok_r with the installed Ghidra (scratch/parity3/lift): plain mov/b/stp/ldp/ldrb/strb/cbz/cbnz, no
+  CALLOTHER; copied into lifted/ (not yet registered).
+
+### 2026-12-06 08:24 CST — parity round 2 checkpoint (worker A)
+- Staged in aarch64/scratch/parity3/land/ (test copies in scratch/parity3/w, checker scratch/parity3/chk3.sh = chk.sh
+  without '-R scratch', because scratch/zva/pic/Picinae_armv8.vo makes ./chk.sh (and so build_logs/land.sh) ambiguous):
+  - memmove: proofs/memmove_all_defs.v + proofs/memmove_all_proof.v (memmove_partial_correctness, case split) CHECKED.
+  - bcopy: proofs/bcopy_proof.v (bcopy_partial_correctness; step lemmas bc_step1..3 + tailcall into memmove) CHECKED.
+  - strtok_r: strtok_r_defs.v, strtok_r_callees.v (entry case Qed) CHECKED; strtok_r_join.v compiling (unit
+    coq-par-tr6); strtok_r_proof.v written, untested. headers/{memmove,bcopy,strtok_r}.txt written.
+- Lessons: the first arm8_step after perform_call executes the callee's RET (count it); rewrite with a lemma whose
+  variables occur only in premises needs them explicit (tr_fin_B sp sv); header C code '*(*p)' and '(**p)' open comments.
+- Note: strtok_r (like strtok) reaches memset only through strcspn_proof (cs_prog = strcspn + memset); if memset's lift
+  changes type (DCZID decision), strtok/strtok_r/strcspn rebuild together.
+
+### 2026-12-06 09:04 CST — GrokPilOpt generalised over certified passes (Ilan t26u; worker opt, scratch/opt1)
+- New interface in lib/GrokPilOpt.v: `stmt_equiv q q'` (same exec_stmt results, both directions) and
+  `Class SoundStmtOpt (f: stmt -> stmt) := sso_sound: forall q, stmt_equiv (f q) q` (Hint Mode !, so f is never guessed).
+  `opt_prog f p` applies f to every instruction; exec_prog_opt / satisfies_all_opt take `f {SoundStmtOpt f}`;
+  GrokPilOptInv.make_invs_opt_fun / make_exits_opt_fun take any f (no soundness needed).
+- Instances: opt_id, opt_comp f g (sound if f, g are; opt_prog_comp: opt_prog (opt_comp f g) p = opt_prog f (opt_prog g p)
+  pointwise), orr_fuse (old `opt`, renamed; same Fixpoint, so stepped terms are unchanged).
+- Local now: bit lemmas, tmpl/merge/fuse soundness, seq_assoc/seq_cong, can_step_opt, effinv_opt, nextinv'_*,
+  make_invs_opt/make_exits_opt (pointwise). Downstream edits: opt_prog -> opt_prog orr_fuse (memrchr_full_defs,
+  strrchr_defs, strrchr_callees), satisfies_all_opt / make_*_opt_fun get orr_fuse explicitly (memrchr_proof, strrchr_proof).
+- Recheck of the whole GrokPilOpt cone in scratch/opt1/t (symlinked tree, same logical names; units coq-opt-*), 2 workers.
+
+### 2026-12-06 09:14 CST — parity round 2 checkpoint (worker A)
+- memmove_all_defs/memmove_all_proof, bcopy_proof (+ lifted/bcopy_armv8.v) LANDED: registered in _CoqProject and
+  Assumptions.v, compiled in-tree 08:36 (memmove_partial_correctness, bcopy_partial_correctness). headers updated.
+- strtok_r_join checked in scratch (12 min; Qed); all strtok_r files registered; in-tree target-only build running
+  (unit coq-par-tr7: make -f Makefile.coq proofs/strtok_r_proof.vo; dry run showed only the 5 new files rebuild).
+- My earlier full make (coq-par-land1b) was also recompiling memrchr/strrchr VC files (lib/GrokPilOpt.v edited 06:51)
+  concurrently with the coq-opt-* refactor units; stopped it at 09:14. The opt chain rebuilds those files anyway.
+- Lesson: 'simpl fold_right' over all goals after perform_call hung >10 min; use lazymatch on keepl_st goals and
+  cbn [fold_right fst snd]. chk.sh output is block-buffered by grep: use grep --line-buffered for idtac markers.
+
+### 2026-12-06 09:24 CST — memset_zva on the real lift: checkpoint (worker zva)
+- Per Ilan (t25u): canonical ../../Picinae_armv8.v now declares `R_DCZID_EL0` (arm8var constructor after R_TMP_LDXN,
+  arm8typctx Some 64); aarch64/picinae/Picinae_armv8.v copy kept identical. Root Picinae_armv8.vo NOT rebuilt (would
+  cascade); scratch build in scratch/zva/pic. lifter whitelist applied (lifter/README_GROK.md fix 4); ghidra_patches/README updated.
+- Scratch tree scratch/zva/t (new memset lift; -R same logical names): memset_proof, memset_full_defs, memset_full_proof
+  re-check OK against the real lift. memset_zva_proof (no dczid param; inv carries DCZID&15=4) compiling (coq-zva-p1);
+  posix_spawnattr_init_proof reworked to psi_prog = updateall2 psi memset_armv8, not yet compiled.
+- Main lifted/ and proofs/ memset files NOT yet replaced (would break in-tree builds until Picinae_armv8.vo is rebuilt).
+
+### 2026-12-06 09:39 CST — CHECKPOINT GrokPilOpt generalisation (worker opt)
+- DONE in scratch/opt1/t (not yet landed): lib/GrokPilOpt.v + lib/GrokPilOptInv.v refactored, compile; downstream edits
+  in memrchr_full_defs, strrchr_defs, strrchr_callees, memrchr_proof, strrchr_proof (+ header comments of the 10 VC files).
+  Originals in scratch/opt1/orig. pre chain (full_defs, full_lib, full_cmp, strrchr_defs, strrchr_callees) OK;
+  memrchr_vc_vld, strrchr_vc_vld, strrchr_vc_vzip OK.
+- RUNNING: coq-opt-mA (memrchr VCs -> memrchr_proof), coq-opt-mB (strrchr VCs), coq-opt-fin (strrchr_proof, rindex_proof,
+  proofs/opt_assum.v). Logs scratch/opt1/{mA,mB,fin1,fin2}.log. Resume: if a unit died, rerun scratch/opt1/chain.sh NAME files.
+- NEXT: when fin2 shows CHAIN_DONE, run scratch/opt1/land.sh under flock scratch/.land.lock with no make running in the
+  main tree (copies .v then the checked .vo in dependency order, edits headers/memrchr.txt, strrchr.txt, Assumptions.v),
+  then make + make assumptions.
+
+### 2026-12-06 10:05 CST — CHECKPOINT GrokPilOpt generalisation
+- strrchr_vc_vcmp, strrchr_vc_vorr (steps the orr_fuse-fused ORRs) OK in scratch/opt1/t. Running: memrchr_vc_vtbl (mA), strrchr_vc_vtbl (mB); then fin chain. Plan unchanged (see 09:39 checkpoint).
+
+### 2026-12-06 10:15 CST — memset_zva checkpoint (worker zva)
+- 0x118480 bullet: branch hyp is `DCZID mod 32 = 4`; zva_loop now carries `DCZID mod 16 = 4` (lemma dczid_bs).
+- dc zva step: plain grok_step splits all 11 block-size branches and takes >15 min; local zva_step
+  (grok_symbolic_interp + immediate pruning of infeasible branches by vm_compute with DCZID mod 16 = 4) leaves one
+  goal in ~1 min. Full memset_zva_proof check running in scratch/zva/t (coq-zva-p2).
+
+### 2026-12-06 10:23 CST — parity round 2 DONE (worker A): memmove, bcopy, strtok_r
+- strtok_r LANDED: lifted/strtok_r_armv8.v + proofs/strtok_r_{defs,callees,join,proof}.v, in-tree target build
+  (coq-par-tr7) EXIT=0 at 10:05 (strtok_r_proof ~40 min under load; scratch copy ~10 min).
+- Print Assumptions (scratch/parity3/w/assum3.v against the landed .vo): memmove_partial_correctness,
+  bcopy_partial_correctness, strtok_r_partial_correctness -> functional_extensionality_dep only;
+  strtok_r_preserves_other_callee_saved -> closed. All four lines are in proofs/Assumptions.v.
+- kb parity rechecked in scratch/parity3/kbcheck (gen_facts + gen_closure_targets with output redirected there;
+  kb/ itself untouched): grok-bot (aarch64) 0 targets. kb/facts.pl and kb/grok-bot_parity_targets still need
+  a regenerate by whoever owns kb.
+- NOT run: global make / make assumptions (deferred with the R_DCZID_EL0 rebuild; coq-opt-* refactor of
+  lib/GrokPilOpt.v in progress). Only my targets were built via make -f Makefile.coq <target>.
+- strtok_r uses memset only through strcspn/strspn's existing landed callee lemmas (no memset proof internals
+  touched); if memset's lift/type changes with DCZID, strtok_r_callees/strtok_r_proof must be rechecked.
+
+### 2026-12-06 10:29 CST — CHECKPOINT GrokPilOpt generalisation
+- Resumed after interruption; coq-opt-mA/mB/fin still running in scratch/opt1/t (own real copies of the cone, unaffected by the stopped coq-par-land1b make). memrchr_vc_vtbl and strrchr_vc_vtbl in progress.
+
+### 2026-12-06 11:07 CST — memset_zva PROVED on the real lift (scratch) (worker zva)
+- scratch/zva/t proofs/memset_zva_proof.v: EXIT=0, 47m48s total (Qed dominates; the 0x1184c0 bullet itself ~2 min
+  with zva_step + zva_norm). Theorem no longer has a dczid parameter or DZ hypothesis: PROG: prog_subset memset_armv8 prog.
+- Running: posix_spawnattr_init_proof (coq-zva-ps), strcspn/strspn/strtok_r recheck (coq-zva-st, Makefile2.coq).
+
+### 2026-12-06 11:19 CST — CHECKPOINT GrokPilOpt generalisation
+- Third worker coq-opt-mC compiles memrchr_vc_vorr/vcmp/vzip (log scratch/opt1/mC.log) while memrchr_vc_vtbl (mA, 2h+ under load) and strrchr_vc_vtbl (mB) run; chk.sh waits for mC verdict (.okC/.failC markers) for files marked .byC.
+
+### 2026-12-06 11:19 CST — memset_zva on the real lift LANDED (sources only) (worker zva)
+- Landed: lifted/memset_armv8.v (+ lifted_raw copy; relift with patched sleigh + DCZID whitelist; differs from the old
+  lift only at 0x118498 and 0x1184c4), proofs/memset_zva_proof.v, proofs/posix_spawnattr_init_proof.v (psi_prog =
+  updateall2 posix_spawnattr_init_armv8 memset_armv8; no dczid parameter), header-comment-only edits in
+  memset_proof.v / memset_full_proof.v / memset_full_defs.v, headers/{memset_zva,posix_spawnattr_init,memset,memset_full}.txt.
+  lifted/memset_zva_armv8.v (+ build outputs) moved to scratch/zva/retired/ and removed from _CoqProject.
+  Backup of replaced files: scratch/zva/landing-backup-*.
+- Theorem changes: memset_zva_partial_correctness lost `dczid` and `(DZ: dczid < 2^64)`; PROG is now
+  prog_subset memset_armv8 prog; mz_invs0/mz_exits lost their dczid argument. No hypothesis on DCZID_EL0 (any value).
+  posix_spawnattr_init_partial_correctness / memset_zva_correct_in_psi likewise lost dczid/DZ; psi_welltyped has no args.
+- Checked in scratch/zva/t against a scratch Picinae_armv8.vo with R_DCZID_EL0: memset_armv8, memset_proof,
+  memset_full_defs, memset_full_proof, memset_zva_proof (47m48s), posix_spawnattr_init_proof (1m51s); Print Assumptions
+  of the 3 theorems: only functional_extensionality_dep. strcspn/strspn/strtok_r recheck in progress (coq-zva-st).
+- NOT done (deferred per Ilan): root Picinae_armv8.vo rebuild; the main-tree .vo of memset_armv8 and its dependents are
+  stale/older than sources and will only rebuild after Picinae is rebuilt (see Open problems). No main-tree make run.
+
+### 2026-12-06 11:29 CST — CHECKPOINT GrokPilOpt generalisation
+- memrchr_vc_vtbl OK (8734 s, EXIT=0 in its log; the chain reported FAIL only because chk.sh was edited while a bash instance was running it). memrchr_vc_vorr, memrchr_vc_vcmp OK (mC); memrchr_vc_vzip running (mC).
+- Remaining units: coq-opt-mA2 (memrchr_proof after mC), coq-opt-fin2 (waits for strrchr_vc_vtbl EXIT in its log, then strrchr_proof, rindex_proof, opt_assum).
+- Lesson: never edit a shell script a running unit is executing (bash reads it lazily by offset); copy it to a new name instead.
+
+### 2026-12-06 11:56 CST — CHECKPOINT GrokPilOpt generalisation
+- All five memrchr VC files OK against the generic GrokPilOpt (scratch/opt1/t). memrchr_proof compiling (coq-opt-mA2); strrchr_vc_vtbl still running (mB).
+
+### 2026-12-06 11:56 CST — memset dependents recheck checkpoint (worker zva, scratch/zva/t)
+- OK against the relifted memset: strcspn_proof, strspn_proof, strtok_r_callees, strtok_r_join, bzero_proof,
+  bzero_full_proof, explicit_bzero_proof (33 min). Running: strtok_r_proof (coq-zva-st); explicit_bzero_full, strncpy,
+  stpncpy, wcsncpy, wcpncpy, strpbrk, strsep, strtok (coq-zva-dep, sequential). Results in scratch/zva/t/dep.sum.
+
+### 2026-12-06 12:07 CST — strcspn/strspn/strtok_r recheck GREEN vs relifted memset (worker zva, scratch/zva/t)
+- Targeted make (Makefile2.coq, scratch Picinae_armv8.vo with R_DCZID_EL0): strcspn_proof, strspn_proof,
+  strtok_r_callees, strtok_r_join, strtok_r_proof all compiled (coq-zva-st EXIT=0, 96 min CPU). Print Assumptions:
+  strcspn/strspn/bzero/explicit_bzero/strtok_r theorems: functional_extensionality_dep only or closed.
+- coq-zva-dep still checking explicit_bzero_full, strncpy, stpncpy, wcsncpy, wcpncpy, strpbrk, strsep, strtok.
+
+### 2026-12-06 12:09 CST — CHECKPOINT GrokPilOpt generalisation
+- All ten memrchr/strrchr VC files OK (strrchr_vc_vtbl 8365 s). memrchr_proof (coq-opt-mA2) and strrchr_proof -> rindex_proof -> opt_assum (coq-opt-fin2) compiling. Then land with scratch/opt1/land.sh.
+
+### 2026-12-06 12:44 CST — memset_zva / R_DCZID_EL0 round: report checkpoint (worker zva)
+- Done: canonical Picinae change, lifter fix 4, memset relift landed, memset_zva_proof + posix_spawnattr_init_proof on
+  the real lift (landed sources), hand model retired, strcspn/strspn/strtok_r recheck green, bzero(_full),
+  explicit_bzero(_full) green (all in scratch/zva/t vs scratch Picinae_armv8.vo).
+- Still running (informational; sources unchanged, so failures would be about the memset relift only):
+  coq-zva-dep (strncpy, stpncpy, wcsncpy, wcpncpy, strpbrk, strsep, strtok order) and coq-zva-dep2 (strtok, strsep,
+  strpbrk). Results append to scratch/zva/t/dep.sum.
+- 12:54 CST: strtok_proof OK (40 min) vs relifted memset. Still running, not stuck: strsep (dep2), stpncpy_vcs ->
+  strncpy/stpncpy/wcsncpy/wcpncpy (dep), then strpbrk. See scratch/zva/t/dep.sum.
+
+### 2026-12-06 12:54 CST — DONE: GrokPilOpt generalised over certified passes (Ilan t26u) — landed
+- Landed with scratch/opt1/land.sh (backup scratch/opt1/landing-backup-*): lib/GrokPilOpt.v, lib/GrokPilOptInv.v,
+  memrchr_full_defs/lib/cmp, the 10 memrchr/strrchr VC files, memrchr_proof, strrchr_defs, strrchr_callees, strrchr_proof,
+  rindex_proof (sources + the .vo checked in scratch/opt1/t against the main tree's .vo), headers/memrchr.txt,
+  headers/strrchr.txt, Assumptions.v (+ orr_fuse_sound, opt_comp_sound, make_invs_opt_fun prints).
+- Recheck times (load ~10-13): memrchr_vc_vtbl 8734 s, strrchr_vc_vtbl 8365 s, vzip 1624/1994 s, memrchr_proof 2886 s,
+  strrchr_proof 2793 s. make -n -f Makefile.coq lists nothing in the GrokPilOpt cone.
+- Print Assumptions (scratch/opt1/m/main_assum.log, loaded from the main tree): satisfies_all_opt, exec_prog_opt,
+  opt_comp_sound, opt_id_sound, opt_prog_comp closed; orr_fuse_sound, make_invs/exits_opt_fun, memrchr/strrchr/rindex
+  _partial_correctness: functional_extensionality_dep only.
+- Not run: full make / make assumptions — the remaining out-of-date targets are the zva worker's memset files
+  (lifted/memset_armv8.v needs the R_DCZID_EL0 Picinae build, deferred by Ilan t25u).
+- Lesson: a header comment edit that keeps every byte offset (same-length line) leaves the .vo byte-identical (checked
+  with md5), so dependents need no recompilation.
+
+### 2026-12-06 13:36 CST — remaining memset dependents vs relifted memset: all green (worker zva, scratch/zva/t)
+- coq-zva-dep and coq-zva-dep2 finished (DONE / DONE2). Every target compiled against the relifted memset + scratch
+  Picinae_armv8.vo with R_DCZID_EL0; no source changes needed. Times in scratch/zva/t/dep.sum:
+  bzero_proof 13s, bzero_full_proof 4s, explicit_bzero_proof 1969s, explicit_bzero_full_proof 1934s,
+  strtok_proof 2408s, strsep_proof 805s, strpbrk_proof 502s, strncpy_proof 3224s, stpncpy_proof already-built,
+  wcsncpy_proof 442s, wcpncpy_proof 219s (strpbrk/strsep/strtok already-built on the second unit).
+- No main-tree make; no .vo copied into the main tree; no theorem statements changed in this pass.

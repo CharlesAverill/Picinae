@@ -11,7 +11,9 @@ Require Import Picinae_armv8.
 From Grok.lib Require Import GrokProgSubset.
 From Grok.lifted Require strrchr_armv8 memrchr_armv8 strlen_armv8.
 From Grok.lib Require Import GrokCommon GrokStep GrokCall GrokKeep.
-From Grok.proofs Require Import strlen_proof memrchr_defs strrchr_defs.
+From Grok.lib Require Import GrokPilOpt.
+From Grok.proofs Require Import strlen_proof memrchr_defs memrchr_full_defs memrchr_full_lib.
+From Grok.proofs Require Import strrchr_defs.
 Import ARM8Notations.
 Open Scope N.
 
@@ -43,6 +45,21 @@ Proof.
     apply strrchr_armv8.welltyped.
 Qed.
 
+(* Well-typedness of the optimised program, per component (memrchr: memrchr_full_lib). *)
+Lemma rr_strlen_opt_welltyped: welltyped_prog arm8typctx (opt_prog orr_fuse strlen_armv8.strlen_armv8).
+Proof. Picinae_typecheck. Qed.
+Lemma rr_strrchr_opt_welltyped: welltyped_prog arm8typctx (opt_prog orr_fuse strrchr_armv8.strrchr_armv8).
+Proof. Picinae_typecheck. Qed.
+Theorem rr_opt_welltyped: welltyped_prog arm8typctx rr_opt.
+Proof.
+  intros s a. unfold rr_opt, opt_prog, rr_prog, updateall2, updateall.
+  destruct (strlen_armv8.strlen_armv8 s a) as [[sz q]|] eqn:TL.
+    pose proof (rr_strlen_opt_welltyped s a) as WT. unfold opt_prog in WT. rewrite TL in WT. exact WT.
+  destruct (memrchr_armv8.memrchr_armv8 s a) as [[sz q]|] eqn:TN.
+    pose proof (mf_opt_welltyped s a) as WT. unfold memrchr_opt, opt_prog in WT. rewrite TN in WT. exact WT.
+    pose proof (rr_strrchr_opt_welltyped s a) as WT. unfold opt_prog in WT. exact WT.
+Qed.
+
 Lemma rr_prog_mono: ∀ prog, prog_subset strrchr_armv8.strrchr_armv8 prog -> prog_subset memrchr_armv8.memrchr_armv8 prog ->
   prog_subset strlen_armv8.strlen_armv8 prog -> prog_subset rr_prog prog.
 Proof.
@@ -61,10 +78,10 @@ Proof.
 Qed.
 
 Lemma mr_lv: ∀ lv sp mem raddr x19 x29 p c n s a b m,
-  memrchr_defs.invs lv sp mem raddr x19 x29 p c n (option (bool*N))
+  memrchr_full_defs.invs lv sp mem raddr x19 x29 p c n (option (bool*N))
     (fun m _ => Some (false,m)) (fun m _ => Some (true,m)) None s a = Some (b,m) -> m = lv.
 Proof.
-  intros lv sp mem raddr x19 x29 p c n s a b m H. unfold memrchr_defs.invs in H.
+  intros lv sp mem raddr x19 x29 p c n s a b m H. unfold memrchr_full_defs.invs in H.
   destruct a as [|q]; [discriminate H|].
   repeat (destruct q as [q|q|]; try discriminate H); inversion H; reflexivity.
 Qed.
@@ -94,8 +111,8 @@ Proof.
     - destruct (rr_prog s0 a) eqn:IL2; [|reflexivity].
       unfold invs. destruct (a =? 0x15f228); [reflexivity|].
       destruct (a <? 0x15efa8).
-      + match goal with |- context [memrchr_defs.invs ?l ?a1 ?a2 ?a3 ?a4 ?a5 ?a6 ?a7 ?a8 ?T ?I ?P ?NI s0 a] =>
-          destruct (memrchr_defs.invs l a1 a2 a3 a4 a5 a6 a7 a8 T I P NI s0 a) as [[b m]|] eqn:F end;
+      + match goal with |- context [memrchr_full_defs.invs ?l ?a1 ?a2 ?a3 ?a4 ?a5 ?a6 ?a7 ?a8 ?T ?I ?P ?NI s0 a] =>
+          destruct (memrchr_full_defs.invs l a1 a2 a3 a4 a5 a6 a7 a8 T I P NI s0 a) as [[b m]|] eqn:F end;
         [apply mr_lv in F; subst m; destruct b; reflexivity | reflexivity].
       + destruct (a <? 0x15f228); [|reflexivity].
         destruct (strlen_proof.invs _ _ _ _ _ _ _ _ s0 a) as [[[|] m]|] eqn:F; try reflexivity.

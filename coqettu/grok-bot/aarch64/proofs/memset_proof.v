@@ -19,12 +19,12 @@
    RESTRICTION AND WHY IT IS SOUND
    -------------------------------
    Preconditions: n <= 96, 4096 <= dest, dest + n < 2^64.
-   - n <= 96: the lifter models mrs x5, dczid_el0 and dc zva as Nop
-     (unmodelled system register / CALLOTHER).  Both occur only after the
-     cmp x2, #0x60 / b.hi at 0x18408 (Ghidra 0x118408) has branched to
-     0x18480 for n > 96.  Under n <= 96 that branch is never taken (the
-     theorem proves the 0x118480 invariant is False there), so no Nop-lifted
-     instruction is executed and the theorem says nothing about them.
+   - n <= 96: scope of this theorem (the short paths).  mrs x5, dczid_el0
+     and dc zva occur only after the cmp x2, #0x60 / b.hi at 0x18408
+     (Ghidra 0x118408) has branched to 0x18480 for n > 96; the theorem proves
+     the 0x118480 invariant is False under n <= 96.  (Since 2026-12-06 both
+     instructions are lifted faithfully, see ../ghidra_patches; all n are
+     covered by memset_zva_proof.v.)
    - 4096 <= dest: Linux never maps page 0 (vm.mmap_min_addr >= 4096), so
      no valid object starts there; this lets dest+n-k be computed without
      64-bit wraparound.

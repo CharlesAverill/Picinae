@@ -23,12 +23,11 @@
    Preconditions: mf_side c n := n <= 96 \/ c mod 256 <> 0 \/ n < 160,
    4096 <= dest, dest + n < 2^64.
    - mf_side excludes exactly the c mod 256 = 0 /\ n >= 160 inputs.  Those
-     reach 0x18498 (mrs x5, dczid_el0) and the dc zva loop, which the lifter
-     models as Nop (unmodelled system register / CALLOTHER), so no sound
-     statement about them is possible from this lift.  The theorem proves the
-     invariant at 0x118498 is False under mf_side, so no Nop-lifted
-     instruction is executed.  This lifts the old n <= 96 limit for every
-     nonzero fill byte and for zero fills of fewer than 160 bytes.
+     reach 0x18498 (mrs x5, dczid_el0) and the dc zva loop.  The theorem
+     proves the invariant at 0x118498 is False under mf_side.  The excluded
+     inputs are covered by memset_zva_proof.v on the same lift (since
+     2026-12-06 mrs dczid_el0 and dc zva are lifted faithfully, see
+     ../ghidra_patches), which has no such restriction.
    - 4096 <= dest and dest + n < 2^64: as in memset_proof.v (page 0 is never
      mapped; an object cannot end at the top of the address space).
 

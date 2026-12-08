@@ -1,0 +1,26 @@
+(* memrchr_vc_vtbl.v — memrchr's NEON block, part 1: 0x15e8a0 (tbl); establishes mrf_vtbl at 0x15e8a4
+   Split out of memrchr_proof.v so that each proof term is checked on its own (the single
+   NEON-block VC ran out of memory at 8 GB in Qed).  Steps memrchr_opt = GrokPilOpt.opt_prog orr_fuse memrchr_armv8.
+   Model:   Written by Grok Bot (agent coqettu) and machine-checked by Rocq. *)
+From Stdlib Require Import Utf8 NArith Lia List.
+Require Import Picinae_armv8.
+From Grok.lifted Require Import memrchr_armv8.
+From Grok.lib Require Import GrokCommon GrokStep GrokPilOpt GrokLaneW GrokWords GrokNeon.
+From Grok.proofs Require Import memrchr_defs memrchr_lib memrchr_full_defs memrchr_full_lib.
+Import ARM8Notations.
+Open Scope N.
+
+Lemma memrchr_vc_vtbl: ∀ sp mem raddr x19 x29 p c n s1 t
+    (MDL1: models arm8typctx s1) (PRE: mrf_vld sp mem raddr x19 x29 p c n s1),
+  nextinv memrchr_opt (memrchr_full_invs 0 sp mem raddr x19 x29 p c n)
+                      (memrchr_full_exits 0 sp mem raddr x19 x29 p c n) false ((Addr 0x15e8a0, s1)::t).
+Proof.
+  intros. destruct PRE as (j & N15 & JB & X2 & X4 & X3 & Z28 & Z23 & Z22 & Z25 & Z27 & X0 & X1 & PP & PN & NM & Z31 & MEM & SP & X30 & X19 & X29).
+  pose proof (mf_divfacts n) as DV.
+  match goal with NM: nomatch_above _ _ (c8 ?C) _ _ |- _ => remember (c8 C) as cc eqn:ECC end.
+  assert (CC: cc < 256) by (subst cc; unfold c8; apply N.mod_lt; discriminate).
+  once arm8_step. once genall. repeat (once arm8_step; once genall).
+  exists j. rewrite <- ECC. repeat match goal with |- _ /\ _ => split end; try reflexivity; try assumption.
+  all: try (rewrite X4; clear - N15; lia).
+  all: try (mf_tbl_prove DV).
+Qed.

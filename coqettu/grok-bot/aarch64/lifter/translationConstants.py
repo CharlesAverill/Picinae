@@ -161,6 +161,8 @@ arm8_PicRegs = {
     'R_Z11', 'R_Z12', 'R_Z13', 'R_Z14', 'R_Z15', 'R_Z16', 'R_Z17', 'R_Z18', 'R_Z19', 'R_Z20',
     'R_Z21', 'R_Z22', 'R_Z23', 'R_Z24', 'R_Z25', 'R_Z26', 'R_Z27', 'R_Z28', 'R_Z29', 'R_Z30', 'R_Z31',
     'R_TMPZ0', 'R_TMPZ1', 'R_TMPZ2', 'R_TMPZ3', 'R_TMPZ4', 'R_TMPZ5', 'R_TMPZ6', 'R_TMP_LDXN',
+    # GROK-BOT (coqettu): read-only ID register DCZID_EL0 (DC ZVA block size), see README_GROK.md fix 4
+    'R_DCZID_EL0',
     'R_B0', 'R_B1', 'R_B2', 'R_B3', 'R_B4', 'R_B5', 'R_B6', 'R_B7', 'R_B8', 'R_B9',
     'R_B10', 'R_B11', 'R_B12', 'R_B13', 'R_B14', 'R_B15', 'R_B16', 'R_B17', 'R_B18', 'R_B19',
     'R_B20', 'R_B21', 'R_B22', 'R_B23', 'R_B24', 'R_B25', 'R_B26', 'R_B27', 'R_B28', 'R_B29',
@@ -192,6 +194,7 @@ arm8typctx = {
   'R_TMPZ0': 256, 'R_TMPZ1': 256, 'R_TMPZ2': 256, 'R_TMPZ3': 256,
   'R_TMPZ4': 256, 'R_TMPZ5': 256, 'R_TMPZ6': 256,
   'R_TMP_LDXN': 64,
+  'R_DCZID_EL0': 64,  # GROK-BOT (coqettu), README_GROK.md fix 4
 }
 
 # These registers are used by Ghidra for 1-bit flags, but Ghidra doesn't support registers smaller

@@ -415,6 +415,13 @@ Print Assumptions strrchr_callees.strlen_correct_in_strrchr.
 Print Assumptions strrchr_proof.strrchr_partial_correctness.
 Print Assumptions strrchr_proof.strrchr_preserves_other_callee_saved.
 Print Assumptions rindex_proof.rindex_partial_correctness.
+From Grok.lib Require GrokPilOpt.
+Print Assumptions GrokPilOpt.satisfies_all_opt.
+Print Assumptions GrokPilOpt.exec_prog_opt.
+Print Assumptions GrokPilOpt.orr_fuse_sound.
+Print Assumptions GrokPilOpt.opt_comp_sound.
+From Grok.lib Require GrokPilOptInv.
+Print Assumptions GrokPilOptInv.make_invs_opt_fun.
 From Grok.proofs Require getenv_callees getenv_proof getenv_frame.
 Print Assumptions getenv_callees.strchrnul_correct_in_getenv.
 Print Assumptions getenv_callees.strncmp_correct_in_getenv.
@@ -425,3 +432,83 @@ Print Assumptions wcstok_callees.wcsspn_correct_in_wcstok.
 Print Assumptions wcstok_callees.wcscspn_correct_in_wcstok.
 Print Assumptions wcstok_proof.wcstok_partial_correctness.
 Print Assumptions wcstok_frame.wcstok_preserves_other_callee_saved.
+From Grok.proofs Require ispunct_l_proof.
+Print Assumptions ispunct_l_proof.ispunct_l_partial_correctness.
+From Grok.proofs Require iswblank_l_proof.
+Print Assumptions iswblank_l_proof.iswblank_l_partial_correctness.
+From Grok.proofs Require iswspace_l_proof.
+Print Assumptions iswspace_l_proof.iswspace_l_partial_correctness.
+From Grok.proofs Require strcoll_proof.
+Print Assumptions strcoll_proof.strcoll_partial_correctness.
+From Grok.proofs Require wcscoll_proof.
+Print Assumptions wcscoll_proof.wcscoll_partial_correctness.
+From Grok.proofs Require cfsetospeed_proof.
+Print Assumptions cfsetospeed_proof.cfsetospeed_partial_correctness.
+From Grok.proofs Require cfsetispeed_proof.
+Print Assumptions cfsetispeed_proof.cfsetispeed_partial_correctness.
+From Grok.proofs Require cfsetspeed_proof.
+Print Assumptions cfsetspeed_proof.cfsetspeed_partial_correctness.
+From Grok.proofs Require nrand48_proof.
+Print Assumptions nrand48_proof.nrand48_partial_correctness.
+From Grok.proofs Require lrand48_proof.
+Print Assumptions lrand48_proof.lrand48_partial_correctness.
+From Grok.proofs Require jrand48_proof.
+Print Assumptions jrand48_proof.jrand48_partial_correctness.
+From Grok.proofs Require mrand48_proof.
+Print Assumptions mrand48_proof.mrand48_partial_correctness.
+From Grok.proofs Require setjmp_proof.
+Print Assumptions setjmp_proof.setjmp_partial_correctness.
+From Grok.proofs Require longjmp_proof.
+Print Assumptions longjmp_proof.longjmp_partial_correctness.
+From Grok.proofs Require strxfrm_l_proof.
+Print Assumptions strxfrm_l_proof.strxfrm_l_partial_correctness.
+From Grok.proofs Require wctrans_proof.
+Print Assumptions wctrans_proof.wctrans_partial_correctness.
+From Grok.proofs Require wctrans_l_proof.
+Print Assumptions wctrans_l_proof.wctrans_l_partial_correctness.
+From Grok.proofs Require rand_r_proof.
+Print Assumptions rand_r_proof.rand_r_partial_correctness.
+From Grok.proofs Require wctype_proof.
+Print Assumptions wctype_proof.wctype_partial_correctness.
+From Grok.proofs Require wctype_l_proof.
+Print Assumptions wctype_l_proof.wctype_l_partial_correctness.
+From Grok.proofs Require wcsxfrm_l_callees wcsxfrm_l_proof.
+Print Assumptions wcsxfrm_l_callees.wcslen_correct_in_wcsxfrm_l.
+Print Assumptions wcsxfrm_l_callees.wmemcpy_correct_in_wcsxfrm_l.
+Print Assumptions wcsxfrm_l_proof.wcsxfrm_l_partial_correctness.
+From Grok.proofs Require a64l_proof.
+Print Assumptions a64l_proof.a64l_partial_correctness.
+From Grok.proofs Require wcpncpy_callees wcpncpy_proof.
+Print Assumptions wcpncpy_callees.wcsncpy_correct_in_wcpncpy.
+Print Assumptions wcpncpy_callees.wcsnlen_correct_in_wcpncpy.
+Print Assumptions wcpncpy_proof.wcpncpy_partial_correctness.
+From Grok.proofs Require dirname_proof.
+Print Assumptions dirname_proof.dirname_partial_correctness.
+Print Assumptions dirname_proof.dirname_preserves_other_callee_saved.
+From Grok.proofs Require basename_proof.
+Print Assumptions basename_proof.basename_partial_correctness.
+Print Assumptions basename_proof.basename_preserves_other_callee_saved.
+From Grok.proofs Require strcasestr_proof.
+Print Assumptions strcasestr_proof.strcasestr_partial_correctness.
+From Grok.proofs Require memset_zva_proof posix_spawnattr_init_proof.
+Print Assumptions memset_zva_proof.memset_zva_partial_correctness.
+Print Assumptions posix_spawnattr_init_proof.memset_zva_correct_in_psi.
+Print Assumptions posix_spawnattr_init_proof.posix_spawnattr_init_partial_correctness.
+From Grok.proofs Require lfind_proof.
+Print Assumptions lfind_proof.lfind_partial_correctness.
+From Grok.proofs Require bsearch_proof.
+Print Assumptions bsearch_proof.bsearch_partial_correctness.
+From Grok.proofs Require lsearch_proof.
+Print Assumptions lsearch_proof.lsearch_partial_correctness.
+From Grok.proofs Require strdup_proof strdup_strlen.
+Print Assumptions strdup_proof.strdup_partial_correctness.
+Print Assumptions strdup_strlen.strlen_in_strdup.
+From Grok.proofs Require strstr_proof.
+Print Assumptions strstr_proof.strstr_partial_correctness.
+From Grok.proofs Require memmove_all_proof.
+From Grok.proofs Require bcopy_proof.
+Print Assumptions memmove_all_proof.memmove_partial_correctness.
+Print Assumptions bcopy_proof.bcopy_partial_correctness.
+From Grok.proofs Require strtok_r_proof.
+Print Assumptions strtok_r_proof.strtok_r_partial_correctness.
+Print Assumptions strtok_r_proof.strtok_r_preserves_other_callee_saved.

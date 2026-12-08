@@ -67,6 +67,8 @@ Inductive arm8var :=
   (* explicit registers for SIMD semantics calculations *)
   | R_TMPZ0 | R_TMPZ1 | R_TMPZ2 | R_TMPZ3 | R_TMPZ4 | R_TMPZ5 | R_TMPZ6
   | R_TMP_LDXN
+  (* DCZID_EL0: read-only system register giving the DC ZVA block size *)
+  | R_DCZID_EL0
   (* These meta-variables model page access permissions: *)
   | A_READ | A_WRITE
   | V_TEMP (n:N) (* Temporaries introduced by the lifter: *).
@@ -90,6 +92,7 @@ Definition arm8typctx v :=
   | R_Z21 | R_Z22 | R_Z23 | R_Z24 | R_Z25 | R_Z26 | R_Z27 | R_Z28 | R_Z29 | R_Z30 | R_Z31 => Some 256
   | R_TMPZ0 | R_TMPZ1 | R_TMPZ2 | R_TMPZ3 | R_TMPZ4 | R_TMPZ5 | R_TMPZ6 => Some 256
   | R_TMP_LDXN => Some 64
+  | R_DCZID_EL0 => Some 64
 end.
 
 (* Create a UsualDecidableType module (which is an instance of Typ) to give as

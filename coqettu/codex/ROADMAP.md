@@ -6,8 +6,9 @@ All work is isolated here; do not consult the other models' directories.
 ## Active continuation
 
 See [WORKLOG.md](WORKLOG.md) for the current task, milestone checklist, last
-validated checkpoint and interruption/resume instructions. Active target:
-`strncat`, after completing `strcoll` and `wcscoll`.
+validated checkpoint and interruption/resume instructions. Active direction:
+user-selected bsearch, lsearch, lfind, in that order. Historical parity coverage uses `../kb/codex_parity_targets` and the generated
+[PARITY.md](PARITY.md). Thirty-eight historical parity targets are complete, including the refreshed three-peer network/division exports and terminal speed setters. atoi, atol and atoll are also checked. getenv and the memcpy/memccpy/mempcpy family are checked. strcspn and strlcpy are checked. cfsetispeed/cfsetospeed and strpbrk are checked. All three speed setters are checked. strsep, strspn and strtok are checked. strcat is checked through actual strlen/strcpy calls. basename is checked, including actual strlen and backwards slash/component scans. dirname is checked. dn_skipname is checked. Jump pair independently verified. All three user-selected functions independently verified. Memmove is independently verified, selected for common use and reuse of checked memcpy without parity ranking. Checkpoint128 records128 functions and256 contracts. Bcopy is independently verified through the checked memmove overlap contract. Strtok_r is independently verified with caller-owned save-pointer transport. No next function is selected.
 
 ## Solved
 
@@ -15,6 +16,26 @@ validated checkpoint and interruption/resume instructions. Active target:
 - Strict Ghidra 12.0 / PyGhidra lifts with global addresses and generated type
   checks; separate IL and proof artifacts, reusable ABI/bit/string/stack libraries.
 - Completed functional-correctness and full ABI return contracts:
+  - `strtok_r`: actual PIC/strspn/strcspn CALL/RET, original nonempty token and
+    execution-derived skip/stop, caller-owned continuation word, exact conditional
+    output stores and full ABI/DF. Inactive continuation permits NULL delimiters.
+  - `bcopy`: actual PIC and argument-swapped memmove calls, both callee returns,
+    original-source overlap copying, exact nested memory, full ABI/DF0 and original
+    return address. The void API has no C result; machine EAX also equals dest.
+  - `memmove`: original-source bytes with overlap, actual forward-safe memcpy
+    tail transfer and backward REP MOVSB, both RET sites, exact copy/save memory,
+    destination return, saved registers and DF0. The backward branch requires
+    nonwrapping objects; source/destination protect the real save/return slots.
+  - `lfind`: first equal element or absence with execution-derived scan prefix,
+    original count/data, actual comparator CALL/body/RET and full ABI/DF frame.
+    Empty arrays require no key/array byte constraints or callable comparator.
+  - `lsearch`: first matching element or original-key insertion, actual PIC and
+    comparator/memcpy CALL/body/RET, exact count update and full ABI/DF frame.
+    Insertion-only requirements include DF0 and nonoverlapping append storage.
+  - `bsearch`: actual indirect comparator CALL/body/RET, binary interval exclusion,
+    any matching duplicate or absence, original-index modular pointers and full ABI
+    frame including arbitrary typed DF. The callback interface requires verified
+    code disjoint from the caller and preservation of query data/caller frame.
   - `toascii`: all 32-bit arguments; seven-bit range and idempotence.
   - `htonl`, `ntohl`, `htons`, `ntohs`: exact byte reversal and round trips.
     The 16-bit functions also describe the untouched upper EAX bits.
@@ -150,11 +171,54 @@ validated checkpoint and interruption/resume instructions. Active target:
 - `strcoll` and `wcscoll` retain both thread-locale loads, compose the checked
   locale wrappers and prove original-memory lexical comparisons. Exact72-byte
   snapshots record the fetched locale word with no restrictions on its value.
+- `strncat` composes `strlen`, derives both stopping positions from execution,
+  copies the bounded nonzero source prefix, writes NUL and restores the ABI.
+  Its exact memory includes the real stack writes; count0 permits a NULL source.
+- `ns_get16` proves an original-memory big-endian16-bit read at every alignment.
+  `ldiv` proves mathematical signed quotient/remainder, both output words and
+  the i386 hidden-structure return ABI, excluding only zero divisor/overflow.
+  `cfgetispeed` and `cfgetospeed` prove encoded speed bits for all termios flags.
+- `memset` covers all short/long paths and the REP loop for every count word
+  and alignment, including count0/NULL. Its contract requires ABI DF=0 and
+  protects the entry frame; exact memory records the long path's EDI save in
+  the original count slot. Six modules passed independent kernel validation.
+- Zero-sized ELF assembly exports now use objdump's named-symbol disassembly
+  range for provenance. Reachable branches and all lifted boundaries are still
+  checked; five positive/rejection tests pass alongside eight adapter tests.
+- `strncmp` covers all count words, deriving its first mismatch/common NUL or
+  last counted pair from execution. The exact unsigned-byte difference, original
+  input prefixes, cursor/argument writes and full ABI return are checked.
+- `atoi`, `atol` and `atoll` parse original-memory ASCII whitespace, an optional sign,
+  and the maximal decimal prefix. The full32/64-bit modular result and ABI return
+  are checked, with mathematical signed-value agreement when representable.
+  No caller length or stopping witness is required. Atoll proves its two-limb
+  SHLD/SHL, ADD/ADC, SUB/SBB sequence and EDX:EAX return.
+- `getenv` composes strchrnul and repeated strncmp calls, deriving the first
+  original NAME= match or missing entry. Invalid names, NULL/empty environments,
+  full ABI returns and original-memory preservation outside the enclosing call
+  frame are proved, with no caller length/stop/match witnesses.
+- `memcpy` covers the alignment prefix, REP word loop and byte tail for all
+  count words under DF0, with frozen original source, exact memory and full ABI.
+- `memccpy` proves original first-match or exhaustion, exact memory and full
+  ABI/DF preservation for all count words, alignments and character bytes.
+- `mempcpy` composes the PIC thunk and checked memcpy, protects the original
+  count reread and proves exact end-pointer/copy memory plus full ABI/DF0.
+- `strcspn` proves the original first reject-or-NUL stop, exact length and full
+  ABI/DF0 through both actual callee calls, with a checked32-byte reject bitset.
+- `strlcpy` derives full original length through its actual strlen suffix call,
+  with min(length,size-1) copied bytes, conditional NUL, exact stack/copy memory,
+  four saved registers, full ABI and arbitrary typed DF. Zero-size NULL allowed.
+- `dirname` checks actual strlen, backwards slash/component scans, original
+  directory prefix, exact conditional NUL and full ABI/DF.
+- `dn_skipname` checks every original octet, signed room/end comparisons,
+  exact skip/failure result and saved-register/ABI/DF/original return address.
 - Every correctness theorem supports an arbitrary containing program extending
   its lift (and the linked thunk/callee lifts for the call wrappers).
   Completed return contracts include the saved return address, stack pop, memory frame, callee-saved registers, and access-permission frame.
-- Independent kernel recheck passed for all 82 completed functions;
-  their 164 public correctness/return contracts passed the logical-assumption audit.
+- Independent kernel recheck passed for all 128 completed functions and all616
+  current modules; their256 public correctness/return contracts have audit evidence
+  (254 retained under unchanged baseline source hashes,2 newly audited). Default
+  make check remains a full audit.36 adapter/audit/provenance regression tests pass.
 - Native checks against the exact musl ELF pass, including string alignments,
   first/last mismatch positions, signed wide ordering, zero counts, 32/64-bit
   first-set-bit results, wide fills with surrounding canaries, and 64-bit
@@ -162,11 +226,21 @@ validated checkpoint and interruption/resume instructions. Active target:
   classification over the Unicode range and WEOF representations, locale-word
   boundary patterns, ASCII punctuation and both case conversions, optimized
   forward byte searches on all alignments, and bounded string lengths before,
-  at and after the terminator.
-- Provenance checker validated 84 lifts and 1124 reachable instructions against
+  at and after the terminator. The search cases cover bsearch/lsearch/lfind,
+  comparator arguments/side effects, duplicate matches, exact insertion/count
+  updates, empty/zero-width cases and full canaries. Memmove cases cover both
+  overlap directions, self-copy, all16 alignments, zero-count NULL buffers,
+  boundary counts through2047, original-source bytes, DF clearing and canaries.
+  The actual memcpy implementation also passed forward-safe overlap checks.
+  Bcopy passed the corresponding overlap, self-copy, zero-count NULL, alignment,
+  original-source/DF and full-buffer canary cases through its real wrapper.
+  Strtok_r covers repeated and interleaved streams, changed delimiters, every
+  nonzero byte,16 input/delimiter alignments, empty and inactive continuation,
+  exact saved pointers, input/delimiter/save-word canaries and DF preservation.
+- Provenance checker validated 130 lifts and 2397 reachable instructions against
   ELF disassembly (hash, global addresses, instruction sizes, complete coverage).
-  These include 82 exported routines and two exact-byte-pinned internal PIC
-  thunks. The full lifting script reproduced all 84 files byte-for-byte in a fresh
+  These include128 proved exports and
+  two exact-byte-pinned internal PIC thunks. All130 files reproduced byte-for-byte in a fresh
   output directory, without modifying the checked sources.
 - Assumption audit found only Picinae's pre-existing
   `FunctionalExtensionality.functional_extensionality_dep` axiom; no admitted
@@ -174,14 +248,20 @@ validated checkpoint and interruption/resume instructions. Active target:
 
 ## Next steps
 
-1. Verify `strncat`: compose the proved `strlen`, then bounded copying and NUL
-   write. Shared byte-copy and exact stack support compile; native checks pass.
-   Caller invariants are being checked. See `WORKLOG.md`.
-2. Extend non-leaf string coverage (`strcpy` / `strcat` and related wrappers)
-   by verifying the required callees and then composing their contracts.
-3. Refine bounded-search preconditions to protect only the prefix through
+1. Bsearch complete: actual indirect comparator CALL/body/RET, sorted intervals,
+   mutable base slot and full ABI/DF frame; no supplied stopping/matching witness.
+2. Lsearch and lfind complete: actual comparator CALL/body/RET, checked memcpy
+   insertion, original count/key semantics and full ABI/DF frames. Maintain the
+   explicit callback ownership/frame scope when extending this shared interface.
+3. Memmove and its argument-swapped bcopy caller complete: keep its explicit backward-object bounds, incoming DF0,
+   save-slot separation and actual shared-RET tail composition when reusing it.
+   Select the next function from the continuing task scope; parity ranking remains
+   overridden. Track its proof, validation and checkpoint steps in WORKLOG.md.
+4. Strtok_r complete: preserve its original save-pointer-cell reload and
+   exact ordered-output-store contract when reusing the tokenization interface.
+5. Refine bounded-search preconditions to protect only the prefix through
    the first stop, without introducing a caller-provided length witness.
-4. Add termination/access-safety results for selected completed loops while
+6. Add termination/access-safety results for selected completed loops while
    preserving their current machine-level functional contracts.
 
 ## Open problems and limits

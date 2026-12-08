@@ -401,7 +401,7 @@ Definition memset_armv8 : program := fun _ a => match a with
 (* 0x00118498: mrs x5,dczid_el0 *)
 (*    1148056: mrs x5,dczid_el0 *)
 | 0x118498 => Some (4,
-	Nop (* Unmodeled Regs: R_DCZID_EL0 *)
+	Move R_X5 (Var R_DCZID_EL0)
 )
 
 (* 0x0011849c: and x5,x5,#0x1f *)
@@ -491,7 +491,115 @@ Definition memset_armv8 : program := fun _ a => match a with
 (* 0x001184c4: dc ZVA,x3 *)
 (*    1148100: dc ZVA,x3 *)
 | 0x1184c4 => Some (4,
-	Nop (* Unmodeled Op: CALLOTHER *)
+	Move (V_TEMP 0x20bc00) (BinOp OP_AND (Var R_DCZID_EL0) (Word 0xf 64)) $;
+	Move (V_TEMP 0x20bd00) (BinOp OP_LSHIFT (Word 0x4 64) (Var (V_TEMP 0x20bc00))) $;
+	Move (V_TEMP 0x20bd80) (BinOp OP_MINUS (Var (V_TEMP 0x20bd00)) (Word 0x1 64)) $;
+	Move (V_TEMP 0x20be00) (UnOp OP_NOT (Var (V_TEMP 0x20bd80))) $;
+	Move (V_TEMP 0x20bf00) (BinOp OP_AND (Var R_X3) (Var (V_TEMP 0x20be00))) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20bf00)) (Cast CAST_UNSIGNED 32 (Word 0x0 32)) LittleE 4) $;
+	Move (V_TEMP 0x20bf80) (BinOp OP_LE (Var (V_TEMP 0x20bd00)) (Word 0x4 64)) $;
+	If (Cast CAST_LOW 1 (Var (V_TEMP 0x20bf80))) (
+		Nop
+	) (* else *) (
+	Move (V_TEMP 0x20c000) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x4 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20c000)) (Cast CAST_UNSIGNED 32 (Word 0x0 32)) LittleE 4) $;
+	Move (V_TEMP 0x20c080) (BinOp OP_LE (Var (V_TEMP 0x20bd00)) (Word 0x8 64)) $;
+	If (Cast CAST_LOW 1 (Var (V_TEMP 0x20c080))) (
+		Nop
+	) (* else *) (
+	Move (V_TEMP 0x20c100) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x8 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20c100)) (Cast CAST_UNSIGNED 64 (Word 0x0 64)) LittleE 8) $;
+	Move (V_TEMP 0x20c180) (BinOp OP_LE (Var (V_TEMP 0x20bd00)) (Word 0x10 64)) $;
+	If (Cast CAST_LOW 1 (Var (V_TEMP 0x20c180))) (
+		Nop
+	) (* else *) (
+	Move (V_TEMP 0x20c200) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x10 64)) $;
+	Move (V_TEMP 0x20c280) (Cast CAST_UNSIGNED 128 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20c200)) (Cast CAST_UNSIGNED 128 (Var (V_TEMP 0x20c280))) LittleE 16) $;
+	Move (V_TEMP 0x20c300) (BinOp OP_LE (Var (V_TEMP 0x20bd00)) (Word 0x20 64)) $;
+	If (Cast CAST_LOW 1 (Var (V_TEMP 0x20c300))) (
+		Nop
+	) (* else *) (
+	Move (V_TEMP 0x20c380) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x20 64)) $;
+	Move (V_TEMP 0x20c400) (Cast CAST_UNSIGNED 256 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20c380)) (Cast CAST_UNSIGNED 256 (Var (V_TEMP 0x20c400))) LittleE 32) $;
+	Move (V_TEMP 0x20c480) (BinOp OP_LE (Var (V_TEMP 0x20bd00)) (Word 0x40 64)) $;
+	If (Cast CAST_LOW 1 (Var (V_TEMP 0x20c480))) (
+		Nop
+	) (* else *) (
+	Move (V_TEMP 0x20c500) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x40 64)) $;
+	Move (V_TEMP 0x20c580) (Cast CAST_UNSIGNED 512 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20c500)) (Cast CAST_UNSIGNED 512 (Var (V_TEMP 0x20c580))) LittleE 64) $;
+	Move (V_TEMP 0x20c600) (BinOp OP_LE (Var (V_TEMP 0x20bd00)) (Word 0x80 64)) $;
+	If (Cast CAST_LOW 1 (Var (V_TEMP 0x20c600))) (
+		Nop
+	) (* else *) (
+	Move (V_TEMP 0x20c680) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x80 64)) $;
+	Move (V_TEMP 0x20c700) (Cast CAST_UNSIGNED 1024 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20c680)) (Cast CAST_UNSIGNED 1024 (Var (V_TEMP 0x20c700))) LittleE 128) $;
+	Move (V_TEMP 0x20c780) (BinOp OP_LE (Var (V_TEMP 0x20bd00)) (Word 0x100 64)) $;
+	If (Cast CAST_LOW 1 (Var (V_TEMP 0x20c780))) (
+		Nop
+	) (* else *) (
+	Move (V_TEMP 0x20c800) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x100 64)) $;
+	Move (V_TEMP 0x20c880) (Cast CAST_UNSIGNED 1024 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20c800)) (Cast CAST_UNSIGNED 1024 (Var (V_TEMP 0x20c880))) LittleE 128) $;
+	Move (V_TEMP 0x20c900) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x180 64)) $;
+	Move (V_TEMP 0x20c980) (Cast CAST_UNSIGNED 1024 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20c900)) (Cast CAST_UNSIGNED 1024 (Var (V_TEMP 0x20c980))) LittleE 128) $;
+	Move (V_TEMP 0x20ca00) (BinOp OP_LE (Var (V_TEMP 0x20bd00)) (Word 0x200 64)) $;
+	If (Cast CAST_LOW 1 (Var (V_TEMP 0x20ca00))) (
+		Nop
+	) (* else *) (
+	Move (V_TEMP 0x20ca80) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x200 64)) $;
+	Move (V_TEMP 0x20cb00) (Cast CAST_UNSIGNED 1024 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20ca80)) (Cast CAST_UNSIGNED 1024 (Var (V_TEMP 0x20cb00))) LittleE 128) $;
+	Move (V_TEMP 0x20cb80) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x280 64)) $;
+	Move (V_TEMP 0x20cc00) (Cast CAST_UNSIGNED 1024 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20cb80)) (Cast CAST_UNSIGNED 1024 (Var (V_TEMP 0x20cc00))) LittleE 128) $;
+	Move (V_TEMP 0x20cc80) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x300 64)) $;
+	Move (V_TEMP 0x20cd00) (Cast CAST_UNSIGNED 1024 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20cc80)) (Cast CAST_UNSIGNED 1024 (Var (V_TEMP 0x20cd00))) LittleE 128) $;
+	Move (V_TEMP 0x20cd80) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x380 64)) $;
+	Move (V_TEMP 0x20ce00) (Cast CAST_UNSIGNED 1024 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20cd80)) (Cast CAST_UNSIGNED 1024 (Var (V_TEMP 0x20ce00))) LittleE 128) $;
+	Move (V_TEMP 0x20ce80) (BinOp OP_LE (Var (V_TEMP 0x20bd00)) (Word 0x400 64)) $;
+	If (Cast CAST_LOW 1 (Var (V_TEMP 0x20ce80))) (
+		Nop
+	) (* else *) (
+	Move (V_TEMP 0x20cf00) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x400 64)) $;
+	Move (V_TEMP 0x20cf80) (Cast CAST_UNSIGNED 1024 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20cf00)) (Cast CAST_UNSIGNED 1024 (Var (V_TEMP 0x20cf80))) LittleE 128) $;
+	Move (V_TEMP 0x20d000) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x480 64)) $;
+	Move (V_TEMP 0x20d080) (Cast CAST_UNSIGNED 1024 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20d000)) (Cast CAST_UNSIGNED 1024 (Var (V_TEMP 0x20d080))) LittleE 128) $;
+	Move (V_TEMP 0x20d100) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x500 64)) $;
+	Move (V_TEMP 0x20d180) (Cast CAST_UNSIGNED 1024 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20d100)) (Cast CAST_UNSIGNED 1024 (Var (V_TEMP 0x20d180))) LittleE 128) $;
+	Move (V_TEMP 0x20d200) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x580 64)) $;
+	Move (V_TEMP 0x20d280) (Cast CAST_UNSIGNED 1024 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20d200)) (Cast CAST_UNSIGNED 1024 (Var (V_TEMP 0x20d280))) LittleE 128) $;
+	Move (V_TEMP 0x20d300) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x600 64)) $;
+	Move (V_TEMP 0x20d380) (Cast CAST_UNSIGNED 1024 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20d300)) (Cast CAST_UNSIGNED 1024 (Var (V_TEMP 0x20d380))) LittleE 128) $;
+	Move (V_TEMP 0x20d400) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x680 64)) $;
+	Move (V_TEMP 0x20d480) (Cast CAST_UNSIGNED 1024 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20d400)) (Cast CAST_UNSIGNED 1024 (Var (V_TEMP 0x20d480))) LittleE 128) $;
+	Move (V_TEMP 0x20d500) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x700 64)) $;
+	Move (V_TEMP 0x20d580) (Cast CAST_UNSIGNED 1024 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20d500)) (Cast CAST_UNSIGNED 1024 (Var (V_TEMP 0x20d580))) LittleE 128) $;
+	Move (V_TEMP 0x20d600) (BinOp OP_PLUS (Var (V_TEMP 0x20bf00)) (Word 0x780 64)) $;
+	Move (V_TEMP 0x20d680) (Cast CAST_UNSIGNED 1024 (Word 0x0 64)) $;
+	Move V_MEM64 (Store (Var V_MEM64) (Var (V_TEMP 0x20d600)) (Cast CAST_UNSIGNED 1024 (Var (V_TEMP 0x20d680))) LittleE 128)
+	)
+	)
+	)
+	)
+	)
+	)
+	)
+	)
+	)
 )
 
 (* 0x001184c8: subs x2,x2,#0x40 *)
