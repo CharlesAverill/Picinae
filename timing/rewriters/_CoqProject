@@ -1,0 +1,8 @@
+-R ../../ Picinae
+
+# Requires the timing library (timing/) and the find_in_array example
+# (timing/examples/data_structures/array/find_in_array/) to be built first.
+
+NopPrepend.v
+find_in_array_nop_explicit.v
+find_in_array_nop_default.v
