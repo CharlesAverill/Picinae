@@ -34,27 +34,3 @@ SLEIGH module with
    writes `programs/lk_<fn>_amd64.v`.
 
 The lifted files should match the committed ones in `programs/`.
-
-## 3. Check the proofs
-
-This needs Rocq 9 (tested with 9.1.0 on OCaml 5.2.0).
-
-1. Build Picinae from the repository root with `make`. You need at least `Picinae_amd64.vo`.
-2. Build the shared amd64 libraries the proofs import. Run these commands from
-   `Examples/claude_glibc_2_44`, in this order:
-
-   ```
-   rocq c -R ../.. Picinae amd64_common.v
-   rocq c -R ../.. Picinae amd64_cstring.v
-   rocq c -R ../.. Picinae amd64_simd.v
-   rocq c -R ../.. Picinae amd64_avx2.v
-   ```
-
-3. Build the lifted programs and the proofs, from `proofs/`:
-
-   ```
-   make -j4
-   ```
-
-   To compile one file under a memory cap instead, run `bash rc.sh <file.v> [GB]`.
-   The cap defaults to 8 GB. A few proofs need about 5.5 GB.
