@@ -406,6 +406,21 @@ Inductive exec_stmt (c:typctx) (s:store): stmt -> typctx -> store -> option exit
 (* A program execution is a trace of consecutive statement executions. *)
 Definition trace := list (exit * store).
 
+(* `interactive_invs` wraps an invariant set (trace -> Prop) and places
+    a trivially true marker at each invariant the captures its address.
+    This is useful for keeping track of which case you are in during
+    interactive theorem proving sessions and should impose little
+    overhead if you accidentally leave it in. *)
+Inductive InvAt (x:exit) : Prop :=
+  InvAtI.
+Definition interactive_invs (invs:trace->option Prop) (t:trace) : option Prop :=
+  match t with (x,_)::_ =>
+  match invs t with
+  | Some P => Some (InvAt x /\ P)
+  | None => None
+  end
+  | _ => invs t end.
+
 Definition reset_vars (c:typctx) (s s':store) v :=
   match c v with None => s | Some _ => s' end v.
 Definition reset_temps := reset_vars archtyps.
