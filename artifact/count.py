@@ -19,8 +19,11 @@ Definitions (Section 5 of the paper):
   *has a loop* if some instruction jumps to an address of the same program that
   is not after its own.
 * Every other `.v` file of a campaign is an agent-written *proof or library
-  file*.  *Qed* counts the theorems and lemmas closed with `Qed.` or `Defined.`
-  in those files, and *proof lines* counts all of their lines.
+  file*.  *Qed* and *proof lines* are computed over the proof and library files
+  of the counted functions only: the files of their theorems and every proof or
+  library file of the campaign that those import (transitively), each file
+  counted once.  *Qed* counts the theorems and lemmas closed with `Qed.` or
+  `Defined.` in those files, and *proof lines* counts all of their lines.
 * A lifted program is *verified* if some Theorem/Lemma/Corollary whose
   statement mentions `satisfies_all` (after unfolding the campaign's own
   definitions) also mentions the program, is closed with `Qed.`, and neither
@@ -189,11 +192,9 @@ def analyse(name, isa, agent, dirs, keep, included):
             frontier = nxt
         return found, 'satisfies_all' in seen
 
-    proved_in, qed, lines = defaultdict(set), 0, 0
+    proved_in = defaultdict(set)
     for p in proof_files:
         s = texts[p]
-        qed += len(re.findall(r'\b(Qed|Defined)\s*\.', s))
-        lines += open(p, encoding='utf-8', errors='replace').read().count('\n')
         for m in THM_RE.finditer(s):
             e = END_RE.search(s, m.end())
             if not e: continue
@@ -208,6 +209,13 @@ def analyse(name, isa, agent, dirs, keep, included):
 
     vfun = sorted((x for x in included if x in proved_in), key=lambda x: fname[x])
     missing = sorted(included - set(vfun))
+    used = set()
+    for x in vfun:
+        for p in proved_in[x]:
+            closure(p, used)
+    used = [p for p in used if p in proof_files]
+    qed = sum(len(re.findall(r'\b(Qed|Defined)\s*\.', texts[p])) for p in used)
+    lines = sum(open(p, encoding='utf-8', errors='replace').read().count('\n') for p in used)
     def is_checked(x):
         return any(all(checked(q) for q in closure(p, set()) | {prog_of[x]}) for p in proved_in[x])
     ok = [x for x in vfun if is_checked(x)]
@@ -221,7 +229,7 @@ def analyse(name, isa, agent, dirs, keep, included):
         'instructions': sum(lifted[x][0] for x in vfun),
         'largest': max((lifted[x][0] for x in vfun), default=0),
         'loops': sum(1 for x in vfun if lifted[x][1]),
-        'qed': qed, 'proof_lines': lines,
+        'qed': qed, 'proof_lines': lines, 'proof_files': len(used),
         'lifted_programs': len(lifted),
         'files': len(files),
         'verified': [(x, fname[x], lifted[x][0], lifted[x][1]) for x in vfun],

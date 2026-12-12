@@ -106,7 +106,9 @@ specifications were reviewed against their documentation (Section 5.5).
   file it imports contains `Admitted` or `admit`.
 * It is **checked** if Rocq produced an up-to-date `.vo` for that theorem's file and
   everything it imports.
-* **Qed** and **proof lines** count the agent-written (non-lifted) files.
+* **Qed** and **proof lines** count the agent-written (non-lifted) files behind the
+  counted functions: the files of their theorems and every campaign file those
+  import, each file once.
 
 ## 5. Claims and where to find them
 
