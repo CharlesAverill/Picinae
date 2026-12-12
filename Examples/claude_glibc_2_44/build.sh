@@ -23,7 +23,7 @@ set -u
 cd "$(dirname "$0")"
 command -v rocq >/dev/null || eval "$(opam env --switch=rocq_switch 2>/dev/null)"
 command -v rocq >/dev/null || { echo "rocq not found (Rocq 9 is needed)" >&2; exit 1; }
-[ -f ../../Picinae_amd64.vo ] || { echo "Picinae is not built: run make in ../.. first" >&2; exit 1; }
+[ -f ../../artifact/picinae-core/Picinae_amd64.vo ] || { echo "Picinae is not built: run make in ../.. first" >&2; exit 1; }
 
 J=1; DRY=0
 while [ $# -gt 0 ]; do
@@ -81,7 +81,7 @@ fi
 
 build_one() {
   f=$1; cap=$2; start=$(date +%s)
-  if out=$( (ulimit -v "$cap"; timeout "$TMO" rocq c -R ../.. Picinae \
+  if out=$( (ulimit -v "$cap"; timeout "$TMO" rocq c -R ../../artifact/picinae-core Picinae -R . Picinae.Examples.claude_glibc_2_44 \
              -w -deprecated-missing-stdlib -w -deprecated-syntactic-definition "$f") 2>&1 ); then
     echo "ok $f ($(( $(date +%s) - start )) s)"
   else

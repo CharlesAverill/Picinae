@@ -1,3 +1,4 @@
--R ../.. Picinae
+-R ../../artifact/picinae-core Picinae
+-R . Picinae.Examples.claude
 -arg "-w -deprecated-missing-stdlib"
 -arg "-w -deprecated-syntactic-definition"

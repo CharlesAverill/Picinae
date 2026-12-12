@@ -25,3 +25,5 @@ Makefile.coq.conf
 **/headers
 **/build_logs
 **/logs
+artifact/logs/
+Examples/claude_glibc_2_44/build.log

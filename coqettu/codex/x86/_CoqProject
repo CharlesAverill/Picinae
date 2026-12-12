@@ -1,4 +1,4 @@
--R ../../.. Picinae
+-R ../../../artifact/picinae-core Picinae
 -R . Picinae.coqettu.codex.x86
 -arg "-w -deprecated-missing-stdlib"
 -arg "-w -deprecated-syntactic-definition"

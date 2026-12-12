@@ -5,6 +5,7 @@
 
 all: Makefile.coq
 	+make -f Makefile.coq all
+	sh artifact/link_core.sh
 
 cfi_riscv: print_segments/extraction.ml
 	@true

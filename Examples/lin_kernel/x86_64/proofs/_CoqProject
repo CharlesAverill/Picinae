@@ -1,3 +1,6 @@
--R ../../../.. Picinae
+-R ../../../../artifact/picinae-core Picinae
+-Q ../../../claude_glibc_2_44 Picinae.Examples.claude_glibc_2_44
+-R .. Picinae.Examples.lin_kernel.x86_64
+-arg "-w -overriding-logical-loadpath"
 -arg "-w -deprecated-missing-stdlib"
 -arg "-w -deprecated-syntactic-definition"
