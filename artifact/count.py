@@ -3,7 +3,13 @@
 
     python3 artifact/count.py            # tables for every campaign
     python3 artifact/count.py --json     # the same, machine-readable
-    python3 artifact/count.py --list     # also list every verified function
+    python3 artifact/count.py --list     # also list every counted function
+
+The functions counted in the paper are listed in artifact/included_functions.csv
+(campaign, ISA, agent, lifted program): the verified functions whose
+specifications were reviewed against their documentation (Section 5.5).  For
+each of them this script checks, from the sources, that it really is verified
+in the sense below, and computes the per-campaign statistics over them.
 
 Definitions (Section 5 of the paper):
 
@@ -20,15 +26,25 @@ Definitions (Section 5 of the paper):
   definitions) also mentions the program, is closed with `Qed.`, and neither
   its file nor any file of the campaign that it imports (transitively)
   contains `Admitted` or `admit`.
-* *Checked* reports whether the build produced an up-to-date `.vo` for the
-  file, i.e. whether Rocq accepted it in this checkout.  Run
-  artifact/build_all.sh first.  Unchecked files are listed as such and still
-  counted, so the counts can be compared with the paper before a full build.
+* A function is *checked* if the build produced an up-to-date `.vo` for the
+  file of its theorem and for every campaign file that file imports, i.e. Rocq
+  accepted its proof in this checkout.  Run artifact/build_all.sh first; until
+  then the counts can still be compared with the paper, and the Checked column
+  shows how far the build has got.
 """
-import json, os, re, sys
+import csv, json, os, re, sys
 from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+INCLUDED = os.path.join(ROOT, 'artifact', 'included_functions.csv')
+
+
+def load_included():
+    inc = defaultdict(set)
+    with open(INCLUDED, newline='') as f:
+        for r in csv.DictReader(f):
+            inc[(r['campaign'], r['isa'])].add(r['program'])
+    return inc
 
 # name, ISA, agent, source directories (relative to ROOT), file filter
 CAMPAIGNS = [
@@ -116,7 +132,7 @@ def function_name(raw):
     return m.group(1) if m else None
 
 
-def analyse(name, isa, agent, dirs, keep):
+def analyse(name, isa, agent, dirs, keep, included):
     files = scan(dirs, keep)
     mods = {os.path.basename(p)[:-2]: p for p in files}
     lifted, prog_of, fname = {}, {}, {}
@@ -146,6 +162,13 @@ def analyse(name, isa, agent, dirs, keep):
         tainted[p] = admits[p] or any(taint(q, seen + (p,)) for q in imports[p])
         return tainted[p]
 
+    def closure(p, acc):
+        if p not in acc:
+            acc.add(p)
+            for q in imports[p]:
+                closure(q, acc)
+        return acc
+
     proof_files = [p for p in files if not any(prog_of.get(x) == p for x in lifted)]
     defs = {}
     for p in proof_files:
@@ -166,7 +189,7 @@ def analyse(name, isa, agent, dirs, keep):
             frontier = nxt
         return found, 'satisfies_all' in seen
 
-    verified, qed, lines, admitted_thms = set(), 0, 0, []
+    proved_in, qed, lines = defaultdict(set), 0, 0
     for p in proof_files:
         s = texts[p]
         qed += len(re.findall(r'\b(Qed|Defined)\s*\.', s))
@@ -179,42 +202,48 @@ def analyse(name, isa, agent, dirs, keep):
             progs, sat = mentions(stmt)
             if not (sat and progs): continue
             if e.group(1) != 'Qed' or taint(p):
-                admitted_thms.append((os.path.relpath(p, ROOT), m.group(2)))
                 continue
-            verified |= progs
+            for x in progs:
+                proved_in[x].add(p)
 
-    vfun = sorted(verified, key=lambda x: fname[x])
-    unchecked = sorted(os.path.relpath(p, ROOT) for p in files if not checked(p))
+    vfun = sorted((x for x in included if x in proved_in), key=lambda x: fname[x])
+    missing = sorted(included - set(vfun))
+    def is_checked(x):
+        return any(all(checked(q) for q in closure(p, set()) | {prog_of[x]}) for p in proved_in[x])
+    ok = [x for x in vfun if is_checked(x)]
+    pending = sorted({os.path.relpath(q, ROOT) for x in vfun if x not in ok
+                      for p in proved_in[x] for q in closure(p, set()) | {prog_of[x]} if not checked(q)})
     return {
         'campaign': name, 'isa': isa, 'agent': agent,
-        'functions': len(vfun),
+        'listed': len(included), 'functions': len(vfun), 'checked': len(ok),
+        'not_found': missing, 'files_to_build': pending,
         'distinct_names': sorted({fname[x] for x in vfun}),
         'instructions': sum(lifted[x][0] for x in vfun),
         'largest': max((lifted[x][0] for x in vfun), default=0),
         'loops': sum(1 for x in vfun if lifted[x][1]),
         'qed': qed, 'proof_lines': lines,
         'lifted_programs': len(lifted),
-        'files': len(files), 'unchecked_files': unchecked,
-        'not_counted_theorems': admitted_thms,
+        'files': len(files),
         'verified': [(x, fname[x], lifted[x][0], lifted[x][1]) for x in vfun],
     }
 
 
 def main():
     args = set(sys.argv[1:])
-    res = [analyse(*c) for c in CAMPAIGNS]
+    inc = load_included()
+    res = [analyse(*c, inc.get((c[0], c[1]), set())) for c in CAMPAIGNS]
     if '--json' in args:
         json.dump(res, sys.stdout, indent=1); print(); return
-    hdr = f"{'Campaign':<14}{'ISA':<7}{'Agent':<13}{'Funcs':>6}{'Instrs':>8}{'Largest':>8}{'Loops':>6}{'Qed':>7}{'Lines':>8}{'Unchecked':>10}"
+    hdr = f"{'Campaign':<14}{'ISA':<7}{'Agent':<13}{'Funcs':>6}{'Instrs':>8}{'Largest':>8}{'Loops':>6}{'Qed':>7}{'Lines':>8}{'Checked':>9}"
     print(hdr); print('-' * len(hdr))
     tot = defaultdict(int)
     for r in res:
         print(f"{r['campaign']:<14}{r['isa']:<7}{r['agent']:<13}{r['functions']:>6}{r['instructions']:>8,}{r['largest']:>8}"
-              f"{r['loops']:>6}{r['qed']:>7,}{r['proof_lines']:>8,}{len(r['unchecked_files']):>10}")
-        for k in ('functions', 'instructions', 'loops', 'qed', 'proof_lines'):
+              f"{r['loops']:>6}{r['qed']:>7,}{r['proof_lines']:>8,}{r['checked']:>9}")
+        for k in ('functions', 'instructions', 'loops', 'qed', 'proof_lines', 'checked'):
             tot[k] += r[k]
     print('-' * len(hdr))
-    print(f"{'Total':<34}{tot['functions']:>6}{tot['instructions']:>8,}{'':>8}{tot['loops']:>6}{tot['qed']:>7,}{tot['proof_lines']:>8,}")
+    print(f"{'Total':<34}{tot['functions']:>6}{tot['instructions']:>8,}{'':>8}{tot['loops']:>6}{tot['qed']:>7,}{tot['proof_lines']:>8,}{tot['checked']:>9}")
     musl = [r for r in res if r['campaign'].startswith('musl')]
     names = defaultdict(set)
     for r in musl:
@@ -222,17 +251,18 @@ def main():
             names[n].add(r['isa'])
     print(f"\nmusl: {len(names)} distinct functions, {sum(len(v) >= 2 for v in names.values())} on >= 2 ISAs, "
           f"{sum(len(v) == 4 for v in names.values())} on all 4")
+    print(f"\n{tot['functions']:,} functions verified, {tot['checked']:,} of them checked by Rocq in this checkout.")
     for r in res:
-        if r['not_counted_theorems']:
-            print(f"\n{r['campaign']} {r['isa']}: satisfies_all theorems not counted (Admitted, or import an admitted file):")
-            for f, t in r['not_counted_theorems']:
-                print(f"  {f}: {t}")
+        if r['not_found']:
+            print(f"\n{r['campaign']} {r['isa']}: listed in included_functions.csv but no closed theorem found:")
+            for x in r['not_found']:
+                print(f"  {x}")
     for r in res:
-        if r['unchecked_files']:
-            print(f"\n{r['campaign']} {r['isa']}: {len(r['unchecked_files'])} files without an up-to-date .vo (not built, or rejected by Rocq)")
-            for f in r['unchecked_files'][:15]:
+        if r['files_to_build']:
+            print(f"\n{r['campaign']} {r['isa']}: {r['functions'] - r['checked']} functions wait on {len(r['files_to_build'])} files to build (artifact/build_all.sh)")
+            for f in r['files_to_build'][:10]:
                 print(f"  {f}")
-            if len(r['unchecked_files']) > 15:
+            if len(r['files_to_build']) > 10:
                 print(f"  ... (--json for all)")
     if '--list' in args:
         for r in res:

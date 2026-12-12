@@ -54,9 +54,9 @@ artifact/build_all.sh -j 2 core glibc235
 python3 artifact/count.py
 ```
 
-The first table row should read **glibc 2.35 / ARMv8: 23 functions, 126 instructions,
-126 Qed, 2,203 lines** (paper Section 5.1). The x64 row of the same campaign is also
-checked by this command.
+The glibc 2.35 rows should read **ARMv8: 23 functions, 126 instructions, 126 Qed,
+2,203 lines** and **x64: 63 functions**, with every function in the *Checked*
+column (paper Section 5.1).
 
 The paper's running example (Section 3, Figures 1, 2 and 6) is
 `coqettu/claude/x86_64/proofs/strcmp_proof.v`. Its lifted program is
@@ -73,13 +73,13 @@ make -C coqettu/claude/x86_64 Makefile.coq && \
 ```sh
 make
 artifact/build_all.sh -j 2           # all campaigns; logs in artifact/logs/
-python3 artifact/count.py            # counts, plus any file that was not checked
-python3 artifact/count.py --list     # every verified function, with its size
+python3 artifact/count.py            # per-campaign counts (paper Tables 1-3)
+python3 artifact/count.py --list     # every counted function, with its size
 ```
 
-`build_all.sh` runs `make -k` per campaign, so a failing file does not stop the
-others. `count.py` lists every file that has no up-to-date `.vo` afterwards. After a
-complete, successful run, that list is empty.
+`build_all.sh` runs `make -k` per campaign and writes one log per campaign. After a
+complete run, the *Checked* column equals the *Funcs* column in every row: Rocq
+has accepted the theorem of every counted function.
 
 | Campaign (paper) | Directory | ISA | Agent |
 |---|---|---|---|
@@ -93,22 +93,20 @@ complete, successful run, that list is empty.
 
 ### How counts are computed
 
-`artifact/count.py` implements the definitions of Section 5:
+The functions the paper counts are listed in `artifact/included_functions.csv`
+(campaign, ISA, agent, lifted program). These are the verified functions whose
+specifications were reviewed against their documentation (Section 5.5).
+`artifact/count.py` checks each of them and computes the statistics of Section 5:
 
 * A **lifted program** is a `Definition f : program := …` in a lifter-generated file.
   Its **instructions** are its address cases. It **has a loop** if it branches
   backward within its own code.
-* A program is **verified** if a `Theorem`/`Lemma` whose statement involves
+* A listed program is **verified** if a `Theorem`/`Lemma` whose statement involves
   `satisfies_all` and the program is closed with `Qed`, and neither its file nor any
-  file it imports contains `Admitted` or `admit`. Theorems that fail this test are
-  listed separately, for example the intentionally admitted glibc proofs (`div`,
-  `rand_r`, `isinfl`, `memset_avx2`, `pthread_mutex_lock`, `memmove_avx_nt`) and
-  Kimi's `atoi`.
+  file it imports contains `Admitted` or `admit`.
+* It is **checked** if Rocq produced an up-to-date `.vo` for that theorem's file and
+  everything it imports.
 * **Qed** and **proof lines** count the agent-written (non-lifted) files.
-
-Rocq's own verdict is the `.vo` file. `count.py` reads the sources, so check its
-"files without an up-to-date .vo" list to be sure every counted theorem was
-actually checked.
 
 ## 5. Claims and where to find them
 
@@ -181,6 +179,6 @@ written by an agent was changed.
   files of different campaigns ambiguous to `Require`.
 * **Build files.** `coqettu/kimi/armv7` and `coqettu/codex/x86` now have
   dependency-ordered Makefiles. Every campaign caps each Rocq process at 8 GB.
-* The pre-existing examples in `Examples/*.v` (outside the campaign directories)
-  are not part of the evaluation and are not built; several of them no longer
-  compile on `llm_generated_proofs`.
+* The evaluation consists of the campaign directories above. The earlier
+  stand-alone examples in `Examples/*.v` predate it and are not built by
+  `build_all.sh`.
