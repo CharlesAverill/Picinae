@@ -20,6 +20,8 @@ Picinae_oki66k.v
 Picinae_riscv.v
 Picinae_amd64.v
 Picinae_numbers.v
+Picinae_armv6m.v
+Picinae_memsolve.v
 
 # Examples/arm7_memset.v
 # Examples/arm7_memset_proof.v
