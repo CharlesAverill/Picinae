@@ -5,7 +5,7 @@
 VFILES := $(sort $(wildcard ../programs/lk_*_amd64.v)) $(sort $(wildcard lk_*.v))
 
 all: Makefile.coq
-	$(MAKE) -f Makefile.coq all
+	ulimit -v 8000000; $(MAKE) -f Makefile.coq all
 
 Makefile.coq: _CoqProject Makefile $(VFILES)
 	rocq makefile -f _CoqProject $(VFILES) -o Makefile.coq
