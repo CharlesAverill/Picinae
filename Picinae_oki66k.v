@@ -41,6 +41,14 @@ Definition oki66ktypctx v :=
   | V_TEMP _ => None
   end.
 
+(* Declare which state elements are memories (for the memory-type checker): *)
+Definition oki66kmtypctx v :=
+  match v with
+  | V_ROM32 | V_RAM16 => Some MemT
+  | V_TEMP _ => None
+  | _ => Some NumT
+  end.
+
 Module MiniOKI66KVarEq <: MiniDecidableType.
   Definition t := oki66kvar.
   Definition eq_dec (v1 v2:oki66kvar) : {v1=v2}+{v1<>v2}.
@@ -54,7 +62,9 @@ Module OKI66KArch <: Architecture.
   Definition var := Var.t.
   Definition store := var -> N.
   Definition typctx := var -> option bitwidth.
+  Definition mtypctx := var -> option typ.
   Definition archtyps := oki66ktypctx.
+  Definition marchtyps := oki66kmtypctx.
 
   Definition mem_readable s a := N.testbit (s A_READ) a = true.
   Definition mem_writable s a := N.testbit (s A_WRITE) a = true.

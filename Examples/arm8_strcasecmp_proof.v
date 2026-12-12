@@ -61,6 +61,12 @@ Proof.
     apply strcasecmp_welltyped.
 Qed.
 
+Theorem strcasecmp_wellmtyped:
+	wellmtyped_prog arm8mtypctx strcasecmp.
+Proof.
+  Picinae_mtypecheck.
+Qed.
+
 (* Define binary string case-insensitivity. *)
 Definition tolower (c:N) : N :=
   if (65 <=? c mod 2^32) && (c mod 2^32 <=? 90) then (c mod 2^32 .| 32) else c.

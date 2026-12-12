@@ -17,6 +17,12 @@ Proof.
   Picinae_typecheck.
 Qed.
 
+(* Verify that the lifted IL is type-safe. *)
+Theorem memset_wellmtyped: wellmtyped_prog arm7mtypctx memset_arm.
+Proof.
+  Picinae_mtypecheck.
+Qed.
+
 Definition memset_exit (t:trace) :=
   match t with (Addr a,s)::_ => match a with
   | 120 => true

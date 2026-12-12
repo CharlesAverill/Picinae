@@ -39,6 +39,14 @@ Definition sh2typctx v :=
   | _ => Some 32
   end.
 
+(* Declare which state elements are memories (for the memory-type checker): *)
+Definition sh2mtypctx v :=
+  match v with
+  | V_MEM32 => Some MemT
+  | V_TEMP _ => None
+  | _ => Some NumT
+  end.
+
 Module MiniSH2VarEq <: MiniDecidableType.
   Definition t := sh2var.
   Definition eq_dec (v1 v2:sh2var) : {v1=v2}+{v1<>v2}.
@@ -52,7 +60,9 @@ Module SH2Arch <: Architecture.
   Definition var := Var.t.
   Definition store := var -> N.
   Definition typctx := var -> option bitwidth.
+  Definition mtypctx := var -> option typ.
   Definition archtyps := sh2typctx.
+  Definition marchtyps := sh2mtypctx.
 
   Definition mem_readable s a := N.testbit (s A_READ) a = true.
   Definition mem_writable s a := N.testbit (s A_WRITE) a = true.

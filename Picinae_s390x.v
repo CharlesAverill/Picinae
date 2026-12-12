@@ -76,6 +76,14 @@ Definition s390xtypctx v :=
   | V_TEMP _ => None
   end.
 
+(* Declare which state elements are memories (for the memory-type checker): *)
+Definition s390xmtypctx v :=
+  match v with
+  | V_MEM64 => Some MemT
+  | V_TEMP _ => None
+  | _ => Some NumT
+  end.
+
 Module MiniS390XVarEq <: MiniDecidableType.
   Definition t := s390xvar.
   Definition eq_dec (v1 v2:s390xvar) : {v1=v2}+{v1<>v2}.
@@ -89,7 +97,9 @@ Module S390XArch <: Architecture.
   Definition var := Var.t.
   Definition store := var -> N.
   Definition typctx := var -> option bitwidth.
+  Definition mtypctx := var -> option typ.
   Definition archtyps := s390xtypctx.
+  Definition marchtyps := s390xmtypctx.
 
   Definition mem_readable s a := N.testbit (s A_READ) a = true.
   Definition mem_writable s a := N.testbit (s A_WRITE) a = true.

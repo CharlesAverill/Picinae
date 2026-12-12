@@ -69,6 +69,14 @@ Definition cheriottypctx v :=
   | V_TEMP _ => None
   end.
 
+(* Declare which state elements are memories (for the memory-type checker): *)
+Definition cheriotmtypctx v :=
+  match v with
+  | V_MEM32 | V_CTAGRAM | V_CREVOCATION | V_CSR => Some MemT
+  | V_TEMP _ => None
+  | _ => Some NumT
+  end.
+
 Module MiniCHERIoTVarEq <: MiniDecidableType.
   Definition t := cheriotvar.
   Definition eq_dec (v1 v2:cheriotvar) : {v1=v2}+{v1<>v2}.
@@ -82,7 +90,9 @@ Module CHERIoTArch <: Architecture.
   Definition var := Var.t.
   Definition store := var -> N.
   Definition typctx := var -> option bitwidth.
+  Definition mtypctx := var -> option typ.
   Definition archtyps := cheriottypctx.
+  Definition marchtyps := cheriotmtypctx.
 
   Definition mem_readable s a := N.testbit (s A_READ) a = true.
   Definition mem_writable s a := N.testbit (s A_WRITE) a = true.
