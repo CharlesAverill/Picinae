@@ -27,4 +27,3 @@ Makefile.coq.conf
 **/logs
 artifact/logs/
 Examples/claude_glibc_2_44/build.log
-coqettu/alpine_musl/
