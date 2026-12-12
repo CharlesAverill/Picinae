@@ -117,7 +117,7 @@ Proof.
     intros w a b H; clear - H. generalize dependent a. generalize dependent b. induction b using N.peano_ind.
     lia.
     intros. rewrite N.pred_succ.
-    destruct (N.lt_trichotomy 0 a) as [Gt | [Eq | Lt]]; try lia.
+    destruct (N.lt_trichotomy 0 a) as [Gt | [Eq | Lt]]; [ | | lia ].
      rewrite <-(succ_msub_swap w).
       rewrite (msub_pred_cancel w (N.succ a)), N.pred_succ, N.pred_succ; try lia. now rewrite msub_mod_pow2, N.min_id.
       subst a.
@@ -134,7 +134,7 @@ Proof.
   - now rewrite N.sub_0_r, N.add_0_r.
   - rewrite N.add_succ_r.
     rewrite N.sub_succ_r.
-    rewrite (msub_pred_succ w); try lia.
+    rewrite (msub_pred_succ w); [ | lia ].
     rewrite (succ_mod_swap (msub w x (y - z))), succ_mod_swap. rewrite <-IHz. reflexivity. lia.
 Qed.
 
