@@ -51,7 +51,7 @@ SED=(
   -e 's/\b\(Ilan\|Garry\)\b/the user/g'
   -e 's/\bixb\b/user/g'
 )
-PAT='Hamlen|Averill|charlesaverill|Buzzetti|Soman|Shreya|\bIlan\b|Garry|UTDallas|UT ?Dallas|University of Texas|UTD|SL2lab|\bixb\b|debixb|/home/ixb|IXB'
+PAT='Hamlen|Averill|charlesaverill|Buzzetti|Soman|Shreya|\bIlan\b|Garry|UTDallas|UT ?Dallas|University of Texas|\bUTD\b|SL2lab|\bixb\b|debixb|/home/ixb|IXB'
 
 cd "$DST"
 mapfile -t files < <(grep -rlIE "$PAT" . || true)
