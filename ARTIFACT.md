@@ -140,14 +140,16 @@ actually checked.
 
 Every lifted program names the binary it came from and its SHA-256, and every proof
 header repeats it. `python3 artifact/check_binaries.py` lists the cited binaries.
-`python3 artifact/check_binaries.py PATH…` checks local copies against them.
+`python3 artifact/check_binaries.py PATH…` checks local copies against them, e.g.
+`python3 artifact/check_binaries.py coqettu/alpine_musl` for the included musl
+binaries, or `cd coqettu/alpine_musl && sha256sum -c --ignore-missing ../sha256sums`.
 
 | Binary | Source |
 |---|---|
 | glibc 2.35 x64 `libc.so.6` (`9b846df0…`) | Ubuntu 22.04 `libc6 2.35-0ubuntu3.12` (amd64) |
 | glibc 2.35 ARMv8 `libc.so.6` (`79fd4eca…`) | Ubuntu 22.04 `libc6 2.35-0ubuntu3.15` (arm64) |
 | glibc 2.44 x64 `libc.so.6` (`4f94bc93…`) | Ubuntu 26.10 `libc6 2.44-1ubuntu2` (amd64) |
-| musl 1.2.6 (`coqettu/sha256sums`) | Alpine `musl-1.2.6-r6` for x86_64, x86, armv7, aarch64 |
+| musl 1.2.6 (`coqettu/sha256sums`) | Alpine `musl-1.2.6-r6` for x86_64, x86, armv7, aarch64; included in `coqettu/alpine_musl/` (no longer on Alpine's mirrors) |
 | Linux `vmlinux` (`2a27feaf…`) | `Examples/lin_kernel/x86_64/build/build_kernel.sh` |
 
 Regenerating a lift needs Ghidra 12 with the patched SLEIGH modules; see
